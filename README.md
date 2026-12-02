@@ -4,6 +4,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202-green.svg?style=flat)](https://github.com/christianrowlands/android-network-survey/blob/develop/LICENSE)
 ![Latest Release](https://img.shields.io/github/release/christianrowlands/android-network-survey.svg?logo=github)
 [![Translation status](https://hosted.weblate.org/widget/network-survey-android-app/svg-badge.svg)](https://hosted.weblate.org/engage/network-survey-android-app/)
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white)](https://networksurvey.app/discord)
 
 [<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
 alt="Download at https://play.google.com/store/apps/details?id=com.craxiom.networksurvey]"
@@ -38,6 +39,13 @@ The Network Survey user manual can be found [here](https://networksurvey.app/man
   <img src="screenshots/signals_wifi.png" alt="Signals, Wi-Fi: access points sorted by signal strength with band, channel, security and 802.11 standard" width="190"/>
   <img src="screenshots/map_survey_points.png" alt="Map tab: nearby towers and survey points from a walk, colored by cellular signal strength" width="190"/>
 </p>
+
+## Community
+
+Questions, ideas and survey maps go in the [Network Survey Discord](https://networksurvey.app/discord).
+Report bugs and request features in [GitHub Issues](https://github.com/christianrowlands/android-network-survey/issues).
+The [community page](https://networksurvey.app/community) lists every way to reach us, plus links to
+the iOS app, the NS Scout firmware, and the NS Messaging API.
 
 ## Features
 

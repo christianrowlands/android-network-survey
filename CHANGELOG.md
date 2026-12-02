@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+**WHAT'S NEW**
+* More > Help and about has a Discord row that opens the Network Survey community server, for questions, ideas and polls.
+
 ## [2.1](https://github.com/christianrowlands/android-network-survey/releases/tag/v2.1) - 2026-11-25
 
 **WHAT'S NEW**

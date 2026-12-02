@@ -133,6 +133,7 @@ object MoreItems {
 
     private fun help(versionName: String) = listOf(
         link(R.string.manual, R.drawable.ic_user_manual, R.string.networksurvey_domain, ExternalLinks.USER_MANUAL),
+        link(R.string.discord, R.drawable.ic_forum, R.string.more_discord_subtitle, ExternalLinks.DISCORD),
         link(R.string.messaging_docs, R.drawable.ic_schema, R.string.more_messaging_docs_subtitle, ExternalLinks.MESSAGING_DOCS),
         link(R.string.report_issue, R.drawable.ic_bug, R.string.github, ExternalLinks.REPORT_ISSUE),
         link(R.string.github, R.drawable.ic_github, R.string.more_github_subtitle, ExternalLinks.GITHUB),

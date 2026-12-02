@@ -2296,6 +2296,7 @@
     <string name="more_settings_subtitle">Scan rates, location, battery</string>
     <string name="more_messaging_docs_subtitle">MQTT and gRPC message formats</string>
     <string name="more_github_subtitle">Source code</string>
+    <string name="more_discord_subtitle">Questions, ideas and polls</string>
     <string name="more_version">Version</string>
     <string name="more_version_copied">Version copied</string>
     <string name="more_open_in_browser">open in your browser</string>

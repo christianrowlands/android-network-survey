@@ -14,6 +14,12 @@ object ExternalLinks {
     const val GITHUB = "https://github.com/christianrowlands/android-network-survey"
     const val PRIVACY_POLICY = "https://networksurvey.app/privacy-policy"
 
+    /**
+     * The community Discord server. A networksurvey.app redirect rather than a discord.gg invite,
+     * so the invite can change without an app release.
+     */
+    const val DISCORD = "https://networksurvey.app/discord/app"
+
     /** The NS Scout page: what it is, which boards, where to buy them. */
     const val NS_SCOUT = "https://networksurvey.app/scout"
 

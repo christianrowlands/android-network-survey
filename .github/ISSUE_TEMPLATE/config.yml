@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Something else
-    about: Please create a discussion.
-    url: https://github.com/christianrowlands/android-network-survey/discussions/new/choose
+  - name: Questions and chat
+    about: Ask questions and share ideas on the Network Survey Discord.
+    url: https://networksurvey.app/discord

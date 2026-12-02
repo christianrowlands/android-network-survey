@@ -80,7 +80,7 @@ class MoreItemsTest {
     fun theHelpRows_linkOut_andTheVersionCopies() {
         val help = MoreItems.build(DestinationInfo(), unmanaged, "1.62.0-cdr").first { it.section == MoreSection.HELP }.items
         assertEquals(
-            listOf(ExternalLinks.USER_MANUAL, ExternalLinks.MESSAGING_DOCS, ExternalLinks.REPORT_ISSUE, ExternalLinks.GITHUB, ExternalLinks.PRIVACY_POLICY),
+            listOf(ExternalLinks.USER_MANUAL, ExternalLinks.DISCORD, ExternalLinks.MESSAGING_DOCS, ExternalLinks.REPORT_ISSUE, ExternalLinks.GITHUB, ExternalLinks.PRIVACY_POLICY),
             help.mapNotNull { (it.action as? MoreAction.External)?.url },
         )
         val version = help.last()
