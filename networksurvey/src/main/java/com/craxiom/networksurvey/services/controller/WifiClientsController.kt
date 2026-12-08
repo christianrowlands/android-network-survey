@@ -165,7 +165,7 @@ class WifiClientsController @JvmOverloads constructor(
             )
         }
         sinks.remove(listener)
-        updateSource()
+        updateSource(stopAtOnce = true)
     }
 
     fun registerLiveListener(listener: IWifiClientLiveListener) {
@@ -203,16 +203,20 @@ class WifiClientsController @JvmOverloads constructor(
     fun isScoutTheWifiSource(): Boolean =
         scoutManager.pairedScout.value != null && scoutManager.wifiSource.value == WifiSource.SCOUT
 
-    private fun updateSource() {
-        synchronized(lock) { updateSourceLocked() }
+    private fun updateSource(stopAtOnce: Boolean = false) {
+        synchronized(lock) { updateSourceLocked(stopAtOnce) }
     }
 
     /**
      * Starts the source when it is wanted, and stops it [STOP_GRACE_MS] after it no longer is, so
      * moving from one client screen to the next (the old one leaves before the new one arrives)
      * neither restarts the board's capture nor forgets what the live screens know.
+     *
+     * When a survey's sink was the last to leave ([stopAtOnce]) the source stops at once: no screen
+     * is on its way, and a capture still running after the survey drained the Scout would start the
+     * board again for records no survey stores, which the board then holds for the next survey.
      */
-    private fun updateSourceLocked() {
+    private fun updateSourceLocked(stopAtOnce: Boolean = false) {
         if (destroyed) return
         val wanted = hasListeners() && isScoutTheWifiSource()
         if (wanted) {
@@ -224,6 +228,9 @@ class WifiClientsController @JvmOverloads constructor(
                 Timber.i("Wi-Fi clients capture started")
                 service.updateLocationListener()
             }
+        } else if (source.isRunning && stopAtOnce) {
+            pendingStop?.cancel(false)
+            stopIfUnwanted()
         } else if (source.isRunning && pendingStop == null) {
             pendingStop = stopTimer.schedule(::stopIfUnwanted, STOP_GRACE_MS, TimeUnit.MILLISECONDS)
         }
@@ -313,7 +320,7 @@ class WifiClientsController @JvmOverloads constructor(
         /** The slowest the client screens are refreshed, the same 5 s as a live Wi-Fi screen. */
         const val LIVE_SNAPSHOT_INTERVAL_MS = 5_000
 
-        /** How long the capture keeps running after the last listener left. */
+        /** How long the capture keeps running after the last client screen left. */
         const val STOP_GRACE_MS = 3_000L
     }
 }

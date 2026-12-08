@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.craxiom.messaging.WifiClientRecord
 import com.craxiom.messaging.WifiProbeRequestRecord
 import com.craxiom.networksurvey.data.SsidExclusionManager
+import com.craxiom.networksurvey.listeners.IWifiClientLiveListener
 import com.craxiom.networksurvey.listeners.IWifiClientSurveyRecordListener
 import com.craxiom.networksurvey.privacy.PrivacyZoneRulesTest.Companion.north
 import com.craxiom.networksurvey.privacy.PrivacyZoneTestGate
@@ -40,7 +41,8 @@ import org.robolectric.RobolectricTestRunner
 /**
  * What the controller does with a closed window: nothing without a sink (no record numbers, no
  * counts), and a source that starts during a pause stays paused until the resume. It also reads
- * the user's SSID exclusion list for the pipeline.
+ * the user's SSID exclusion list for the pipeline. A survey's sink that leaves last stops the
+ * capture at once; a client screen that leaves last keeps it a moment for the next screen.
  */
 @RunWith(RobolectricTestRunner::class)
 class WifiClientsControllerTest {
@@ -78,6 +80,8 @@ class WifiClientsControllerTest {
     fun tearDown() {
         controller.onDestroy()
     }
+
+    private fun screen() = IWifiClientLiveListener { }
 
     private fun <O> heard(observation: O, fix: PhoneFix? = null) = ScoutHeard(observation, "NS-ABCD", HEARD, fix, false)
 
@@ -151,6 +155,56 @@ class WifiClientsControllerTest {
         controller.registerListener(sink)
         verify(manager).requestCapture(any(), any())
         verify(manager, never()).release(any())
+    }
+
+    @Test
+    fun `the last survey sink to leave stops the capture at once`() {
+        wifiSource.value = WifiSource.SCOUT
+        controller.registerListener(sink)
+        verify(manager).requestCapture(any(), any())
+
+        // No grace: a capture left running after the survey's drain would restart the board
+        controller.unregisterListener(sink)
+        verify(manager).release(any())
+        assertFalse(controller.isInUse())
+    }
+
+    @Test
+    fun `a survey sink that leaves while a client screen is open keeps the capture`() {
+        wifiSource.value = WifiSource.SCOUT
+        controller.registerLiveListener(screen())
+        controller.registerListener(sink)
+
+        controller.unregisterListener(sink)
+        verify(manager, never()).release(any())
+        assertTrue(controller.isInUse())
+    }
+
+    @Test
+    fun `moving from one client screen to the next keeps the capture running`() {
+        wifiSource.value = WifiSource.SCOUT
+        val first = screen()
+        controller.registerLiveListener(first)
+        controller.unregisterLiveListener(first)
+        controller.registerLiveListener(screen())
+
+        verify(manager).requestCapture(any(), any())
+        verify(manager, never()).release(any())
+        assertTrue(controller.isInUse())
+    }
+
+    @Test
+    fun `a survey sink that leaves last cuts short the grace a client screen started`() {
+        wifiSource.value = WifiSource.SCOUT
+        val live = screen()
+        controller.registerLiveListener(live)
+        controller.registerListener(sink)
+        controller.unregisterLiveListener(live)
+        verify(manager, never()).release(any())
+
+        controller.unregisterListener(sink)
+        verify(manager).release(any())
+        assertFalse(controller.isInUse())
     }
 
     @Test
