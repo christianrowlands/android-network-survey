@@ -65,6 +65,10 @@ abstract class ScoutCaptureSource(
         private set
     private var tickFuture: ScheduledFuture<*>? = null
 
+    /** What the manager was last told about this source's survey, null to tell it again. */
+    @Volatile
+    private var reportedConsuming: Boolean? = null
+
     /** A short name for the log, "Wi-Fi". */
     protected abstract val logName: String
 
@@ -102,6 +106,8 @@ abstract class ScoutCaptureSource(
         gpsListener?.registerListener(locationListener)
         manager.addRecordListener(this)
         manager.requestCapture(this, capture)
+        reportedConsuming = null
+        reportConsuming()
         tickFuture = executor.scheduleWithFixedDelay(::safeTick, TICK_MS, TICK_MS, TimeUnit.MILLISECONDS)
         Timber.i("NS Scout %s started for %s", logName, scout?.name)
     }
@@ -132,7 +138,11 @@ abstract class ScoutCaptureSource(
     open fun resume() {
         if (!paused) return
         paused = false
-        if (running) manager.requestCapture(this, capture)
+        if (running) {
+            manager.requestCapture(this, capture)
+            reportedConsuming = null
+            reportConsuming()
+        }
     }
 
     open fun destroy() {
@@ -171,7 +181,20 @@ abstract class ScoutCaptureSource(
 
     private fun tick() {
         if (!running || paused) return
+        reportConsuming()
         onTick(wallClock(), settings())
+    }
+
+    /**
+     * Tells the manager whether a survey runs to store this source's records: only then does the
+     * Scout get acknowledgments for them (protocol.md section 8). Releasing the capture (a pause
+     * or a stop) ends it as well.
+     */
+    private fun reportConsuming() {
+        val consuming = host.surveyStartMs() != null
+        if (consuming == reportedConsuming) return
+        reportedConsuming = consuming
+        manager.setConsuming(this, consuming)
     }
 
     protected fun settings(): ScoutWifiPipeline.Settings {

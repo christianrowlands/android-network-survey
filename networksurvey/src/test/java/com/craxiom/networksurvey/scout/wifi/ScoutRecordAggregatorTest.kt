@@ -84,6 +84,28 @@ class ScoutRecordAggregatorTest {
     }
 
     @Test
+    fun `a window hours old split over two ticks still gives one record per item`() {
+        // An acked catch-up two hours later: the window's records straddle a tick
+        val hours = 2 * 60 * 60 * 1000L
+        aggregator.add(Obs("a", -70, 1_000), WINDOW)
+        assertEquals(1, aggregator.drainClosed(hours).size)
+        assertTrue(aggregator.drainClosed(hours + 1_000).isEmpty())
+
+        aggregator.add(Obs("a", -40, 9_000), WINDOW)
+        assertTrue(aggregator.drainClosed(hours + 2_000).isEmpty())
+    }
+
+    @Test
+    fun `emitted windows are forgotten once the retention after their drain passed`() {
+        aggregator.add(Obs("a", -70, 1_000), WINDOW)
+        aggregator.drainClosed(11_000)
+        aggregator.drainClosed(11_000 + ScoutRecordAggregator.DEFAULT_EMITTED_RETENTION_MS + 1)
+
+        aggregator.add(Obs("a", -40, 9_000), WINDOW)
+        assertEquals(1, aggregator.drainAll().size)
+    }
+
+    @Test
     fun `drainAll empties everything, for a pause or a new scan rate`() {
         aggregator.add(Obs("a", -70, 1_000), WINDOW)
         aggregator.add(Obs("a", -70, 15_000), WINDOW)

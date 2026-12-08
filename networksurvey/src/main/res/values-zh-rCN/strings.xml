@@ -2250,6 +2250,7 @@
     <string name="scout_word_out_of_range">超出范围</string>
     <string name="scout_word_not_connected">未连接</string>
     <string name="scout_word_catching_up">正在补传</string>
+    <string name="scout_word_finishing">正在收尾</string>
     <string name="scout_word_bluetooth_off">蓝牙已关闭</string>
     <string name="scout_word_permission">允许“附近的设备”</string>
     <string name="scout_word_firmware">需要更新固件</string>
@@ -2265,9 +2266,22 @@
     <plurals name="scout_detail_catching_up">
         <item quantity="other">来自其缓冲区的 %1$s 条记录 · 已放回收到时的位置</item>
     </plurals>
+    <string name="scout_detail_catching_up_left">还剩 %1$s KB 待发送</string>
+    <string name="scout_detail_finishing">正在发送已存储的内容</string>
+    <string name="scout_action_skip_finish">跳过</string>
+    <string name="scout_action_skip_finish_description">跳过 Scout 尚未发送的内容。这些内容将被丢弃。</string>
+    <string name="scout_detail_held">正在为下一次调查保留 %1$s KB</string>
+    <string name="scout_detail_held_records">正在为下一次调查保留记录</string>
+    <string name="scout_held_body">Scout 保留了尚未保存到任何调查的记录。开始调查即可保存，也可以丢弃。</string>
+    <string name="scout_action_save_held">保存到调查</string>
+    <string name="scout_action_discard_held">丢弃</string>
+    <string name="scout_discard_held_title">丢弃 %1$s 上的记录？</string>
+    <string name="scout_discard_held_body">Scout 会删除这些记录，它们不会出现在任何调查中。</string>
+    <string name="scout_discard_held_keep">保留</string>
     <!-- %1$s is how long ago, like "2 minutes ago" -->
     <string name="scout_detail_last_heard">上次收到于 %1$s</string>
     <string name="scout_detail_still_listening">Scout 仍在监听 · 上次收到于 %1$s</string>
+    <string name="scout_detail_storing">有空间时会存储听到的内容 · 上次收到于 %1$s</string>
     <string name="scout_detail_battery_empty">电池可能已耗尽</string>
     <string name="scout_detail_plug_in">请接通电源并靠近这台手机</string>
     <string name="scout_detail_hold_near">请靠近这台手机</string>
@@ -2301,7 +2315,7 @@
     <string name="scout_plate_pairing_lost_body">在重新配对之前将不会记录 %1$s。</string>
     <string name="scout_plate_cant_connect_body">在连接成功之前将不会记录 %1$s。请拔下 Scout 电源 5 秒后重新插上。</string>
     <string name="scout_plate_updating_body">在更新完成之前将不会记录 %1$s。</string>
-    <string name="scout_plate_out_of_range_body">Scout 会继续监听最多 5 分钟，回到范围内后会发送它听到的内容。探测的其它部分继续进行。</string>
+    <string name="scout_plate_out_of_range_body">Scout 会在有空间存储时继续监听，回到范围内后会发送它听到的内容。在繁忙区域，这些空间大约 10 分钟就可能用完，较小的板子更快；旧版 Scout 固件会在 5 分钟后停止。探测的其它部分继续进行。</string>
     <!-- Snackbars after the Wi-Fi source changes -->
     <string name="scout_snackbar_phone">Wi-Fi 现在来自这台手机。可从 Scout 一行切回。</string>
     <string name="scout_snackbar_scout">Wi-Fi 现在来自 %1$s。</string>
@@ -2357,6 +2371,7 @@
     <plurals name="scout_missed_link">
         <item quantity="other">丢失了 %1$s 个蓝牙数据包</item>
     </plurals>
+    <string name="scout_missed_restart">Scout 已重启；它尚未发送的记录已丢失</string>
     <string name="scout_info_heading">Scout</string>
     <string name="scout_info_model">型号</string>
     <string name="scout_info_firmware">固件</string>

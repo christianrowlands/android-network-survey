@@ -27,7 +27,7 @@ interface ScoutPageActions : ScoutPairedActions, ScoutPairingActions {
 }
 
 /** Which dialog or sheet the Scout page is showing. */
-enum class ScoutOverlay { NONE, PAIRING, REMOVE, ERASE, STOP }
+enum class ScoutOverlay { NONE, PAIRING, REMOVE, ERASE, STOP, DISCARD_HELD }
 
 /**
  * The NS Scout page, stateless. Without a Scout it explains the Scout and offers Add a Scout; with
@@ -94,6 +94,7 @@ fun ScoutPageContent(
         ScoutOverlay.REMOVE -> RemoveScoutDialog(state.scoutName, state.setupsNeedingScout.size, actions::onRemove, close)
         ScoutOverlay.ERASE -> EraseScoutDialog(state.scoutName, actions::onErase, close)
         ScoutOverlay.STOP -> StopManagedSurveyDialog(state.stopRestartsAtBoot, actions::onStopSurvey, close)
+        ScoutOverlay.DISCARD_HELD -> DiscardHeldRecordsDialog(state.scoutName, actions::onDiscardHeld, close)
     }
     replacing?.let { nearby ->
         ReplaceScoutDialog(state.scoutName, nearby.name, onConfirm = { actions.onPair(nearby) }, onDismiss = { replacing = null })
@@ -111,4 +112,5 @@ private fun pagePairedActions(state: ScoutPageUi, actions: ScoutPageActions, sho
         override fun onRemove() = if (state.recording) actions.onRemove() else show(ScoutOverlay.REMOVE)
         override fun onErase() = if (state.recording || !state.linkReady) actions.onErase() else show(ScoutOverlay.ERASE)
         override fun onStopSurvey() = if (state.stopNeedsConfirmation) show(ScoutOverlay.STOP) else actions.onStopSurvey()
+        override fun onDiscardHeld() = show(ScoutOverlay.DISCARD_HELD)
     }

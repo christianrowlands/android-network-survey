@@ -47,6 +47,20 @@ fun EraseScoutDialog(scoutName: String, onConfirm: () -> Unit, onDismiss: () -> 
     )
 }
 
+/** "Discard records on NS-ABCD?": the Scout deletes what it held for the next survey. */
+@Composable
+fun DiscardHeldRecordsDialog(scoutName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    NsConfirmationDialog(
+        title = stringResource(R.string.scout_discard_held_title, scoutName),
+        message = stringResource(R.string.scout_discard_held_body),
+        confirmText = stringResource(R.string.scout_action_discard_held),
+        dismissText = stringResource(R.string.scout_discard_held_keep),
+        destructive = true,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
+}
+
 /** "Replace NS-ABCD?": this phone uses one Scout at a time. */
 @Composable
 fun ReplaceScoutDialog(pairedName: String, newName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {

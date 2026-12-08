@@ -37,7 +37,13 @@ enum class ScoutLevel {
  */
 object ScoutStatusText {
 
-    /** Within this long of the last status the board is still surveying into its buffer (protocol.md 5). */
+    /** Bytes in the kilobytes the catch-up line counts the Scout's remaining backlog in. */
+    private const val BYTES_PER_KB = 1000L
+
+    /**
+     * Within this long of the last status a board with older firmware (no acked delivery) is
+     * still surveying into its buffer; it stops after 5 minutes without a phone.
+     */
     const val STILL_LISTENING_MS = 5 * 60_000L
 
     private val BAND_GHZ = mapOf(Band.BAND_GHZ_2_4 to 2.4, Band.BAND_GHZ_5 to 5.0, Band.BAND_GHZ_6 to 6.0)
@@ -45,7 +51,7 @@ object ScoutStatusText {
     /** @return How [state] reads at a glance. */
     @JvmStatic
     fun level(state: ScoutState): ScoutLevel = when (state) {
-        is ScoutState.Connected, is ScoutState.CatchingUp -> ScoutLevel.OK
+        is ScoutState.Connected, is ScoutState.CatchingUp, is ScoutState.Finishing -> ScoutLevel.OK
         is ScoutState.Connecting, is ScoutState.OutOfRange, is ScoutState.UpdatingFirmware -> ScoutLevel.WARN
         is ScoutState.PermissionMissing, is ScoutState.BluetoothOff, is ScoutState.NeedsFirmwareUpdate,
         is ScoutState.AppUpdateNeeded, is ScoutState.PairingLost, is ScoutState.PairingRefused,
@@ -60,6 +66,7 @@ object ScoutStatusText {
     fun wordRes(state: ScoutState, recording: Boolean): Int = when (state) {
         is ScoutState.Connected -> R.string.scout_word_connected
         is ScoutState.CatchingUp -> R.string.scout_word_catching_up
+        is ScoutState.Finishing -> R.string.scout_word_finishing
         is ScoutState.Connecting -> R.string.scout_word_connecting
         is ScoutState.OutOfRange -> if (recording) R.string.scout_word_out_of_range else R.string.scout_word_not_connected
         is ScoutState.CantConnect -> R.string.scout_word_cant_connect
@@ -98,11 +105,12 @@ object ScoutStatusText {
             )
 
             recording && state.capturing -> resources.getString(R.string.scout_detail_capture_starting)
+            !recording && state.holdsRecords -> held(resources, state)
             else -> summary(resources, state.scout, state.batteryPercent, connected = true)
         }
 
-        is ScoutState.CatchingUp ->
-            CountFormat.plural(resources, R.plurals.scout_detail_catching_up, state.backlogRecords.toLong())
+        is ScoutState.CatchingUp -> catchingUp(resources, state)
+        is ScoutState.Finishing -> finishing(resources, state)
 
         is ScoutState.Connecting -> resources.getString(R.string.scout_detail_hold_near)
         is ScoutState.OutOfRange -> outOfRange(resources, state, recording, lastHeardAtMs, nowMs, locale)
@@ -155,7 +163,51 @@ object ScoutStatusText {
             return summary ?: resources.getString(R.string.scout_detail_plug_in)
         }
         val ago = age.format(locale, midSentence = true)
-        val stillListening = recording && lastHeardAtMs != null && nowMs - lastHeardAtMs < STILL_LISTENING_MS
-        return resources.getString(if (stillListening) R.string.scout_detail_still_listening else R.string.scout_detail_last_heard, ago)
+        val awayMs = nowMs - (lastHeardAtMs ?: nowMs)
+        // A board with acked delivery stores what it hears while it has room, up to its orphan limit
+        val stores = state.storesForMs
+        val text = when {
+            !recording -> R.string.scout_detail_last_heard
+            stores != null -> if (awayMs < stores) R.string.scout_detail_storing else R.string.scout_detail_last_heard
+            awayMs < STILL_LISTENING_MS -> R.string.scout_detail_still_listening
+            else -> R.string.scout_detail_last_heard
+        }
+        return resources.getString(text, ago)
     }
+
+    /** "120 KB left to send", or "Sending what it stored" before the Scout said how much. */
+    private fun finishing(resources: Resources, state: ScoutState.Finishing): String {
+        val bytes = state.remainingBytes ?: return resources.getString(R.string.scout_detail_finishing)
+        return resources.getString(R.string.scout_detail_catching_up_left, CountFormat.format(kilobytes(bytes)))
+    }
+
+    /**
+     * "1,240 records from its buffer · placed where they were heard", plus "· 30 KB left to send"
+     * when the Scout reports its remaining backlog (acked delivery, protocol 1.1).
+     */
+    private fun catchingUp(resources: Resources, state: ScoutState.CatchingUp): String {
+        val received = CountFormat.plural(resources, R.plurals.scout_detail_catching_up, state.backlogRecords.toLong())
+        val bytes = state.remainingBytes?.takeIf { it > 0 } ?: return received
+        return received + resources.getString(R.string.survey_dot_separator) +
+            resources.getString(R.string.scout_detail_catching_up_left, CountFormat.format(kilobytes(bytes)))
+    }
+
+    /** "Holding 120 KB for your next survey", or "Holding records ..." when the Scout did not say how much. */
+    private fun held(resources: Resources, state: ScoutState.Connected): String =
+        if (state.heldBytes > 0) {
+            resources.getString(R.string.scout_detail_held, CountFormat.format(kilobytes(state.heldBytes)))
+        } else {
+            resources.getString(R.string.scout_detail_held_records)
+        }
+
+    /**
+     * @return True when the Scout holds records no survey saved yet and none is running, so the
+     * user can save them to a survey or discard them.
+     */
+    @JvmStatic
+    fun offersHeldRecords(state: ScoutState, recording: Boolean): Boolean =
+        !recording && state is ScoutState.Connected && state.holdsRecords
+
+    /** Whole kilobytes, rounded up so a last few bytes never read as 0 KB. */
+    private fun kilobytes(bytes: Long): Long = (bytes + BYTES_PER_KB - 1) / BYTES_PER_KB
 }

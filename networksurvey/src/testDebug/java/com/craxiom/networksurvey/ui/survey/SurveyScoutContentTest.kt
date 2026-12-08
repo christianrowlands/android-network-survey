@@ -2,6 +2,9 @@ package com.craxiom.networksurvey.ui.survey
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -66,6 +69,14 @@ class SurveyScoutContentTest {
         override fun onFixItem(item: AttentionItemUi) {
             calls += "fix:${(item as AttentionItemUi.Scout).outage}"
         }
+
+        override fun onStart() {
+            calls += "start"
+        }
+
+        override fun onDiscardScoutHeld() {
+            calls += "discardHeld"
+        }
     }
 
     @Test
@@ -92,6 +103,19 @@ class SurveyScoutContentTest {
         compose.onNodeWithText("Ch 36 · hearing 74 frames/s").assertIsDisplayed()
         compose.onNodeWithText(string(R.string.survey_chip_wifi_scout, NAME)).performScrollTo().assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithText(string(R.string.scout_detail_data_missed)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun ready_heldRecords_offerSaveToASurvey_andDiscardAfterAsking() {
+        show(state(connected(capturing = false).copy(holdsRecords = true, heldBytes = 120_000)))
+        compose.onNodeWithText(string(R.string.scout_detail_held, "120")).assertIsDisplayed()
+
+        compose.onNodeWithText(string(R.string.scout_action_save_held)).performClick()
+        compose.onNodeWithText(string(R.string.scout_action_discard_held)).performClick()
+        compose.onNodeWithText(string(R.string.scout_discard_held_title, NAME)).assertIsDisplayed()
+        compose.onNode(hasText(string(R.string.scout_action_discard_held)) and hasAnyAncestor(isDialog())).performClick()
+
+        assertEquals(listOf("start", "discardHeld"), calls)
     }
 
     @Test

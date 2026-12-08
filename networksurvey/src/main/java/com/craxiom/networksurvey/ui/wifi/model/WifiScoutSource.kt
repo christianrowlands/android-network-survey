@@ -78,7 +78,7 @@ object WifiScoutSource {
     @JvmStatic
     @JvmOverloads
     fun block(state: ScoutState, recording: Boolean = false): ScoutWifiBlock? = when (state) {
-        is ScoutState.Connected, is ScoutState.CatchingUp, is ScoutState.NotInUse, ScoutState.NotPaired -> null
+        is ScoutState.Connected, is ScoutState.CatchingUp, is ScoutState.Finishing, is ScoutState.NotInUse, ScoutState.NotPaired -> null
         is ScoutState.PermissionMissing -> ScoutWifiBlock.ALLOW_NEARBY
         is ScoutState.BluetoothOff -> ScoutWifiBlock.BLUETOOTH_OFF
         is ScoutState.NeedsFirmwareUpdate -> ScoutWifiBlock.FIRMWARE_UPDATE

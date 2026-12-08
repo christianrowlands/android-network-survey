@@ -21,6 +21,11 @@ class ScoutRecords(
     val probes: List<ProbeObservation>,
     /** Records notifications lost on the link just before this batch. */
     val missedNotifications: Int,
+    /**
+     * True when the board stored these before the current link came up and sends them as a
+     * catch-up (acked delivery, protocol 1.1): never live, whatever their times say.
+     */
+    val backlog: Boolean = false,
 )
 
 /** The raw 802.11 frames of one Raw notification from a Scout. */

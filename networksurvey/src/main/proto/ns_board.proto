@@ -1,4 +1,4 @@
-// Vendored from network-survey-esp32 proto/ns_board.proto at commit aba8679.
+// Vendored from network-survey-esp32 proto/ns_board.proto, protocol 1.1 (commit 7c4f0bf).
 // Keep it byte for byte equal to the firmware copy except for this header.
 
 // Network Survey board protocol.
@@ -45,7 +45,7 @@ enum ProtocolVersion {
   option allow_alias = true;
   PROTOCOL_VERSION_UNSPECIFIED = 0;
   PROTOCOL_VERSION_MAJOR = 1;
-  PROTOCOL_VERSION_MINOR = 0;
+  PROTOCOL_VERSION_MINOR = 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -149,6 +149,7 @@ enum BoardModel {
   BOARD_MODEL_ESP32_C6_GENERIC = 4;
   BOARD_MODEL_ESP32_S3_GENERIC = 5;
   BOARD_MODEL_ESP32_C3_GENERIC = 6;
+  BOARD_MODEL_LILYGO_T_DISPLAY_C5 = 7;  // ESP32-C5 board with a screen and a fuel gauge.
 }
 
 enum Chip {
@@ -166,6 +167,11 @@ enum BoardState {
   BOARD_STATE_SURVEYING = 2;
   BOARD_STATE_OTA = 3;
   BOARD_STATE_ERROR = 4;
+  // Sent once just before the board turns itself off (soft-off, from the power
+  // button, no phone or an empty battery). The disconnect that follows is
+  // expected: the app shows the Scout as turned off and skips orphan handling.
+  // Older apps see an unknown value and then a disconnect, which is harmless.
+  BOARD_STATE_OFF = 5;
 }
 
 enum GpsState {
@@ -184,6 +190,17 @@ enum ResultCode {
   RESULT_CODE_INCOMPATIBLE = 6;            // Hello: protocol major versions differ.
   RESULT_CODE_OTA_VERIFY_FAILED = 7;       // OtaEnd: size or SHA-256 mismatch, or the image is invalid.
   RESULT_CODE_BUSY = 8;
+}
+
+// Why the board's last survey ended (BoardStatus.stop_reason). Protocol 1.1.
+enum StopReason {
+  STOP_REASON_NONE = 0;              // Surveying, or no survey has ended since boot.
+  STOP_REASON_STOP = 1;              // The phone sent Stop.
+  STOP_REASON_OTA = 2;               // A firmware update began.
+  STOP_REASON_ORPHAN_TIMEOUT = 3;    // No phone for 5 minutes (the last phone gave no location window).
+  STOP_REASON_LOCATION_WINDOW = 4;   // No phone, and the oldest unacknowledged record reached the phone's location window.
+  STOP_REASON_STORAGE_FULL = 5;      // No phone, and the next record would have overwritten an unacknowledged one.
+  STOP_REASON_ORPHAN_LIMIT = 6;      // No phone for the board's hard limit (HelloResult.orphan_max_s).
 }
 
 enum OtaAckStatus {
@@ -211,6 +228,9 @@ message BoardInfo {
   uint32 preferred_mtu = 9;     // ATT MTU the board asks for.
   bytes bt_address = 10;        // Board's BLE identity address, a stable board identifier.
   string model_name = 11;       // Human-readable model, required for BOARD_MODEL_OTHER.
+  // 12: repeated RecordsCodec records_codecs, planned for protocol 1.2
+  // (compressed backlog chunks). Kept free so 1.2 can add it without renumbering.
+  reserved 12;
 }
 
 // ---------------------------------------------------------------------------
@@ -231,6 +251,7 @@ message ControlRequest {
     OtaEnd ota_end = 10;
     OtaAbort ota_abort = 11;
     Ping ping = 12;
+    AckRecords ack_records = 13;  // Protocol 1.1. Never answered (docs/protocol.md section 8).
   }
 }
 
@@ -253,6 +274,13 @@ message Hello {
   uint32 protocol_major = 1;
   uint32 protocol_minor = 2;
   string app_version = 3;
+  // Protocol 1.1, acked and resumable Records (docs/protocol.md section 8).
+  bool records_ack = 4;          // The phone acks Records with AckRecords.
+  // 5: repeated RecordsCodec records_codecs, planned for protocol 1.2.
+  reserved 5;
+  fixed32 stream_id = 6;         // Record stream the phone last received from this board, 0 if none.
+  uint32 resume_from_rseq = 7;   // First rseq the phone still needs from that stream. 0: everything stored.
+  uint32 location_window_s = 8;  // Age of the oldest record the phone can still place. 0: unknown.
 }
 
 message HelloResult {
@@ -261,6 +289,15 @@ message HelloResult {
   bool compatible = 3;
   string firmware_version = 4;
   bool ota_image_confirmed = 5;  // First Hello since a firmware update: the new image is confirmed.
+  // Protocol 1.1. Fields 7 to 12 are set only when records_ack is true.
+  bool records_ack = 6;            // Acked Records are on for this connection.
+  // 7: RecordsCodec backlog_codec, planned for protocol 1.2.
+  reserved 7;
+  fixed32 stream_id = 8;           // The board's current record stream.
+  uint32 resume_rseq = 9;          // First rseq the board will send as backlog on this connection.
+  uint32 first_available_rseq = 10;  // Oldest stored record. Lower rseqs of this stream are gone.
+  uint32 next_rseq = 11;           // rseq the next record will get.
+  uint32 orphan_max_s = 12;        // Longest the board surveys with no phone, whatever else allows.
 }
 
 message SetTime {
@@ -316,6 +353,14 @@ message Ping {
   uint32 nonce = 1;
 }
 
+// Protocol 1.1. The phone has received, or knows to be lost, every record of
+// stream_id with an rseq up to and including through_rseq. The board frees
+// them. Sent about once a second; the board never answers it.
+message AckRecords {
+  fixed32 stream_id = 1;
+  uint32 through_rseq = 2;
+}
+
 message PingResult {
   uint32 nonce = 1;
   uint64 board_time_ms = 2;
@@ -346,6 +391,18 @@ message BoardStatus {
   bool pairing_mode = 17;          // Pairable: no bonds yet, or an explicit pairing window is open.
   uint32 bond_count = 18;
   uint32 mtu = 19;                 // Negotiated ATT MTU of this connection.
+  // Protocol 1.1.
+  fixed32 stream_id = 20;          // Current record stream (docs/protocol.md section 8).
+  uint32 first_available_rseq = 21;  // Oldest stored record. Lower rseqs of this stream are gone.
+  uint32 next_rseq = 22;           // rseq the next record will get.
+  uint32 backlog_bytes = 23;       // Encoded bytes of stored records not yet sent on this connection.
+  uint32 conn_interval_us = 24;    // Connection interval of this connection in microseconds. 0: unknown.
+  StopReason stop_reason = 25;     // Why the last survey ended. NONE while surveying.
+  // Records dropped before they got an rseq, since boot: they could not be
+  // encoded or trimmed, or they would have overwritten unacknowledged records
+  // during an orphan stop. A subset of dropped_records. With acked delivery the
+  // phone adds its growth to the losses it counts from rseq gaps.
+  uint32 dropped_unnumbered_records = 26;
 }
 
 // ---------------------------------------------------------------------------
@@ -355,6 +412,10 @@ message BoardStatus {
 message RecordBatch {
   bool time_synced = 1;  // Time base of every board_time_ms in this batch.
   repeated Record records = 2;
+  // Protocol 1.1, only on connections with acked Records. The records have
+  // consecutive rseqs starting at first_rseq (never 0).
+  uint32 first_rseq = 3;
+  bool backlog = 4;      // Stored before this connection's Hello (catch-up), not live.
 }
 
 message Record {

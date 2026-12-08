@@ -54,6 +54,6 @@ object ScoutWifiStatuses {
         is ScoutState.UpdatingFirmware -> ScoutOutage.UPDATING_FIRMWARE
         // Connecting is the grace itself; Not connected only flashes while a capture starts.
         is ScoutState.Connecting, is ScoutState.NotConnected,
-        is ScoutState.Connected, is ScoutState.CatchingUp, is ScoutState.NotInUse, ScoutState.NotPaired -> null
+        is ScoutState.Connected, is ScoutState.CatchingUp, is ScoutState.Finishing, is ScoutState.NotInUse, ScoutState.NotPaired -> null
     }
 }

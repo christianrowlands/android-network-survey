@@ -44,6 +44,9 @@ data class PhoneFix(
  * `LocationHistory`). Records a Scout buffered while out of range arrive late; the fix nearest to
  * their capture time still places them correctly, because the phone kept its location updates.
  *
+ * Fixes are kept at least [MIN_SPACING_MS] apart (a closer one is skipped), so a full history
+ * always spans at least [WINDOW_S], however often the phone delivers fixes.
+ *
  * Not thread safe; one owner thread calls it.
  */
 class LocationHistory(private val capacity: Int = DEFAULT_CAPACITY) {
@@ -52,16 +55,18 @@ class LocationHistory(private val capacity: Int = DEFAULT_CAPACITY) {
     /** The number of fixes kept. */
     val size: Int get() = samples.size
 
-    /** Adds [fix] in time order. A fix with the same time as the newest one replaces nothing. */
+    /** Adds [fix] in time order, unless a kept fix is less than [MIN_SPACING_MS] from it. */
     fun append(fix: PhoneFix) {
         val last = samples.lastOrNull()
-        when {
-            last == null || fix.timeMs > last.timeMs -> samples.add(fix)
-            fix.timeMs == last.timeMs -> return
-            else -> {
-                val index = samples.indexOfFirst { it.timeMs > fix.timeMs }.takeIf { it >= 0 } ?: samples.size
-                samples.add(index, fix)
-            }
+        if (last == null || fix.timeMs >= last.timeMs) {
+            if (last != null && fix.timeMs - last.timeMs < MIN_SPACING_MS) return
+            samples.add(fix)
+        } else {
+            val index = samples.indexOfFirst { it.timeMs > fix.timeMs }
+            val before = samples.getOrNull(index - 1)
+            if (before != null && fix.timeMs - before.timeMs < MIN_SPACING_MS) return
+            if (samples[index].timeMs - fix.timeMs < MIN_SPACING_MS) return
+            samples.add(index, fix)
         }
         // Trim in chunks so appends stay cheap.
         if (samples.size > capacity + capacity / TRIM_CHUNK_DIVISOR) {
@@ -97,8 +102,25 @@ class LocationHistory(private val capacity: Int = DEFAULT_CAPACITY) {
     }
 
     companion object {
-        /** About 30 minutes of fixes at one a second, as on iOS. */
-        const val DEFAULT_CAPACITY = 1800
+        /**
+         * 7200 fixes, the same count as on iOS: at least 2 hours, since fixes are kept at least
+         * [MIN_SPACING_MS] apart. Each fix costs about 100 bytes, so a full history (with its
+         * trim slack) is under 1 MB.
+         */
+        const val DEFAULT_CAPACITY = 7200
+
+        /** Fixes closer than this to a kept one are skipped, as on iOS. */
+        const val MIN_SPACING_MS = 1_000L
+
+        private const val MILLIS_PER_SECOND = 1_000L
+
+        /**
+         * How old a record can be, in seconds, for the history to still place it, sent to the
+         * Scout as `Hello.location_window_s` (protocol.md section 6): what a full history spans at
+         * the least, (capacity - 1) times the spacing, 7199 s as on iOS. The board caps it at its
+         * own orphan limit (`HelloResult.orphan_max_s`).
+         */
+        const val WINDOW_S = ((DEFAULT_CAPACITY - 1) * MIN_SPACING_MS / MILLIS_PER_SECOND).toInt()
 
         private const val TRIM_CHUNK_DIVISOR = 8
     }

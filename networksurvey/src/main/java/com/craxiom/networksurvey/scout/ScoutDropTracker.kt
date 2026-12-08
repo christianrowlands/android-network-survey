@@ -5,7 +5,10 @@ import java.util.ArrayDeque
 
 /** Data a Scout missed since the current capture started, for "Some data missed" and its details. */
 data class ScoutDrops(
-    /** Records the board dropped (ring full, or too large for the MTU). */
+    /**
+     * Records the board dropped (ring full, or too large for the MTU). With acked delivery
+     * (protocol 1.1): the exact count of records that never reached the phone.
+     */
     val records: Long = 0,
     /** Raw frames the board dropped (rate limit or buffer). */
     val rawFrames: Long = 0,
@@ -18,12 +21,14 @@ data class ScoutDrops(
      * [ScoutDropTracker.onNotification]. A stray lost notification is counted but not flagged.
      */
     val linkLossSignificant: Boolean = false,
+    /** The Scout restarted during the capture, so whatever it had not sent yet is lost, uncounted. */
+    val boardRestarted: Boolean = false,
 ) {
     /**
-     * "Some data missed": the board dropped records or raw frames, or the link lost a significant
-     * share of notifications, since the capture started.
+     * "Some data missed": the board dropped records or raw frames, the link lost a significant
+     * share of notifications, or the Scout restarted, since the capture started.
      */
-    val dataMissed: Boolean get() = records > 0 || rawFrames > 0 || linkLossSignificant
+    val dataMissed: Boolean get() = records > 0 || rawFrames > 0 || linkLossSignificant || boardRestarted
 }
 
 /**
@@ -38,11 +43,22 @@ data class ScoutDrops(
  * now and then (seen on hardware: 1 lost in 194, with no board drops) is counted but not flagged.
  * Once flagged it stays flagged for the capture, like the board's own drops.
  *
+ * With acked delivery (protocol 1.1, [ackedDelivery]) records are counted exactly instead, as
+ * protocol.md section 8 says: the records the ring overwrote before the phone received them
+ * ([onRecordsLost], from `rseq` gaps) plus the growth of `dropped_unnumbered_records`. The board's
+ * `dropped_records` would count records the phone already had, and frame gaps lose nothing.
+ *
  * Used on the Scout thread only.
  */
 class ScoutDropTracker {
     private var baseline: BoardStatus? = null
     private var drops = ScoutDrops()
+
+    /** True while the link uses acked delivery. */
+    var ackedDelivery = false
+
+    /** The record stream seen during this capture, 0 before one; a different one means a restart. */
+    private var streamId = 0
 
     /** One entry per received notification in the window: when, and how many were lost before it. */
     private val window = ArrayDeque<LongArray>()
@@ -54,6 +70,7 @@ class ScoutDropTracker {
     /** Starts counting from zero, for a new capture. */
     fun reset() {
         baseline = null
+        streamId = 0
         drops = ScoutDrops()
         window.clear()
         windowLost = 0
@@ -66,12 +83,36 @@ class ScoutDropTracker {
         if (previous == null) return false
         val restarted = status.uptimeMs < previous.uptimeMs
         val before = drops
+        val records = if (ackedDelivery) {
+            delta(previous.droppedUnnumberedRecords, status.droppedUnnumberedRecords, restarted)
+        } else {
+            delta(previous.droppedRecords, status.droppedRecords, restarted)
+        }
         drops = drops.copy(
-            records = drops.records + delta(previous.droppedRecords, status.droppedRecords, restarted),
+            records = drops.records + records,
             rawFrames = drops.rawFrames + delta(previous.droppedRawFrames, status.droppedRawFrames, restarted),
             rxFrames = drops.rxFrames + delta(previous.droppedRxFrames, status.droppedRxFrames, restarted),
         )
         return drops != before
+    }
+
+    /** Adds [lost] records acked delivery counted from `rseq` gaps. @return True when any were. */
+    fun onRecordsLost(lost: Long): Boolean {
+        if (lost <= 0) return false
+        drops = drops.copy(records = drops.records + lost)
+        return true
+    }
+
+    /**
+     * Notes the board's record stream. A different stream during the same capture means the board
+     * restarted, so what it had not sent is lost. @return True when that is new.
+     */
+    fun onStream(id: Int): Boolean {
+        if (id == 0) return false
+        val restarted = streamId != 0 && id != streamId && !drops.boardRestarted
+        streamId = id
+        if (restarted) drops = drops.copy(boardRestarted = true)
+        return restarted
     }
 
     /**

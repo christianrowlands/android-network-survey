@@ -1,9 +1,11 @@
 package com.craxiom.networksurvey.scout
 
+import com.craxiom.networksurvey.board.v1.BoardState
 import com.craxiom.networksurvey.board.v1.BoardStatus
 import com.craxiom.networksurvey.board.v1.ConfigureResult
 import com.craxiom.networksurvey.board.v1.OtaAck
 import com.craxiom.networksurvey.board.v1.Record
+import com.craxiom.networksurvey.board.v1.StopReason
 import com.craxiom.networksurvey.scout.link.ReceivedRawFrames
 import com.craxiom.networksurvey.scout.link.ReceivedRecordBatch
 import com.craxiom.networksurvey.scout.link.ScoutCapture
@@ -11,6 +13,7 @@ import com.craxiom.networksurvey.scout.link.ScoutClock
 import com.craxiom.networksurvey.scout.link.ScoutCompatibility
 import com.craxiom.networksurvey.scout.link.ScoutLinkFailure
 import com.craxiom.networksurvey.scout.link.ScoutLinkInfo
+import com.craxiom.networksurvey.scout.link.ScoutStreamUpdate
 import com.craxiom.networksurvey.scout.model.PairedScout
 import com.craxiom.networksurvey.scout.model.ScoutBattery
 import com.craxiom.networksurvey.scout.model.ScoutId
@@ -40,6 +43,9 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
 
         /** Something about the link changed that the state should show. */
         data object Changed : Event
+
+        /** Acked delivery reported where the record stream stands (from a HelloResult or a Status). */
+        data class Stream(val update: ScoutStreamUpdate) : Event
     }
 
     private val catchUp = ScoutCatchUpTracker()
@@ -54,6 +60,26 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
 
     /** The board refused the wanted capture on this link and hasn't taken it since. */
     private var captureRejected = false
+
+    /** Why the board's last survey ended, as last reported (protocol 1.1), for the log. */
+    private var stopReason: StopReason? = null
+
+    /**
+     * How long the Scout keeps surveying with no phone, from the last link with acked delivery
+     * (`HelloResult.orphan_max_s`); null when the last link used 1.0 delivery, whose boards stop
+     * after 5 minutes. Kept across links for the Out of range wording.
+     */
+    private var orphanMaxMs: Long? = null
+
+    /** The board holds records on this link that no survey consumed ([ScoutStreamUpdate.withheld]). */
+    private var withheld = false
+
+    /** A Discard went out: the board's backlog in a Status sent before it is stale until the next one. */
+    private var discardPending = false
+
+    /** True while the current link has acked delivery (protocol 1.1). */
+    var ackedDelivery: Boolean = false
+        private set
 
     /** Details for the Scout page. */
     val details: StateFlow<ScoutLinkDetails> = mutableDetails.asStateFlow()
@@ -74,6 +100,12 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
 
     fun clearIssue() {
         issue = null
+    }
+
+    /** The user discarded what the Scout held for the next survey; the next Status says what is left. */
+    fun onDiscarded() {
+        withheld = false
+        discardPending = true
     }
 
     /** The Scout was removed: forget everything learned from it. */
@@ -113,7 +145,22 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
             dataMissed = drops.current.dataMissed,
             failedAfterConnect = failedAfterConnect,
             captureRejected = captureRejected,
+            orphanMaxMs = orphanMaxMs,
+            heldBytes = heldBytes(details.status),
         )
+    }
+
+    /**
+     * @return What the board holds that no survey consumed (protocol.md section 8, "No survey
+     * running"): its `backlog_bytes`, 0 when it did not say how much, or null when it holds
+     * nothing. Held means backlog records arrived that nothing consumed, or an idle board still has
+     * a backlog to send. Whether a survey would now take them is the mapper's call.
+     */
+    private fun heldBytes(status: BoardStatus?): Long? {
+        if (!ackedDelivery || phase != ScoutLinkPhase.READY) return null
+        val bytes = status?.let { Integer.toUnsignedLong(it.backlogBytes) } ?: 0L
+        val idleBacklog = status?.state == BoardState.BOARD_STATE_IDLE && bytes > 0 && !discardPending
+        return if (withheld || idleBacklog) bytes else null
     }
 
     /**
@@ -126,10 +173,14 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
         listeners: Collection<ScoutRecordListener>,
         scoutId: () -> ScoutId?,
         otaAcks: (OtaAck) -> Unit = {},
-    ): ScoutLinkController.Events = object : ScoutLinkController.Events {
+    ): ScoutLinkEvents = object : ScoutLinkEvents {
         override fun onPhase(phase: ScoutLinkPhase) {
             if (phase == this@ScoutLinkState.phase) return
             connectingSinceMs = if (phase == ScoutLinkPhase.CONNECTING) clock.elapsedMs() else null
+            if (phase != ScoutLinkPhase.READY) {
+                ackedDelivery = false
+                withheld = false
+            }
             if (phase == ScoutLinkPhase.IDLE) {
                 failedAfterConnect = 0
                 captureRejected = false
@@ -143,8 +194,13 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
         override fun onReady(info: ScoutLinkInfo) {
             failedAfterConnect = 0
             captureRejected = false
+            withheld = false
+            discardPending = false
             // Whatever this link is catching up on, it says so itself once a capture runs on it
             catchUp.reset()
+            drops.ackedDelivery = info.ackedDelivery
+            ackedDelivery = info.ackedDelivery
+            orphanMaxMs = info.hello?.takeIf { info.ackedDelivery }?.let { it.orphanMaxS * MILLIS_PER_SECOND }
             compatibility = info.compatibility
             mutableDetails.value = mutableDetails.value.copy(info = info.info, firmwareVersion = info.firmwareVersion, mtu = info.mtu)
             onEvent(Event.Ready(info))
@@ -152,6 +208,7 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
 
         override fun onLinkLost(failure: ScoutLinkFailure) {
             captureRejected = false
+            ackedDelivery = false
             mutableDetails.value = mutableDetails.value.copy(status = null, mtu = 0, capturing = false)
             onEvent(Event.Changed)
         }
@@ -200,6 +257,8 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
         }
 
         override fun onStatus(status: BoardStatus) {
+            discardPending = false
+            noteStopReason(status)
             ScoutBattery.percent(status)?.let { lastBatteryPercent = it }
             catchUp.onRingFill(status.ringFillPercent)
             drops.onStatus(status)
@@ -210,6 +269,25 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
         }
 
         override fun onOtaAck(ack: OtaAck) = otaAcks(ack)
+
+        override fun onRecordStream(update: ScoutStreamUpdate) {
+            drops.ackedDelivery = true
+            withheld = update.withheld
+            var changed = drops.onRecordsLost(update.lostRecords)
+            changed = drops.onStream(update.streamId) || changed
+            // As with time-based catch-up, only a running capture shows it
+            if (mutableDetails.value.capturing) changed = catchUp.onStream(update.backlogRemaining, update.backlogBytes) || changed
+            if (changed) mutableDetails.value = mutableDetails.value.copy(drops = drops.current)
+            onEvent(Event.Stream(update))
+        }
+    }
+
+    /** Logs why the board's last survey ended when that changes; the app shows no reason of its own. */
+    private fun noteStopReason(status: BoardStatus) {
+        val reason = status.stopReason
+        if (reason == stopReason) return
+        stopReason = reason
+        if (reason != StopReason.STOP_REASON_NONE) Timber.i("The Scout's last survey ended: %s (state %s)", reason, status.state)
     }
 
     /** Runs one listener call; a failing listener must not break the link or the others. */
@@ -231,6 +309,11 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
             clients = records.filter { it.kindCase == Record.KindCase.CLIENT }.map { it.client },
             probes = records.filter { it.kindCase == Record.KindCase.PROBE }.map { it.probe },
             missedNotifications = received.missedNotifications,
+            backlog = received.backlog,
         )
+    }
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1_000L
     }
 }

@@ -53,9 +53,15 @@ sealed interface ScoutState {
 
     /**
      * "NS-XXXX · Out of range": still not connected after the grace. [batteryMayBeEmpty] when the
-     * last battery reading was 10% or less.
+     * last battery reading was 10% or less. [storesForMs] is how long the Scout keeps surveying and
+     * storing with no phone, at most (protocol 1.1, `HelloResult.orphan_max_s`; it stops sooner
+     * when its storage fills), null for older firmware, which stops after 5 minutes.
      */
-    data class OutOfRange(override val scout: PairedScout, val batteryMayBeEmpty: Boolean) : ScoutState
+    data class OutOfRange(
+        override val scout: PairedScout,
+        val batteryMayBeEmpty: Boolean,
+        val storesForMs: Long? = null,
+    ) : ScoutState
 
     /**
      * "NS-XXXX · Can't connect": the Scout answers (the link comes up) but setup keeps failing, so
@@ -72,6 +78,10 @@ sealed interface ScoutState {
      * @property capturing True while the board surveys for a survey or a live screen.
      * @property dataMissed "Some data missed": the board dropped records or raw frames, or Records
      * notifications were lost, since this capture started.
+     * @property holdsRecords With no survey running, the Scout holds records no survey has saved
+     * yet (for example from a survey that stopped before it sent them all): the user can save them
+     * to a survey or discard them (acked delivery, protocol 1.1).
+     * @property heldBytes How much it holds, 0 when it did not say.
      */
     data class Connected(
         override val scout: PairedScout,
@@ -79,6 +89,22 @@ sealed interface ScoutState {
         val channel: Int,
         val framesPerSecond: Int,
         val capturing: Boolean,
+        val dataMissed: Boolean,
+        val holdsRecords: Boolean = false,
+        val heldBytes: Long = 0L,
+    ) : ScoutState {
+        override val isUsable: Boolean get() = true
+    }
+
+    /**
+     * "NS-XXXX · Finishing · 120 KB left to send": the survey is stopping and waits for the Scout
+     * to send what it still stores (acked delivery, protocol 1.1). The user can skip the rest.
+     *
+     * @property remainingBytes What the Scout still has to send, null before its first status.
+     */
+    data class Finishing(
+        override val scout: PairedScout,
+        val remainingBytes: Long?,
         val dataMissed: Boolean,
     ) : ScoutState {
         override val isUsable: Boolean get() = true
@@ -93,6 +119,8 @@ sealed interface ScoutState {
         val backlogRecords: Int,
         val ringFillPercent: Int,
         val dataMissed: Boolean,
+        /** Bytes the Scout still has to send (acked delivery, protocol 1.1), null when unknown. */
+        val remainingBytes: Long? = null,
     ) : ScoutState {
         override val isUsable: Boolean get() = true
     }

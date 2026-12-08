@@ -100,6 +100,61 @@ class ScoutTrackersTest {
     }
 
     @Test
+    fun drops_withAckedDelivery_countUnnumberedDropsAndRseqLossesOnly() {
+        val tracker = ScoutDropTracker().apply { ackedDelivery = true }
+        fun acked(records: Int, unnumbered: Int, uptimeMs: Long) =
+            status(records, uptimeMs = uptimeMs).toBuilder().setDroppedUnnumberedRecords(unnumbered).build()
+        tracker.onStatus(acked(records = 5, unnumbered = 2, uptimeMs = 10_000))
+
+        // 40 overwritten, of which the phone had 30: the 10 it never got come from rseq gaps
+        assertTrue(tracker.onStatus(acked(records = 45, unnumbered = 3, uptimeMs = 11_000)))
+        assertTrue(tracker.onRecordsLost(10))
+        assertFalse(tracker.onRecordsLost(0))
+        assertEquals(11L, tracker.current.records)
+        assertTrue(tracker.current.dataMissed)
+    }
+
+    @Test
+    fun drops_withAckedDelivery_frameGapsAreNotPassedIn() {
+        // The acked session hands over batches with no missed notifications, so nothing is flagged
+        val tracker = ScoutDropTracker().apply { ackedDelivery = true }
+        repeat(10) { tracker.onNotification(missed = 0, nowMs = it * 100L) }
+        assertFalse(tracker.current.dataMissed)
+    }
+
+    @Test
+    fun drops_aNewStreamDuringTheCaptureIsARestart() {
+        val tracker = ScoutDropTracker()
+        assertFalse(tracker.onStream(0x5EED1234))
+        assertFalse(tracker.onStream(0x5EED1234))
+        assertFalse(tracker.current.dataMissed)
+
+        assertTrue(tracker.onStream(0x0BADF00D))
+        assertTrue(tracker.current.boardRestarted)
+        assertTrue(tracker.current.dataMissed)
+
+        // A new capture on a board that was restarted between surveys is not a loss
+        tracker.reset()
+        assertFalse(tracker.onStream(0x12345678))
+        assertFalse(tracker.current.dataMissed)
+    }
+
+    @Test
+    fun catchUp_withAckedDelivery_followsTheBacklogNotTheTimes() {
+        val tracker = ScoutCatchUpTracker()
+        assertTrue(tracker.onStream(backlogRemaining = 399, backlogBytes = null))
+        // A live batch with old-looking times does not end it, and backlog records are counted
+        tracker.onBatch(batch(boardTimeMs = 1_000, receivedAtMs = 120_000, records = 3))
+        val backlog = batch(boardTimeMs = 1_000, receivedAtMs = 2_000, records = 12)
+        tracker.onBatch(ReceivedRecordBatch(0, 0, backlog.batch.toBuilder().setBacklog(true).build(), 2_000))
+        assertFalse(tracker.onStream(backlogRemaining = 387, backlogBytes = 30_720))
+        assertEquals(ScoutCatchUpTracker.Snapshot(12, 0, 30_720), tracker.snapshot)
+
+        assertTrue(tracker.onStream(backlogRemaining = 0, backlogBytes = 0))
+        assertNull(tracker.snapshot)
+    }
+
+    @Test
     fun catchUp_lateBatchesStartItAndALiveOneEndsIt() {
         val tracker = ScoutCatchUpTracker()
         assertFalse(tracker.onBatch(batch(boardTimeMs = 1_000, receivedAtMs = 2_000)))

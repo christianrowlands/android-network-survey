@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -48,6 +49,12 @@ interface ScoutFixActions {
 interface ScoutPairedActions : ScoutFixActions {
     fun onSetSource(source: WifiSource) {}
     fun onStopSurvey() {}
+
+    /** Skips what a Finishing Scout still has to send, so the stopping survey closes now. */
+    fun onSkipFinish() {}
+
+    /** Discards what the Scout holds for the next survey (the page confirms first). */
+    fun onDiscardHeld() {}
     fun onPairAgain() {}
     fun onRemove() {}
     fun onErase() {}
@@ -160,8 +167,26 @@ private fun StatusPanel(state: ScoutPageUi, actions: ScoutPairedActions) {
             }
             detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             StatusHint(state)
-            StatusAction(scoutState, state.nearbyAccess, actions)
+            if (ScoutStatusText.offersHeldRecords(scoutState, state.recording)) {
+                HeldRecords(actions)
+            } else {
+                StatusAction(scoutState, state.nearbyAccess, actions)
+            }
         }
+    }
+}
+
+/** The Scout holds records no survey saved: a survey started from the Survey tab saves them, or Discard. */
+@Composable
+private fun HeldRecords(actions: ScoutPairedActions) {
+    Text(
+        stringResource(R.string.scout_held_body),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = NsTheme.spacing.xs),
+    )
+    OutlinedButton(onClick = actions::onDiscardHeld, modifier = Modifier.padding(top = NsTheme.spacing.s)) {
+        Text(stringResource(R.string.scout_action_discard_held))
     }
 }
 
@@ -182,6 +207,7 @@ private fun StatusAction(state: ScoutState, nearbyAccess: PermissionAccess, acti
         is ScoutState.PermissionMissing -> stringResource(nearbyFixLabel(nearbyAccess)) to actions::onAllowNearby
         is ScoutState.PairingLost, is ScoutState.PairingRefused -> stringResource(R.string.scout_action_pair_again) to actions::onPairAgain
         is ScoutState.NeedsFirmwareUpdate -> stringResource(R.string.scout_fw_title) to actions::onUpdateFirmware
+        is ScoutState.Finishing -> stringResource(R.string.scout_action_skip_finish) to actions::onSkipFinish
         else -> return
     }
     Button(onClick = onClick, modifier = Modifier.padding(top = NsTheme.spacing.s)) { Text(label) }

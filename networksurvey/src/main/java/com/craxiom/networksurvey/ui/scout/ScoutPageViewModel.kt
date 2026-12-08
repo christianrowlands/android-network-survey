@@ -143,6 +143,14 @@ class ScoutPageViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch(ioDispatcher) { bound.stopSurvey(SurveyOrigin.USER) }
     }
 
+    /** Skips what a Finishing Scout still has to send, so the stopping survey closes now. */
+    fun skipFinish() = manager.skipFinishing()
+
+    /** Discards what the Scout holds for the next survey; refused while one records (it saves them). */
+    fun discardHeld() {
+        if (!isRecordingNow()) manager.discardHeldRecords()
+    }
+
     /** Remove Scout: refused while a survey records, so a Mission never changes Wi-Fi source. */
     fun remove() {
         val state = uiState.value

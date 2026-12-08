@@ -189,7 +189,10 @@ private fun ReadyBody(state: SurveyUiState, actions: SurveyActions, onOverlay: (
         if (state.stillToDo.isNotEmpty()) {
             StillToDoPanel(state.stillToDo, state.nowMs, actions::onUploadNow, actions::onOpenDestination)
         }
-        state.scoutRow?.let { ScoutRow(it, actions::onOpenScout, actions::onUseScout) }
+        state.scoutRow?.let {
+            // Records the Scout holds for the next survey: Start saves them, or Discard
+            ScoutRow(it, actions::onOpenScout, actions::onUseScout, onSaveHeld = actions::onStart, onDiscardHeld = actions::onDiscardScoutHeld)
+        }
         SectionHeader(stringResource(R.string.survey_question_types), trailing = countText(state.typeCount))
         RecordTypeTiles(
             tiles = state.tiles,
@@ -218,7 +221,7 @@ private fun RecordingBody(state: SurveyUiState, actions: SurveyActions, onOverla
     val recording = state.recording ?: return
     Column(verticalArrangement = Arrangement.spacedBy(NsTheme.spacing.panelGap)) {
         RecordingHero(recording, actions::onCopyMissionId)
-        state.scoutRow?.let { ScoutRow(it, actions::onOpenScout, actions::onUseScout) }
+        state.scoutRow?.let { ScoutRow(it, actions::onOpenScout, actions::onUseScout, onSkip = actions::onSkipScoutFinish) }
         RecordingSetupPanel(
             types = recording.types,
             canChange = recording.canChange,

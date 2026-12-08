@@ -63,6 +63,14 @@ class FakeScoutTransport(
         val skipEveryNthRecordsFrame: Int = 0,
         /** Control requests the board refuses, with the result it answers. */
         val refused: Map<ControlRequest.CommandCase, ResultCode> = emptyMap(),
+        /** The board supports acked delivery (protocol 1.1) with this record stream; 0 is a 1.0 board. */
+        val streamId: Int = 0,
+        /**
+         * With acked delivery, records the board stored before this link that no phone acknowledged
+         * (a survey that stopped before they were sent). The fake never sends them: its Status
+         * reports them in `backlog_bytes` until an ack frees them, as a held backlog.
+         */
+        val heldRecords: Int = 0,
     )
 
     private var listener: ScoutTransportListener? = null
@@ -71,6 +79,11 @@ class FakeScoutTransport(
     private val subscribed = HashSet<ScoutCharacteristic>()
     private val sequences = HashMap<ScoutCharacteristic, Int>()
     private val jobs = ArrayList<Job>()
+
+    /** Acked delivery on this link, and the fake's record stream: next rseq and the last ack. */
+    private var acked = false
+    private var nextRseq = 1L + behavior.heldRecords
+    private var ackedThrough = 0L
 
     /** Every control request the fake received, in order. */
     val requests = ArrayList<ControlRequest>()
@@ -114,6 +127,13 @@ class FakeScoutTransport(
         requireOpen()
         val parsed = ControlRequest.parseFrom(request)
         requests.add(parsed)
+        if (parsed.commandCase == ControlRequest.CommandCase.ACK_RECORDS) {
+            // Never answered, as on a board (protocol.md section 6)
+            if (acked && parsed.ackRecords.streamId == behavior.streamId) {
+                ackedThrough = maxOf(ackedThrough, Integer.toUnsignedLong(parsed.ackRecords.throughRseq))
+            }
+            return
+        }
         val response = answer(parsed)
         scope.launch {
             delay(RESPONSE_DELAY_MS)
@@ -146,10 +166,14 @@ class FakeScoutTransport(
             ControlRequest.CommandCase.HELLO -> {
                 val compatible = request.hello.protocolMajor == boardMajor
                 if (!compatible) response.result = ResultCode.RESULT_CODE_INCOMPATIBLE
-                response.setHello(
-                    HelloResult.newBuilder().setProtocolMajor(boardMajor).setCompatible(compatible)
-                        .setFirmwareVersion(fixtures.boardInfo.firmwareVersion)
-                )
+                val hello = HelloResult.newBuilder().setProtocolMajor(boardMajor).setCompatible(compatible)
+                    .setFirmwareVersion(fixtures.boardInfo.firmwareVersion)
+                acked = compatible && behavior.streamId != 0 && request.hello.recordsAck
+                if (acked) {
+                    hello.setRecordsAck(true).setStreamId(behavior.streamId).setFirstAvailableRseq(firstAvailable().toInt())
+                        .setResumeRseq(firstAvailable().toInt()).setNextRseq(nextRseq.toInt())
+                }
+                response.setHello(hello)
             }
 
             ControlRequest.CommandCase.CONFIGURE -> response.setConfigure(
@@ -178,7 +202,7 @@ class FakeScoutTransport(
             if (!started) return@launchLoop
             val frame = fixtures.recordFrames[frameIndex % fixtures.recordFrames.size]
             frameIndex++
-            notify(ScoutCharacteristic.RECORDS, frame.map(::restamp))
+            notify(ScoutCharacteristic.RECORDS, frame.map(::restamp).map(::number))
             notify(ScoutCharacteristic.RAW, listOf(fixtures.rawFrame))
         }
     }
@@ -186,6 +210,10 @@ class FakeScoutTransport(
     private fun sendStatus() {
         val state = if (started) BoardState.BOARD_STATE_SURVEYING else BoardState.BOARD_STATE_IDLE
         val status = fixtures.boardStatus.toBuilder().setBoardTimeMs(clock.wallMs()).setState(state).setMtu(behavior.mtu)
+        if (behavior.streamId != 0) {
+            status.setStreamId(behavior.streamId).setFirstAvailableRseq(firstAvailable().toInt()).setNextRseq(nextRseq.toInt())
+                .setBacklogBytes(((behavior.heldRecords - ackedThrough).coerceAtLeast(0) * HELD_RECORD_BYTES).toInt())
+        }
         notify(ScoutCharacteristic.STATUS, listOf(status.build().toByteArray()))
     }
 
@@ -205,6 +233,25 @@ class FakeScoutTransport(
             }
         }
         return out.build().toByteArray()
+    }
+
+    /** The oldest record the fake still holds: everything acknowledged is freed. */
+    private fun firstAvailable(): Long = ackedThrough + 1
+
+    /**
+     * Numbers one encoded `RecordBatch` from the fake's stream. Only an acked link sees the numbers;
+     * a 1.0 link gets no rseq fields, even from a fixture recorded on an acked link. The fake sends
+     * everything as live.
+     */
+    private fun number(message: ByteArray): ByteArray {
+        val batch = RecordBatch.parseFrom(message).toBuilder().clearFirstRseq().clearBacklog()
+        if (behavior.streamId != 0) {
+            val first = nextRseq
+            nextRseq += batch.recordsCount
+            // A 1.0 link frees on send
+            if (acked) batch.firstRseq = first.toInt() else ackedThrough = nextRseq - 1
+        }
+        return batch.build().toByteArray()
     }
 
     private fun notify(characteristic: ScoutCharacteristic, messages: List<ByteArray>) {
@@ -234,6 +281,9 @@ class FakeScoutTransport(
         const val DEFAULT_MTU = 517
         const val DEFAULT_RECORD_INTERVAL_MS = 250L
         const val DEFAULT_STATUS_INTERVAL_MS = 1_000L
+
+        /** The encoded size of one held record, for `backlog_bytes`. */
+        const val HELD_RECORD_BYTES = 40L
         const val RESPONSE_DELAY_MS = 20L
 
         /** What a C5 hops when Configure lists no channels (a subset, enough for the fake). */

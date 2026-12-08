@@ -1,5 +1,6 @@
 package com.craxiom.networksurvey.scout.wifi
 
+import com.craxiom.networksurvey.scout.model.ScoutRecords
 import com.craxiom.networksurvey.scout.wifi.ScoutWifiTestData.ap
 import com.craxiom.networksurvey.scout.wifi.ScoutWifiTestData.batch
 import com.craxiom.networksurvey.scout.wifi.ScoutWifiTestData.fix
@@ -110,6 +111,51 @@ class ScoutWifiPipelineTest {
         pipeline.onRecords(batch(START + 60_000, ap(1, -60, START + 50_000)), WINDOW)
 
         assertNull(pipeline.tick(START + 60_000, settings(liveViews = true)).snapshot)
+    }
+
+    @Test
+    fun `a batch the Scout marks as backlog is late even when its times look live`() {
+        val records = batch(START + 3_000, ap(1, -60, START + 2_000))
+        val backlog = ScoutRecords(records.scoutId, records.receivedAtMs, true, records.accessPoints, emptyList(), emptyList(), 0, backlog = true)
+        pipeline.onRecords(backlog, WINDOW)
+
+        assertNull(pipeline.tick(START + 4_000, settings(liveViews = true)).snapshot)
+        assertTrue(pipeline.tick(START + WINDOW + 3_000, settings()).windows.single().single().late)
+    }
+
+    @Test
+    fun `an acked backlog from before the start goes to the survey with its own time`() {
+        // A board whose last survey stopped while out of range kept these for the next survey
+        for (second in 0L..120L) pipeline.onFix(fix(START - 120_000 + second * 1_000, latitude = second.toDouble()))
+        val records = batch(START + 2_000, ap(1, -60, START - 60_000))
+        pipeline.onRecords(ScoutRecords(records.scoutId, START + 2_000, true, records.accessPoints, emptyList(), emptyList(), 0, backlog = true), WINDOW)
+        // A live record from before the start still stays out
+        pipeline.onRecords(batch(START + 3_000, ap(2, -60, START - 30_000)), WINDOW)
+
+        val beacons = pipeline.tick(START + 40_000, settings()).windows.flatten()
+
+        assertEquals(listOf(1), beacons.map { it.observation.bssid.byteAt(5).toInt() })
+        assertEquals(START - 60_000, beacons.single().captureTimeMs)
+        assertEquals(60.0, beacons.single().fix!!.latitude, 0.0)
+        assertTrue(beacons.single().late)
+    }
+
+    @Test
+    fun `a backlog almost two hours old is still placed by the phone's fixes`() {
+        // One fix a second for two hours, the whole default history
+        for (second in 0 until LocationHistory.DEFAULT_CAPACITY) {
+            pipeline.onFix(fix(START + second * 1_000L, latitude = second.toDouble()))
+        }
+        val now = START + LocationHistory.DEFAULT_CAPACITY * 1_000L
+        val heard = START + 1_000
+        val records = batch(now, ap(1, -60, heard))
+        pipeline.onRecords(ScoutRecords(records.scoutId, now, true, records.accessPoints, emptyList(), emptyList(), 0, backlog = true), WINDOW)
+
+        val beacon = pipeline.tick(now + 1_000, settings()).windows.single().single()
+
+        assertEquals(heard, beacon.captureTimeMs)
+        assertEquals(1.0, beacon.fix!!.latitude, 0.0)
+        assertTrue(beacon.late)
     }
 
     @Test

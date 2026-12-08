@@ -33,6 +33,10 @@ class SurveyCoordinatorTest {
     private lateinit var executor: ExecutorService
     private var restrictions: Map<String, Any?> = emptyMap()
     private var overrideOn = false
+
+    /** The file types still logging each time the coordinator finished before a stop. */
+    private val outputsAtFinish = ArrayList<Set<RecordType>>()
+    private var finishFails = false
     private var stateChanges = 0
     private lateinit var coordinator: SurveyCoordinator
 
@@ -47,6 +51,10 @@ class SurveyCoordinatorTest {
         val orchestrator = SurveyOrchestrator(outputs) { holder.policy() }
         coordinator = SurveyCoordinator(
             orchestrator, store, { RestrictionsSnapshot(restrictions) }, { overrideOn }, executor,
+            beforeStop = {
+                outputsAtFinish.add(outputs.fileTypes.toSet())
+                check(!finishFails) { "finish failed" }
+            },
         ) { stateChanges++ }
         holder = coordinator
     }
@@ -70,6 +78,29 @@ class SurveyCoordinatorTest {
         assertEquals(setOf(RecordType.WIFI, RecordType.GNSS), outputs.fileTypes)
         assertEquals(SurveyOrigin.USER, coordinator.startOrigin)
         assertTrue(stateChanges > 0)
+    }
+
+    @Test
+    fun `a stop first finishes while the survey's outputs are still open`() {
+        coordinator.startSurvey(null, SurveyOrigin.USER).get()
+        coordinator.stopSurvey(SurveyOrigin.USER).get()
+
+        assertEquals(listOf(setOf(RecordType.WIFI)), outputsAtFinish)
+        assertTrue(outputs.fileTypes.isEmpty())
+        // With nothing running there is nothing to finish
+        coordinator.stopSurvey(SurveyOrigin.USER).get()
+        assertEquals(1, outputsAtFinish.size)
+    }
+
+    @Test
+    fun `a failed finish never keeps the survey from stopping`() {
+        finishFails = true
+        coordinator.startSurvey(null, SurveyOrigin.USER).get()
+
+        val result = coordinator.stopSurvey(SurveyOrigin.USER).get()
+
+        assertFalse(result.recording)
+        assertTrue(outputs.fileTypes.isEmpty())
     }
 
     @Test

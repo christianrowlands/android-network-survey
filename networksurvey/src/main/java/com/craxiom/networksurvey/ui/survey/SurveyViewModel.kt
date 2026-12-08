@@ -158,6 +158,9 @@ class SurveyViewModel @JvmOverloads constructor(
     /** "Use NS-ABCD", or Undo after "Use phone Wi-Fi instead". */
     fun useScout() = scout.request(WifiSource.SCOUT)
 
+    /** The NS Scout's record actions: Skip while Finishing, Discard what it holds for the next survey. */
+    internal val scoutRecords: SurveyScoutBridge get() = scout
+
     /** "Use phone Wi-Fi instead": the snackbar then offers Undo. */
     fun usePhoneWifi() = scout.request(WifiSource.PHONE)
 

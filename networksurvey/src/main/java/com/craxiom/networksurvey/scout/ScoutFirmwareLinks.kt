@@ -26,7 +26,16 @@ internal enum class FirmwareLinkBlock {
     PAIRING_LOST,
 
     /** Bluetooth is off or the Nearby devices permission is missing. */
-    NO_BLUETOOTH,
+    NO_BLUETOOTH;
+
+    companion object {
+        /** @return What keeps a firmware update from reaching the Scout in [inputs], null when nothing does. */
+        fun of(inputs: ScoutStateInputs): FirmwareLinkBlock? = when {
+            inputs.issue != null -> PAIRING_LOST
+            !inputs.bluetoothOn || !inputs.hasPermission -> NO_BLUETOOTH
+            else -> null
+        }
+    }
 }
 
 /**

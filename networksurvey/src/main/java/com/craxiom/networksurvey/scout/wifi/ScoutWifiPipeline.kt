@@ -15,9 +15,10 @@ import com.google.protobuf.ByteString
  * ([ScoutRecordAggregator]) for the survey's sinks, and a live snapshot of every access point heard
  * in the last sweep for the live Wi-Fi screens.
  *
- * Observations captured before the source started are dropped as they arrive (the board can hold
- * a backlog from an earlier capture), and windowed records captured before the survey started are
- * dropped as they leave, so a Mission never holds Wi-Fi from before its start.
+ * Observations captured before the source started are dropped as they arrive (a 1.0 board can
+ * hold a backlog from an earlier capture), and windowed records captured before the survey started
+ * are dropped as they leave, except an acked backlog the board kept for this survey
+ * ([ScoutCaptureTiming]).
  *
  * Methods are synchronized: [ScoutWifiSource] mostly calls it from one thread, and a leaving sink peeks from another.
  */
@@ -43,7 +44,7 @@ class ScoutWifiPipeline(
     data class Output(val windows: List<List<ScoutBeacon>>, val snapshot: List<ScoutBeacon>?)
 
     /** One access point observation with the time it was heard. */
-    private class Sighting(val observation: ApObservation, val captureTimeMs: Long, val late: Boolean)
+    private class Sighting(val observation: ApObservation, val captureTimeMs: Long, val late: Boolean, val backlog: Boolean)
 
     private val timing = ScoutCaptureTiming(lateThresholdMs)
     private val aggregator = ScoutRecordAggregator<ByteString, Sighting>(
@@ -95,7 +96,7 @@ class ScoutWifiPipeline(
             // No record can be built without a BSSID, so it never takes a record number
             if (!ScoutWifiFields.isMac(ap.bssid)) continue
             val time = timing.captureTimeMs(ap.boardTimeMs, records) ?: continue
-            val sighting = Sighting(ap, time, late = timing.isLate(time, records))
+            val sighting = Sighting(ap, time, late = timing.isLate(time, records), backlog = records.backlog)
             aggregator.add(sighting, windowMs)
             if (!sighting.late) {
                 val previous = live[ap.bssid]
@@ -120,7 +121,7 @@ class ScoutWifiPipeline(
         return Output(windows, snapshot(nowMs, settings))
     }
 
-    /** @return Everything still waiting, for a pause or a stop (records from before the survey started stay out). */
+    /** @return Everything still waiting, for a pause or a stop (live records from before the survey started stay out). */
     @Synchronized
     fun drainAll(settings: Settings): List<List<ScoutBeacon>> {
         noteSurveyStart(settings)
@@ -148,7 +149,7 @@ class ScoutWifiPipeline(
 
     private fun beacons(window: ScoutRecordAggregator.Window<Sighting>, settings: Settings): List<ScoutBeacon>? {
         val floor = timing.floorMs(settings)
-        return window.items.filter { it.captureTimeMs >= floor }
+        return window.items.filter { timing.keeps(it.captureTimeMs, it.backlog, floor) }
             .mapNotNull { beacon(it, settings, aggregator.slotOf(window, it)) }
             .takeIf { it.isNotEmpty() }
     }

@@ -27,6 +27,9 @@ import java.util.concurrent.RejectedExecutionException
  * @param restrictions      The managed configuration.
  * @param isOverrideOn      Reads the "Override organization settings" switch.
  * @param executor          A single thread executor owned by the service.
+ * @param beforeStop        Runs on the survey thread before a running survey stops, while its
+ *                          outputs are still open, and blocks the stop until it returns: an NS
+ *                          Scout sends what it still stores (protocol 1.1 drain after Stop).
  * @param onStateChanged    Called after every request so the service republishes its state.
  */
 class SurveyCoordinator(
@@ -35,6 +38,7 @@ class SurveyCoordinator(
     private val restrictions: RestrictionsSource,
     private val isOverrideOn: () -> Boolean,
     private val executor: ExecutorService,
+    private val beforeStop: () -> Unit = {},
     private val onStateChanged: () -> Unit,
 ) {
     @Volatile
@@ -100,6 +104,7 @@ class SurveyCoordinator(
      * does not start it again; the next boot or organization change clears it.
      */
     fun stopSurvey(origin: SurveyOrigin): Future<SurveyStartResult> = submit {
+        if (orchestrator.isRecording()) finishBeforeStop()
         val result = orchestrator.stopSurvey(origin)
         val deliberate = origin == SurveyOrigin.USER || origin == SurveyOrigin.INTENT
         if (deliberate && policy().hasOrganizationSetup) store.stoppedByUser = true
@@ -189,6 +194,15 @@ class SurveyCoordinator(
      */
     fun onRunningStateChanged() {
         if (!orchestrator.isRecording()) startOrigin = null
+    }
+
+    /** Runs [beforeStop]; a failure there must never keep the survey from stopping. */
+    private fun finishBeforeStop() {
+        try {
+            beforeStop()
+        } catch (e: Exception) {
+            Timber.e(e, "Finishing before the survey stops failed; stopping anyway")
+        }
     }
 
     /**

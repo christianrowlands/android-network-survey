@@ -36,6 +36,20 @@ class ScoutStatusTextTest {
     }
 
     @Test
+    fun heldRecords_sayHowMuchTheScoutHoldsForTheNextSurvey_andAreOfferedOnlyBeforeStart() {
+        val idle = ScoutState.Connected(SCOUT, batteryPercent = 82, channel = 0, framesPerSecond = 0, capturing = false, dataMissed = false)
+        val held = idle.copy(holdsRecords = true, heldBytes = 120_001)
+        assertEquals("Connected", ScoutStatusText.word(resources, held, recording = false))
+        assertEquals("Holding 121 KB for your next survey", detail(held, recording = false))
+        assertEquals("Holding records for your next survey", detail(held.copy(heldBytes = 0), recording = false))
+        assertTrue(ScoutStatusText.offersHeldRecords(held, recording = false))
+
+        assertFalse(ScoutStatusText.offersHeldRecords(held, recording = true))
+        assertFalse(ScoutStatusText.offersHeldRecords(idle, recording = false))
+        assertEquals("2.4 and 5 GHz · 82% battery", detail(idle, recording = false))
+    }
+
+    @Test
     fun outOfRange_isNotConnectedBeforeStart_andOutOfRangeWhileRecording() {
         val state = ScoutState.OutOfRange(SCOUT, batteryMayBeEmpty = false)
         assertEquals("Not connected", ScoutStatusText.word(resources, state, recording = false))
@@ -52,6 +66,23 @@ class ScoutStatusTextTest {
         assertEquals(unplug, detail(state, recording = false))
         assertEquals(unplug, detail(state, recording = true, lastHeard = NOW - 2 * MINUTE))
         assertEquals(ScoutLevel.BAD, ScoutStatusText.level(state))
+    }
+
+    @Test
+    fun outOfRange_withAckedDelivery_saysTheScoutStoresWhatItHearsUntilItsLimit() {
+        val state = ScoutState.OutOfRange(SCOUT, batteryMayBeEmpty = false, storesForMs = 240 * MINUTE)
+        assertEquals("Storing what it hears while it has room · last heard 12 minutes ago", detail(state, recording = true, lastHeard = NOW - 12 * MINUTE))
+        assertEquals("Last heard 5 hours ago", detail(state, recording = true, lastHeard = NOW - 300 * MINUTE))
+        assertEquals("Last heard 12 minutes ago", detail(state, recording = false, lastHeard = NOW - 12 * MINUTE))
+    }
+
+    @Test
+    fun finishing_showsWhatIsLeftToSend() {
+        val state = ScoutState.Finishing(SCOUT, remainingBytes = 120_001, dataMissed = false)
+        assertEquals("Finishing", ScoutStatusText.word(resources, state, recording = true))
+        assertEquals("121 KB left to send", detail(state, recording = true))
+        assertEquals("Sending what it stored", detail(state.copy(remainingBytes = null), recording = true))
+        assertEquals(ScoutLevel.OK, ScoutStatusText.level(state))
     }
 
     @Test

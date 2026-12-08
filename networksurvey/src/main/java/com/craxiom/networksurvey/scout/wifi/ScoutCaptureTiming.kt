@@ -27,10 +27,12 @@ class ScoutHeard<O>(
  * board time to wall time ([BoardClock]), the phone fix nearest a capture ([LocationHistory]), the
  * late flag for a backlog, and the time floor that keeps captures from before a start out.
  *
- * Observations captured before the pipeline started are dropped as they arrive (the board can hold
- * a backlog from an earlier capture), and records captured before the survey started are dropped as
- * they leave, so a Mission never holds records from before its start. Not thread safe; the owning
- * pipeline synchronizes.
+ * Observations captured before the pipeline started are dropped as they arrive (a 1.0 board can
+ * hold a backlog from an earlier capture), and records captured before the survey started are
+ * dropped as they leave, so a Mission holds no live records from before its start. A backlog from
+ * an acked board (protocol 1.1) is the exception: the board kept it unacknowledged for the next
+ * survey, which stores it with its original times (protocol.md section 8, "No survey, no acks").
+ * Not thread safe; the owning pipeline synchronizes.
  *
  * @param lateThresholdMs A capture that arrives more than this after it was heard is late.
  */
@@ -56,14 +58,21 @@ class ScoutCaptureTiming(private val lateThresholdMs: Long = ScoutCatchUpTracker
         locations.append(fix)
     }
 
-    /** @return The wall clock time [boardTimeMs] of [records] was heard, or null when it was heard before the start. */
+    /**
+     * @return The wall clock time [boardTimeMs] of [records] was heard, or null when it was heard
+     * before the start and is not an acked backlog.
+     */
     fun captureTimeMs(boardTimeMs: Long, records: ScoutRecords): Long? {
         val time = clock.wallTimeMs(boardTimeMs, records.timeSynced, records.scoutId, records.receivedAtMs)
-        return time.takeIf { it >= startedAtMs }
+        return time.takeIf { it >= startedAtMs || records.backlog }
     }
 
-    /** @return True when a capture heard at [captureTimeMs] arrived late with [records] (a backlog). */
-    fun isLate(captureTimeMs: Long, records: ScoutRecords): Boolean = records.receivedAtMs - captureTimeMs > lateThresholdMs
+    /**
+     * @return True when a capture heard at [captureTimeMs] arrived late with [records]: the board
+     * marked it as backlog (acked delivery), or it arrived long after it was heard.
+     */
+    fun isLate(captureTimeMs: Long, records: ScoutRecords): Boolean =
+        records.backlog || records.receivedAtMs - captureTimeMs > lateThresholdMs
 
     /** Remembers the survey's start from [settings], for a flush after the survey ended. */
     fun noteSurveyStart(settings: ScoutWifiPipeline.Settings) {
@@ -72,6 +81,9 @@ class ScoutCaptureTiming(private val lateThresholdMs: Long = ScoutCatchUpTracker
 
     /** @return The earliest capture time a record may have to leave the pipeline. */
     fun floorMs(settings: ScoutWifiPipeline.Settings): Long = settings.surveyStartMs ?: lastSurveyStartMs ?: startedAtMs
+
+    /** @return True when a capture heard at [captureTimeMs] may leave the pipeline: after the floor, or an acked [backlog]. */
+    fun keeps(captureTimeMs: Long, backlog: Boolean, floorMs: Long): Boolean = backlog || captureTimeMs >= floorMs
 
     /** @return The phone fix nearest [captureTimeMs] within the settings' gap, or null. */
     fun fixFor(captureTimeMs: Long, settings: ScoutWifiPipeline.Settings): PhoneFix? =
