@@ -1,5 +1,7 @@
 package com.craxiom.networksurvey.ui.newtowers
 
+import com.craxiom.networksurvey.ui.cellular.model.BaseStationSector
+import com.craxiom.networksurvey.ui.cellular.model.GnbIdLengths
 import com.craxiom.networksurvey.logging.db.model.NewTowerFindEntity
 import com.craxiom.networksurvey.model.CellularProtocol
 import com.craxiom.networksurvey.model.TowerKey
@@ -64,11 +66,11 @@ class NewTowerFindsTest {
     @Test
     fun anLteFind_namesItsEnbAndSector_otherFindsTheirCellId() {
         val lte = find(id = 1, radio = "LTE").apply { cellId = 129_595L * 256 + 3 }
-        assertEquals(129_595 to 3, lte.enbSector)
+        assertEquals(BaseStationSector(isNr = false, baseStation = 129_595, sector = 3), lte.cell?.split(GnbIdLengths.NONE))
         assertNull(lte.identity)
 
         val gsm = find(id = 2, radio = "GSM").apply { cellId = 4_321 }
-        assertNull(gsm.enbSector)
+        assertNull(gsm.cell)
         assertEquals("CID", gsm.identity?.label)
         assertEquals("4321", gsm.identity?.value)
     }

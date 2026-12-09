@@ -24,15 +24,12 @@ const val MAX_CELL_ID = 268_435_455L
 /** The largest LTE Physical Cell ID. */
 const val MAX_LTE_PCI = 503
 
-private const val MIN_GNB_ID_BITS = 22
-private const val MAX_GNB_ID_BITS = 32
-
 class CalculatorViewModel : ViewModel() {
     private val _networkType = MutableStateFlow(CalculatorNetworkType.LTE)
     val networkType: StateFlow<CalculatorNetworkType> = _networkType.asStateFlow()
 
     /** gNB ID lengths from 22 to 32 bits; the sector ID gets the rest of the 36-bit NCI. */
-    private val _gnbIdLengthOptions = (MIN_GNB_ID_BITS..MAX_GNB_ID_BITS).map { GnbIdLengthOption(it) }
+    private val _gnbIdLengthOptions = GnbIdLengthOption.ALL
     val gnbIdLengthOptions: List<GnbIdLengthOption> = _gnbIdLengthOptions
 
     // Store the selected option as a state

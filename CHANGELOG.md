@@ -4,6 +4,10 @@
 
 **WHAT'S NEW**
 * More > Help and about has a Discord row that opens the Network Survey community server, for questions, ideas and polls.
+* 5G cells can show their gNB ID and sector, the way LTE cells show their eNB ID and sector. Operators choose how many of the NCI's 36 bits are the gNB ID and phones are not told, so the app suggests the length for 19 network codes where public tower data shows it, and you can set your own for any network in Settings > 5G gNB ID lengths. Your own length always wins, and suggestions can be turned off. The Cellular screen, the Map card, survey points, the tower details and New towers show the gNB ID and sector; detail screens mark a suggested length as Suggested. On the Cellular screen, tap the gNB ID (or Set length) to see where the length comes from or to change it. The settings page and that sheet link to a Discord forum about gNB ID lengths. Other networks still show the NCI. ([#173](https://github.com/christianrowlands/android-network-survey/issues/173))
+
+**CHANGES TO KNOW ABOUT**
+* The Cellular screen labels a 5G cell's ID as NCI instead of CID.
 
 ## [2.1](https://github.com/christianrowlands/android-network-survey/releases/tag/v2.1) - 2026-11-25
 

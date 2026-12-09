@@ -16,6 +16,7 @@ import com.craxiom.networksurvey.SimChanges
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants
 import com.craxiom.networksurvey.listeners.ICellularSurveyRecordListener
 import com.craxiom.networksurvey.listeners.ILiveScanView
+import com.craxiom.networksurvey.data.GnbIdLengthStore
 import com.craxiom.networksurvey.model.CellularRecordWrapper
 import com.craxiom.networksurvey.model.NetworkTechnologyInfo
 import com.craxiom.networksurvey.services.NetworkSurveyService
@@ -88,6 +89,9 @@ class CellularDetailsViewModel internal constructor(
     private val bound = MutableStateFlow(false)
     private val pagesKnown = MutableStateFlow(false)
     private val mutableLatestServingCell = MutableStateFlow<ServingCellInfo?>(null)
+
+    // A change made in Settings shows from the next scan on.
+    private val gnbIdLengths = GnbIdLengthStore.effectiveLengths(application)
 
     /** The newest serving cell of any SIM, which seeds the Map tab's first visit. */
     val latestServingCell: StateFlow<ServingCellInfo?> = mutableLatestServingCell.asStateFlow()
@@ -167,6 +171,7 @@ class CellularDetailsViewModel internal constructor(
 
     override fun onCellularBatch(cellularGroup: List<CellularRecordWrapper>, subscriptionId: Int) {
         val now = clock()
+        val lengths = gnbIdLengths.value
         // The reducer is pure; these only remember what the successful update produced.
         var before: CellularSimData? = null
         var after: CellularSimData? = null
@@ -177,7 +182,7 @@ class CellularDetailsViewModel internal constructor(
                 return@update it
             }
             before = it[subscriptionId]
-            val next = (before ?: CellularSimData()).withBatch(cellularGroup, now)
+            val next = (before ?: CellularSimData()).withBatch(cellularGroup, now, lengths)
             after = next
             it + (subscriptionId to next)
         }

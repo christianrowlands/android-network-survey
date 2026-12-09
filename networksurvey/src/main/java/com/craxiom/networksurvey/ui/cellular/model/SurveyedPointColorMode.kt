@@ -98,7 +98,7 @@ sealed class SurveyedPointTap {
 data class SurveyedPointSelection(val points: List<SurveyedPointEntity>, val aggregateCount: Int?)
 
 /**
- * One entry of a data-driven legend (provider, cell, or area in view); [enbSector] is an LTE cell's
- * eNB ID and sector ID in the cell legend.
+ * One entry of a data-driven legend (provider, cell, or area in view); [cell] is an LTE or NR cell
+ * in the cell legend, which shows its eNB or gNB ID and sector ID when it can be split.
  */
-data class SurveyedPointLegendKey(val key: String, val label: String?, val count: Int, val enbSector: Pair<Int, Int>?)
+data class SurveyedPointLegendKey(val key: String, val label: String?, val count: Int, val cell: CellRef?)

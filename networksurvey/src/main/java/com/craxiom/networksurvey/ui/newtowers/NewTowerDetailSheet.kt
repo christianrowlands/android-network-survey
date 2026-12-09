@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.logging.db.model.NewTowerFindEntity
+import com.craxiom.networksurvey.ui.cellular.baseStationLabel
+import com.craxiom.networksurvey.ui.cellular.rememberBaseStationSector
 import com.craxiom.networksurvey.ui.cellular.towermap.DetailRow
 import com.craxiom.networksurvey.ui.cellular.towermap.MILLIS_PER_SECOND
 import com.craxiom.networksurvey.ui.cellular.towermap.ProtocolBadge
@@ -165,9 +167,9 @@ private fun identifiers(find: NewTowerFindEntity): List<Pair<String, String>> = 
     add(stringResource(R.string.mcc_mnc_label) to stringResource(R.string.mcc_mnc_value, find.mcc, find.mnc))
     add(stringResource(R.string.survey_point_area) to stringResource(find.areaFormat, find.area))
     add(stringResource(R.string.calculator_cell_id) to find.cellId.toString())
-    find.enbSector?.let { (enb, sector) ->
-        add(stringResource(R.string.enb_id_label) to enb.toString())
-        add(stringResource(R.string.sector_id_label) to sector.toString())
+    rememberBaseStationSector(find.cell)?.let { split ->
+        add(stringResource(baseStationLabel(split)) to split.baseStation.toString())
+        add(stringResource(R.string.sector_id_label) to split.sector.toString())
     }
     find.pci?.let { add(stringResource(find.physicalIdLabel) to it.toString()) }
     find.channel?.let { add(stringResource(find.channelLabel) to it.toString()) }

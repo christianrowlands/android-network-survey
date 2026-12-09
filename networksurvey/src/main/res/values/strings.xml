@@ -675,6 +675,7 @@
     <string name="survey_point_strongest">Strongest</string>
     <string name="survey_point_nsa">5G NR (NSA)</string>
     <string name="survey_point_enb_sector">eNB %1$d · Sector %2$d</string>
+    <string name="survey_point_gnb_sector">gNB %1$d · Sector %2$d</string>
     <string name="survey_point_tac">TAC %1$d</string>
     <string name="survey_point_lac">LAC %1$d</string>
     <string name="survey_point_dbm">%1$d dBm</string>
@@ -997,6 +998,50 @@
 
     <!-- Provider Color Overrides -->
     <string name="provider_colors_category_title">Provider colors</string>
+    <!-- 5G gNB ID lengths: the per-network split of the NCI into gNB ID and sector ID -->
+    <string name="gnb_id_lengths_title">5G gNB ID lengths</string>
+    <string name="gnb_id_lengths_summary">Show the gNB ID and sector of 5G cells, with suggested lengths or your own</string>
+    <string name="gnb_id_lengths_info">A 5G cell\'s NCI is a gNB ID followed by a sector ID. Each operator picks how many of its 36 bits are the gNB ID, from 22 to 32, and phones are not told. The app suggests a length for networks where public tower data shows it. Add a network to set your own; yours always wins.</string>
+    <string name="gnb_id_lengths_status_title">Lengths you set</string>
+    <string name="gnb_id_lengths_status_full_title">Network limit reached</string>
+    <string name="gnb_id_lengths_empty_state">You have not set a length for any network.</string>
+    <string name="gnb_id_lengths_section_count">Set by you · %1$d</string>
+    <string name="gnb_id_lengths_section_suggested">Suggested · %1$d</string>
+    <string name="gnb_id_lengths_add_title">Add a network</string>
+    <string name="gnb_id_lengths_add_confirm">Add network</string>
+    <string name="gnb_id_lengths_edit_title">Change the gNB ID length</string>
+    <string name="gnb_id_lengths_sheet_help">Use the length your operator or a cell site database gives. A wrong length shows wrong gNB IDs on every screen.</string>
+    <string name="gnb_id_lengths_split">gNB %1$s · Sector %2$s</string>
+    <string name="gnb_id_lengths_remove_title">Remove this gNB ID length?</string>
+    <string name="gnb_id_lengths_remove_message">5G cells on %1$s-%2$s will show their NCI alone.</string>
+    <string name="gnb_id_lengths_clear_title">Remove every gNB ID length?</string>
+    <string name="gnb_id_lengths_clear_message">5G cells will show their NCI alone, except on networks with a suggested length while suggestions are on.</string>
+    <string name="gnb_id_lengths_remove_message_suggested">5G cells on %1$s-%2$s will use the suggested length, %3$s.</string>
+    <string name="gnb_id_lengths_use_suggested">Use suggested lengths</string>
+    <plurals name="gnb_id_lengths_use_suggested_on">
+        <item quantity="one">Suggested length for %1$d network</item>
+        <item quantity="other">Suggested lengths for %1$d networks</item>
+    </plurals>
+    <string name="gnb_id_lengths_use_suggested_off">Only the lengths you set are used</string>
+    <string name="gnb_id_lengths_discord_title">Discuss gNB ID lengths</string>
+    <string name="gnb_id_lengths_discord_subtitle">Ask about a network or share a length you know, on Discord</string>
+    <string name="gnb_id_lengths_hint_suggested">Suggested: %1$s</string>
+    <string name="gnb_id_lengths_hint_use">Use</string>
+    <string name="gnb_id_lengths_hint_none">No suggestion for this network yet</string>
+    <string name="gnb_id_lengths_hint_mixed">This network uses more than one length, so no suggestion is shown</string>
+    <string name="gnb_id_suggested_label">gNB ID · Suggested</string>
+    <string name="gnb_id_suggested">Suggested</string>
+    <string name="gnb_id_set_length">Set length</string>
+    <string name="gnb_id_copy_format">%1$s (%2$d-bit)</string>
+    <string name="gnb_id_length_open">Open gNB ID length</string>
+    <string name="gnb_id_length_sheet_title">gNB ID length</string>
+    <string name="gnb_id_length_source_user">Set by you</string>
+    <string name="gnb_id_length_source_suggested">Suggested by Network Survey from public tower data such as OpenCelliD</string>
+    <string name="gnb_id_length_other_apps">Other apps may show a different gNB ID and sector for the same cell if they use another length.</string>
+    <string name="gnb_id_length_none">No length is set for this network, so the app shows the NCI alone. Phones are not told where the gNB ID ends.</string>
+    <string name="gnb_id_length_change">Change</string>
+    <string name="gnb_id_length_turn_off_suggestions">Turn off suggestions</string>
+    <string name="gnb_id_length_discord">Discuss on Discord</string>
     <string name="provider_color_overrides_title">Color overrides</string>
     <string name="provider_color_overrides_summary">Assign custom colors to cellular providers</string>
     <string name="provider_color_overrides_info">Customize provider colors on the map. You can also tap a provider\'s color dot in tower details to set a color directly.</string>

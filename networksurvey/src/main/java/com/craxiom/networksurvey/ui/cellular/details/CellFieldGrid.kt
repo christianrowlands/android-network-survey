@@ -16,6 +16,7 @@ import com.craxiom.networksurvey.data.band.BandTapTarget
 import com.craxiom.networksurvey.ui.cellular.details.model.BandDisplay
 import com.craxiom.networksurvey.ui.cellular.details.model.CellField
 import com.craxiom.networksurvey.ui.cellular.details.model.CellFieldKind
+import com.craxiom.networksurvey.ui.cellular.details.model.GnbTapTarget
 import com.craxiom.networksurvey.ui.cellular.details.model.ValueUnit
 import com.craxiom.networksurvey.ui.common.NsValueCell
 import com.craxiom.networksurvey.ui.common.NsValueGrid
@@ -28,7 +29,8 @@ import com.craxiom.networksurvey.ui.common.signalTextColor
  * centered, four to a row, dropping to three or two when the width, the font scale or a long value
  * (an 11-digit NR CID, "27500.040 MHz") needs it, so a number is never broken across lines. A Band
  * shows its number with its name on a line under it. Long press copies a value; a Band value opens
- * the band reference ("BAND ›").
+ * the band reference ("BAND ›") and a gNB ID opens its network's gNB ID length ("GNB ID ›"), which
+ * an NR cell without a length offers as "Set length".
  */
 @Composable
 fun CellFieldGrid(
@@ -36,35 +38,53 @@ fun CellFieldGrid(
     onCopy: (label: String, value: String) -> Unit,
     onBandClick: (BandTapTarget) -> Unit,
     modifier: Modifier = Modifier,
+    onGnbClick: (GnbTapTarget) -> Unit = {},
 ) {
     NsValueGrid(fields, modifier) { field, cellModifier ->
-        FieldCell(field, onCopy, onBandClick, cellModifier)
+        FieldCell(field, onCopy, onBandClick, onGnbClick, cellModifier)
     }
 }
+
+/** What a tap on a value does, with the words TalkBack offers for it. */
+private class FieldTap(val label: String, val action: () -> Unit)
 
 @Composable
 private fun FieldCell(
     field: CellField,
     onCopy: (String, String) -> Unit,
     onBandClick: (BandTapTarget) -> Unit,
+    onGnbClick: (GnbTapTarget) -> Unit,
     modifier: Modifier,
 ) {
     val label = stringResource(fieldLabel(field.kind))
-    val text = fieldText(field)
     val band = field.bandTarget?.takeUnless { it.isEmpty }
+    val gnb = field.gnbTarget
+    val setLength = gnb != null && field.value == null
+    val text = if (setLength) stringResource(R.string.gnb_id_set_length) else fieldText(field)
     val bandDisplay = if (field.kind == CellFieldKind.BAND) BandDisplay.of(field) else null
     val copyLabel = stringResource(R.string.cellular_copy_action)
-    val copy = if (field.value != null) ({ onCopy(label, text) }) else null
-    val labelColor = if (band != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    // A copied gNB ID carries its length, so the pasted number cannot be read with another split
+    val copyText = gnb?.gnbIdBits?.let { stringResource(R.string.gnb_id_copy_format, text, it) } ?: text
+    val copy = if (field.value != null) ({ onCopy(label, copyText) }) else null
+    val tap = when {
+        band != null -> FieldTap(stringResource(R.string.cellular_band_open)) { onBandClick(band) }
+        gnb != null -> FieldTap(stringResource(R.string.gnb_id_length_open)) { onGnbClick(gnb) }
+        else -> null
+    }
+    val labelColor = if (tap != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     NsValueCell(
         value = bandDisplay?.band ?: text,
         label = label,
-        modifier = modifier.cellGestures(band, onBandClick, stringResource(R.string.cellular_band_open), copyLabel, text, copy),
-        valueColor = if (field.bucket != null && field.value != null) signalTextColor(field.bucket) else MaterialTheme.colorScheme.onSurface,
-        spoken = fieldSpoken(label, field),
+        modifier = modifier.cellGestures(tap, copyLabel, copyText, copy),
+        valueColor = when {
+            setLength -> MaterialTheme.colorScheme.primary
+            field.bucket != null && field.value != null -> signalTextColor(field.bucket)
+            else -> MaterialTheme.colorScheme.onSurface
+        },
+        spoken = if (setLength) "$label, $text" else fieldSpoken(label, field),
         detail = bandDisplay?.name,
         labelColor = labelColor,
-        labelTrailing = if (band == null) null else {
+        labelTrailing = if (tap == null) null else {
             {
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_right_small),
@@ -79,23 +99,21 @@ private fun FieldCell(
 }
 
 /**
- * A Band value opens the band reference on a tap; every reported value copies on a long press.
- * Values that do nothing on a tap get no click action, so TalkBack does not offer one.
+ * A Band or gNB ID value acts on a tap; every reported value copies on a long press. Values that
+ * do nothing on a tap get no click action, so TalkBack does not offer one.
  */
 @OptIn(ExperimentalFoundationApi::class)
 private fun Modifier.cellGestures(
-    band: BandTapTarget?,
-    onBandClick: (BandTapTarget) -> Unit,
-    bandLabel: String,
+    tap: FieldTap?,
     copyLabel: String,
     copyValue: String,
     copy: (() -> Unit)?,
 ): Modifier = when {
-    band != null -> combinedClickable(
-        onClickLabel = bandLabel,
+    tap != null -> combinedClickable(
+        onClickLabel = tap.label,
         onLongClickLabel = copyLabel,
         onLongClick = copy,
-        onClick = { onBandClick(band) },
+        onClick = tap.action,
     )
 
     copy != null -> copyOnLongPress(copyLabel, copyValue, copy)
@@ -139,7 +157,10 @@ fun fieldLabel(kind: CellFieldKind): Int = when (kind) {
     CellFieldKind.TAC -> R.string.tac_label
     CellFieldKind.LAC -> R.string.lac_label
     CellFieldKind.CID -> R.string.cid_label
+    CellFieldKind.NCI -> R.string.nci_label
     CellFieldKind.ENB -> R.string.enb_id_label
+    CellFieldKind.GNB -> R.string.gnb_id_label
+    CellFieldKind.GNB_SUGGESTED -> R.string.gnb_id_suggested_label
     CellFieldKind.SECTOR -> R.string.sector_id_label
     CellFieldKind.RNC -> R.string.rnc_label
     CellFieldKind.SHORT_CID -> R.string.short_cid_label

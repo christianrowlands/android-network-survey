@@ -49,8 +49,12 @@ import androidx.compose.ui.unit.dp
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants
 import com.craxiom.networksurvey.data.api.Tower
+import com.craxiom.networksurvey.model.CellularProtocol
+import com.craxiom.networksurvey.ui.cellular.baseStationLabel
+import com.craxiom.networksurvey.ui.cellular.baseStationSectorText
+import com.craxiom.networksurvey.ui.cellular.model.CellRef
 import com.craxiom.networksurvey.ui.cellular.model.TowerSource
-import com.craxiom.networksurvey.util.CalculationUtils
+import com.craxiom.networksurvey.ui.cellular.rememberBaseStationSector
 import com.craxiom.networksurvey.util.MeasurementFormatter
 import com.craxiom.networksurvey.ui.theme.NsTheme
 import com.craxiom.networksurvey.util.PlmnColorMapper
@@ -235,10 +239,10 @@ private fun TowerListRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                val lteIds = getLteIds(tower)
-                if (lteIds != null) {
+                val split = rememberBaseStationSector(cellOf(tower))
+                if (split != null) {
                     Text(
-                        text = stringResource(R.string.survey_point_enb_sector, lteIds.first, lteIds.second),
+                        text = baseStationSectorText(split),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -406,14 +410,14 @@ private fun NetworkIdentitySection(tower: Tower, onColorOverrideChanged: () -> U
                         )
                     }
 
-                    val lteIds = getLteIds(tower)
-                    if (lteIds != null) {
+                    val split = rememberBaseStationSector(cellOf(tower))
+                    if (split != null) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            CompactInfoItem(stringResource(R.string.enb_id_label), lteIds.first.toString())
-                            CompactInfoItem(stringResource(R.string.sector_id_label), lteIds.second.toString())
+                            CompactInfoItem(stringResource(baseStationLabel(split)), split.baseStation.toString())
+                            CompactInfoItem(stringResource(R.string.sector_id_label), split.sector.toString())
                         }
                     }
 
@@ -576,15 +580,14 @@ private fun MetadataSection(tower: Tower) {
 }
 
 /**
- * Derives the eNB ID and Sector ID from an LTE Cell ID, or returns null
- * if the tower is not LTE or the Cell ID is not a valid LTE value.
+ * The tower's cell, to split into its eNB or gNB and sector, or null when the tower is neither
+ * LTE nor NR.
  */
-private fun getLteIds(tower: Tower): Pair<Int, Int>? {
-    if (!tower.radio.equals(NetworkSurveyConstants.LTE, ignoreCase = true)) return null
-    if (tower.cid !in 1..268_435_455L) return null
-    val cid = tower.cid.toInt()
-    return Pair(
-        CalculationUtils.getEnodebIdFromCellId(cid),
-        CalculationUtils.getSectorIdFromCellId(cid)
-    )
+private fun cellOf(tower: Tower): CellRef? {
+    val protocol = when {
+        tower.radio.equals(NetworkSurveyConstants.LTE, ignoreCase = true) -> CellularProtocol.LTE
+        tower.radio.equals(NetworkSurveyConstants.NR, ignoreCase = true) -> CellularProtocol.NR
+        else -> return null
+    }
+    return CellRef(protocol, "${tower.mcc}-${tower.mnc}", tower.cid)
 }

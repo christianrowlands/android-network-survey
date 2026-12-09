@@ -39,11 +39,13 @@ import com.craxiom.networksurvey.logging.db.DbUploadStore
 import com.craxiom.networksurvey.logging.db.SurveyedPointGate
 import com.craxiom.networksurvey.logging.db.SurveyedPointStore
 import com.craxiom.networksurvey.logging.db.model.SurveyedPointEntity
+import com.craxiom.networksurvey.ui.cellular.baseStationSectorText
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointColorMode
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointFeatures
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointKind
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointUploadFilter
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointsData
+import com.craxiom.networksurvey.ui.cellular.rememberGnbIdLengths
 import com.craxiom.networksurvey.ui.common.NsSegmentedToggle
 import com.craxiom.networksurvey.ui.common.SegmentedOption
 import com.craxiom.networksurvey.ui.common.dialogs.NsMessageDialog
@@ -230,6 +232,7 @@ fun SurveyedPointsLegend(
     data: SurveyedPointsData?,
     uploadFilter: SurveyedPointUploadFilter,
 ) {
+    val gnbIdLengths = rememberGnbIdLengths()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (data?.coarse == true) {
             Note(stringResource(R.string.survey_points_coarse_note))
@@ -261,7 +264,7 @@ fun SurveyedPointsLegend(
                     LegendRow(
                         SurveyedPointPalette.hashed(SurveyedPointFeatures.colorIndex(entry.key)),
                         entry.key,
-                        entry.enbSector?.let { (enb, sector) -> stringResource(R.string.survey_point_enb_sector, enb, sector) }
+                        entry.cell?.split(gnbIdLengths)?.let { baseStationSectorText(it) }
                     )
                 }
                 MoreRow(data?.legendMore ?: 0)

@@ -13,3 +13,5 @@ To download the latest version of that file and package it with this app, run th
 ```bash
 ./gradlew downloadBluetoothMemberUuid
 ```
+
+The suggested 5G gNB ID lengths in gnb_id_lengths.json come from the tower service (network-survey-tower-service). There, `make refresh-gnb` infers each network's length from public tower data and lists the proposals, a person approves them in `gnb/data/pins.csv`, and `make gnb-table` writes `gnb/data/gnb_id_lengths.json` from the approved rows only and copies it here when this repo is checked out next to the tower service. Do not edit the copy here by hand.

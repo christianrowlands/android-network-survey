@@ -1,5 +1,6 @@
 package com.craxiom.networksurvey.ui.cellular.details
 
+import com.craxiom.networksurvey.ui.cellular.model.GnbIdLengths
 import android.telephony.TelephonyManager
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -53,7 +54,7 @@ class CellularDetailsContentTest {
 
     private fun lte(): CellularSimView = sim(
         CellularSimData().withTechnology(DetailsRecords.technology(bandwidthsKhz = intArrayOf(20_000, 15_000)))
-            .withBatch(listOf(DetailsRecords.lte(), DetailsRecords.lte(serving = false, pci = 41, rsrp = -91f)), nowMs = 0)
+            .withBatch(listOf(DetailsRecords.lte(), DetailsRecords.lte(serving = false, pci = 41, rsrp = -91f)), nowMs = 0, gnbIdLengths = GnbIdLengths.NONE)
     )
 
     private fun ready(view: CellularSimView, pages: List<CellularPage> = oneSim) =
@@ -168,7 +169,7 @@ class CellularDetailsContentTest {
         val technology = DetailsRecords.technology(
             baseDataRat = TelephonyManager.NETWORK_TYPE_UNKNOWN, voice = "None", data = "Unknown", rows = listOf(unregistered),
         )
-        show(ready(sim(CellularSimData().withTechnology(technology).withBatch(emptyList(), nowMs = 0))))
+        show(ready(sim(CellularSimData().withTechnology(technology).withBatch(emptyList(), nowMs = 0, gnbIdLengths = GnbIdLengths.NONE))))
 
         compose.onNodeWithText("No service", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Unknown carrier").assertIsDisplayed()
@@ -187,7 +188,7 @@ class CellularDetailsContentTest {
     @Test
     fun nsa_showsTheNrSecondaryCell() {
         val view = sim(
-            CellularSimData().withTechnology(nsa).withBatch(listOf(DetailsRecords.lte(), DetailsRecords.nrSecondary()), nowMs = 0)
+            CellularSimData().withTechnology(nsa).withBatch(listOf(DetailsRecords.lte(), DetailsRecords.nrSecondary()), nowMs = 0, gnbIdLengths = GnbIdLengths.NONE)
         )
         show(ready(view))
 
@@ -201,8 +202,8 @@ class CellularDetailsContentTest {
 
     @Test
     fun theIdleNrCard_saysHowLongAgo() {
-        val live = CellularSimData().withTechnology(nsa).withBatch(listOf(DetailsRecords.lte(), DetailsRecords.nrSecondary()), nowMs = 0)
-        show(ready(sim(live.withBatch(listOf(DetailsRecords.lte()), nowMs = 42_000))))
+        val live = CellularSimData().withTechnology(nsa).withBatch(listOf(DetailsRecords.lte(), DetailsRecords.nrSecondary()), nowMs = 0, gnbIdLengths = GnbIdLengths.NONE)
+        show(ready(sim(live.withBatch(listOf(DetailsRecords.lte()), nowMs = 42_000, gnbIdLengths = GnbIdLengths.NONE))))
 
         val lastSeen = string(R.string.nr_last_seen_format, string(R.string.settings_seconds, 42))
         compose.onNodeWithContentDescription("${string(R.string.nr_idle_badge)}, $lastSeen").performScrollTo().assertIsDisplayed()
@@ -233,7 +234,7 @@ class CellularDetailsContentTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun atLargeText_valuesStayOnOneLine() {
         val view = sim(
-            CellularSimData().withTechnology(nsa).withBatch(listOf(DetailsRecords.lte(), DetailsRecords.nrSecondary()), nowMs = 0)
+            CellularSimData().withTechnology(nsa).withBatch(listOf(DetailsRecords.lte(), DetailsRecords.nrSecondary()), nowMs = 0, gnbIdLengths = GnbIdLengths.NONE)
         )
         compose.showPage(largeFont = true) {
             CellularDetailsContent(ready(view), PermissionAccess.AVAILABLE, actions)

@@ -2,6 +2,9 @@ package com.craxiom.networksurvey.ui.map
 
 import com.craxiom.networksurvey.model.CellularProtocol
 import com.craxiom.networksurvey.model.TowerKey
+import com.craxiom.networksurvey.ui.cellular.model.BaseStationSector
+import com.craxiom.networksurvey.ui.cellular.model.CellRef
+import com.craxiom.networksurvey.ui.cellular.model.GnbIdLengths
 import com.craxiom.networksurvey.ui.cellular.model.ServingCellInfo
 import com.craxiom.networksurvey.util.CalculationUtils
 import com.craxiom.networksurvey.util.SignalBuckets
@@ -24,9 +27,14 @@ class ServingCellSummaryTest {
         assertEquals(66, summary.lteBand)
         assertEquals(-79, summary.signalDbm)
         assertEquals(SignalBuckets.STRONG, summary.signalBucket)
+        assertEquals(CellRef(CellularProtocol.LTE, "310-260", 25_600_103), summary.cell)
         assertEquals(
-            CalculationUtils.getEnodebIdFromCellId(25_600_103) to CalculationUtils.getSectorIdFromCellId(25_600_103),
-            summary.enbSector,
+            BaseStationSector(
+                isNr = false,
+                baseStation = CalculationUtils.getEnodebIdFromCellId(25_600_103).toLong(),
+                sector = CalculationUtils.getSectorIdFromCellId(25_600_103).toLong(),
+            ),
+            summary.cell?.split(GnbIdLengths.NONE),
         )
         assertEquals(410.0, summary.distanceMeters!!, 0.0)
         assertTrue(summary.metrics.any { it.label == "EARFCN" && it.value == "66536" })
@@ -38,7 +46,13 @@ class ServingCellSummaryTest {
 
         assertEquals("n71", summary.nrBands)
         assertNull(summary.lteBand)
-        assertNull(summary.enbSector)
+        assertEquals(CellRef(CellularProtocol.NR, "310-260", 1L shl 35), summary.cell)
+        // Split only on a network with a gNB ID length; the NCI is the fallback either way
+        assertNull(summary.cell?.split(GnbIdLengths.NONE))
+        assertEquals(
+            BaseStationSector(isNr = true, baseStation = 8_388_608, sector = 0),
+            summary.cell?.split(GnbIdLengths.NONE.with("310", "260", 24)),
+        )
         assertEquals(CellMetric("NCI", (1L shl 35).toString()), summary.identity)
         assertEquals(-98, summary.signalDbm)
     }

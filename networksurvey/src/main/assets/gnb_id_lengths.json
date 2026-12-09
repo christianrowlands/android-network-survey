@@ -1,0 +1,25 @@
+{
+  "dataset_version": "0a8afed3",
+  "generated_at": "2026-12-09",
+  "lengths": [
+    {"mcc": "208", "mnc": "01", "gnb_id_bits": 22},
+    {"mcc": "208", "mnc": "15", "gnb_id_bits": 22},
+    {"mcc": "208", "mnc": "16", "gnb_id_bits": 22},
+    {"mcc": "208", "mnc": "20", "gnb_id_bits": 22},
+    {"mcc": "228", "mnc": "02", "gnb_id_bits": 24},
+    {"mcc": "228", "mnc": "03", "gnb_id_bits": 22},
+    {"mcc": "232", "mnc": "05", "gnb_id_bits": 22},
+    {"mcc": "234", "mnc": "15", "gnb_id_bits": 22},
+    {"mcc": "234", "mnc": "20", "gnb_id_bits": 28},
+    {"mcc": "234", "mnc": "30", "gnb_id_bits": 22},
+    {"mcc": "262", "mnc": "01", "gnb_id_bits": 28},
+    {"mcc": "262", "mnc": "02", "gnb_id_bits": 22},
+    {"mcc": "310", "mnc": "260", "gnb_id_bits": 24},
+    {"mcc": "310", "mnc": "410", "gnb_id_bits": 26},
+    {"mcc": "311", "mnc": "480", "gnb_id_bits": 22},
+    {"mcc": "454", "mnc": "12", "gnb_id_bits": 22},
+    {"mcc": "505", "mnc": "01", "gnb_id_bits": 28},
+    {"mcc": "505", "mnc": "02", "gnb_id_bits": 24},
+    {"mcc": "505", "mnc": "03", "gnb_id_bits": 22}
+  ]
+}

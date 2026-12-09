@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.data.band.BandTapTarget
+import com.craxiom.networksurvey.ui.cellular.details.model.GnbTapTarget
 import com.craxiom.networksurvey.ui.cellular.details.model.CarrierAggregation
 import com.craxiom.networksurvey.ui.cellular.details.model.ServingCellDetails
 import com.craxiom.networksurvey.ui.common.NetworkTagVariant
@@ -36,6 +37,7 @@ fun CellularServingCard(
     onInfo: () -> Unit,
     onCopy: (label: String, value: String) -> Unit,
     onBandClick: (BandTapTarget) -> Unit,
+    onGnbClick: (GnbTapTarget) -> Unit,
     modifier: Modifier = Modifier,
     chart: @Composable () -> Unit = {},
 ) {
@@ -49,7 +51,7 @@ fun CellularServingCard(
         )
         Column(verticalArrangement = Arrangement.spacedBy(NsTheme.spacing.s)) {
             ServingSignalBars(serving.signals, onCopy)
-            CellFieldGrid(serving.identity, onCopy, onBandClick)
+            CellFieldGrid(serving.identity, onCopy, onBandClick, onGnbClick = onGnbClick)
             carrierAggregation?.let { CarrierAggregationChips(it) }
             chart()
             Text(

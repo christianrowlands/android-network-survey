@@ -200,12 +200,12 @@ private fun titleLine(summary: ServingCellSummary) = buildAnnotatedString {
     }
 }
 
-/** "eNB 100000 · Sector 3 · 400 m away · SIM 1", or null when there is nothing to say. */
+/** "eNB 100000 · Sector 3 · 400 m away · SIM 1" (or gNB), or null when there is nothing to say. */
 @Composable
 private fun detailLine(summary: ServingCellSummary, simLabel: String?): String? {
     val context = LocalContext.current
     val parts = listOfNotNull(
-        cellIdentityText(summary.enbSector, summary.identity),
+        cellIdentityText(summary.cell, summary.identity),
         summary.distanceMeters?.let { stringResource(R.string.map_card_distance, MeasurementFormatter.formatDistance(context, it)) },
         simLabel,
     )

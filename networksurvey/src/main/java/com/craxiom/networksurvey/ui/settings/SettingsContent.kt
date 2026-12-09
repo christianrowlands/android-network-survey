@@ -31,6 +31,7 @@ interface SettingsActions {
     fun onOpenNsAnalytics()
     fun onOpenUploads()
     fun onOpenMapSettings()
+    fun onOpenGnbIdLengths()
     fun onOpenSsidExclusions()
     fun onOpenPrivacyZones()
     fun onOpenOrganization()
@@ -227,6 +228,13 @@ private fun MapGroup(state: SettingsUiState, actions: SettingsActions) {
             subtitle = stringResource(R.string.map_settings_summary),
             icon = R.drawable.ic_map,
             onClick = actions::onOpenMapSettings,
+        )
+        NsRowDivider()
+        NsRow(
+            title = stringResource(R.string.gnb_id_lengths_title),
+            subtitle = stringResource(R.string.gnb_id_lengths_summary),
+            icon = R.drawable.ic_cell_tower,
+            onClick = actions::onOpenGnbIdLengths,
         )
         NsRowDivider()
         LockableSwitch(R.string.settings_oui_title, state.ouiLookup, actions, R.drawable.ic_search_24, R.string.settings_oui_summary) {

@@ -114,9 +114,13 @@ fun NrCalculators(viewModel: CalculatorViewModel, onBrowseBands: (String) -> Uni
     }
 }
 
+/**
+ * Picks a gNB ID length. With nothing selected ([selectedGnbIdLength] null) the field is empty, so
+ * a form can make the user choose rather than accept a guess.
+ */
 @Composable
 fun GnbIdLengthDropdown(
-    selectedGnbIdLength: GnbIdLengthOption,
+    selectedGnbIdLength: GnbIdLengthOption?,
     options: List<GnbIdLengthOption>,
     onSelectionChanged: (GnbIdLengthOption) -> Unit
 ) {
@@ -131,7 +135,7 @@ fun GnbIdLengthDropdown(
                 .fillMaxWidth()
                 .menuAnchor(),
             readOnly = true,
-            value = gnbIdLengthLabel(selectedGnbIdLength),
+            value = selectedGnbIdLength?.let { gnbIdLengthLabel(it) }.orEmpty(),
             onValueChange = { },
             label = { Text(stringResource(R.string.calculator_gnb_id_length)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -195,7 +199,7 @@ fun CalculatorResults(vararg results: Pair<String, String>) {
 
 /** "22 bits + 14 bits": the gNB ID's bits, then the sector ID's. */
 @Composable
-private fun gnbIdLengthLabel(option: GnbIdLengthOption): String = stringResource(
+fun gnbIdLengthLabel(option: GnbIdLengthOption): String = stringResource(
     R.string.calculator_bit_split,
     pluralStringResource(R.plurals.calculator_bits, option.gnbBitCount, option.gnbBitCount),
     pluralStringResource(R.plurals.calculator_bits, option.sectorBitCount, option.sectorBitCount),

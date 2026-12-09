@@ -36,6 +36,7 @@ class SettingsNavigation(
     val onOpenNsAnalytics: () -> Unit,
     val onOpenUploads: () -> Unit,
     val onOpenMapSettings: () -> Unit,
+    val onOpenGnbIdLengths: () -> Unit,
     val onOpenSsidExclusions: () -> Unit,
     val onOpenPrivacyZones: () -> Unit,
     val onOpenOrganization: () -> Unit,
@@ -110,6 +111,7 @@ fun SettingsScreen(navigation: SettingsNavigation, viewModel: SettingsViewModel 
             override fun onOpenNsAnalytics() = navigation.onOpenNsAnalytics()
             override fun onOpenUploads() = navigation.onOpenUploads()
             override fun onOpenMapSettings() = navigation.onOpenMapSettings()
+            override fun onOpenGnbIdLengths() = navigation.onOpenGnbIdLengths()
             override fun onOpenSsidExclusions() = navigation.onOpenSsidExclusions()
             override fun onOpenPrivacyZones() = navigation.onOpenPrivacyZones()
             override fun onOpenOrganization() = navigation.onOpenOrganization()

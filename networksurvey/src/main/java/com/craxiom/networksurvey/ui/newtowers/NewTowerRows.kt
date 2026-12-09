@@ -124,12 +124,12 @@ internal fun providerName(find: NewTowerFindEntity): String {
         ?: stringResource(R.string.mcc_mnc_value, find.mcc, find.mnc)
 }
 
-/** "Band 66 · eNB 129595 · Sector 3 · TAC 1234", or null when there is nothing to say. */
+/** "Band 66 · eNB 129595 · Sector 3 · TAC 1234" (or gNB), or null when there is nothing to say. */
 @Composable
 internal fun identityLine(find: NewTowerFindEntity): String? =
     listOfNotNull(
         bandText(find.lteBand, find.nrBands),
-        cellIdentityText(find.enbSector, find.identity),
+        cellIdentityText(find.cell, find.identity),
         stringResource(find.areaFormat, find.area),
     ).takeIf { it.isNotEmpty() }?.joinToString(CELL_PART_SEPARATOR)
 

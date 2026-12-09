@@ -7,7 +7,7 @@ import com.craxiom.networksurvey.model.CellularProtocol
 /** What a value on the Cellular view is; the screen turns it into its label. */
 enum class CellFieldKind {
     RSSI, RSCP, RSRP, RSRQ, SNR, CQI, SS_RSRP, SS_RSRQ, SS_SINR,
-    PLMN, TAC, LAC, CID, ENB, SECTOR, RNC, SHORT_CID,
+    PLMN, TAC, LAC, CID, NCI, ENB, GNB, GNB_SUGGESTED, SECTOR, RNC, SHORT_CID,
     ARFCN, UARFCN, EARFCN, NARFCN, BSIC, PSC, PCI, BAND, FREQUENCY, BANDWIDTH, TA,
 }
 
@@ -22,6 +22,7 @@ enum class ValueUnit { NONE, DBM, DB, MHZ }
  * @param bucket     A [com.craxiom.networksurvey.util.SignalBuckets] value for signal measurements
  *                   (colors the value), or null for values that are not a signal.
  * @param bandTarget The bands behind a Band value, which open the band reference when tapped.
+ * @param gnbTarget  The network behind a gNB ID value, which opens its gNB ID length when tapped.
  * @param fraction   How full a signal's bar is (0 to 1, on the same scale as [bucket]), or null when
  *                   there is no value or the measurement has no scale.
  */
@@ -32,8 +33,20 @@ data class CellField(
     val unit: ValueUnit = ValueUnit.NONE,
     val bucket: Int? = null,
     val bandTarget: BandTapTarget? = null,
+    val gnbTarget: GnbTapTarget? = null,
     val fraction: Float? = null,
 )
+
+/**
+ * The network behind a gNB ID value on the Cellular view. Tapping it opens the network's gNB ID
+ * length, where the user can set, change or remove it.
+ *
+ * @param plmn       The network as "MCC-MNC".
+ * @param gnbIdBits  The length the gNB ID was split with, or null when the NCI is not split (the
+ *                   value then reads "Set length").
+ */
+@Immutable
+data class GnbTapTarget(val plmn: String, val gnbIdBits: Int?)
 
 /** The hero line's state, from [com.craxiom.networksurvey.util.TelephonyStateUtils.deriveHero]. */
 enum class HeroKind { NR_STANDALONE, NR_NON_STANDALONE, DATA_RAT, NO_SERVICE, UNKNOWN }

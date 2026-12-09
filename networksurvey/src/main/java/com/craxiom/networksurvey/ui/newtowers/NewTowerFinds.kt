@@ -6,6 +6,7 @@ import com.craxiom.networksurvey.logging.db.SurveyedPointDetails
 import com.craxiom.networksurvey.logging.db.model.NewTowerFindEntity
 import com.craxiom.networksurvey.model.CellularProtocol
 import com.craxiom.networksurvey.model.TowerKey
+import com.craxiom.networksurvey.ui.cellular.model.CellRef
 import com.craxiom.networksurvey.ui.map.CellMetric
 import com.craxiom.networksurvey.ui.map.ServingCellSummary
 import com.craxiom.networksurvey.util.SignalBuckets
@@ -63,9 +64,12 @@ internal val NewTowerFindEntity.lteBand: Int?
 internal val NewTowerFindEntity.nrBands: String?
     get() = if (protocol == CellularProtocol.NR) band?.takeIf { it.isNotBlank() } else null
 
-/** The LTE eNB ID and sector, or null for other technologies. */
-internal val NewTowerFindEntity.enbSector: Pair<Int, Int>?
-    get() = if (protocol == CellularProtocol.LTE) ServingCellSummary.enbSectorOf(cellId) else null
+/** The LTE or NR cell, to split into its eNB or gNB and sector, or null for other technologies. */
+internal val NewTowerFindEntity.cell: CellRef?
+    get() = when (val protocol = protocol) {
+        CellularProtocol.LTE, CellularProtocol.NR -> CellRef(protocol, "$mcc-$mnc", cellId)
+        else -> null
+    }
 
 /** The cell's ID as the Map card names it for non-LTE cells ("NCI 123"), or null for LTE. */
 internal val NewTowerFindEntity.identity: CellMetric?

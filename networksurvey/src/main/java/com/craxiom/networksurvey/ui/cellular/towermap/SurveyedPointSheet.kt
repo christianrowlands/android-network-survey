@@ -32,11 +32,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.logging.db.model.SurveyedPointEntity
+import com.craxiom.networksurvey.ui.cellular.baseStationSectorDetailText
+import com.craxiom.networksurvey.ui.cellular.model.CellRef
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointFeatures
+import com.craxiom.networksurvey.ui.cellular.rememberBaseStationSector
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointSelection
 import com.craxiom.networksurvey.ui.watchlist.MapSheetSurface
 import com.craxiom.networksurvey.ui.watchlist.SheetDetent
-import com.craxiom.networksurvey.util.CalculationUtils
 import com.craxiom.networksurvey.util.SignalBuckets
 
 /** Visible height of the survey point sheet at its Peek detent, before the nav-bar inset. */
@@ -212,18 +214,11 @@ private fun PointDetails(point: SurveyedPointEntity) {
             swatch = SurveyedPointPalette.tech(tech)
         )
         point.cellId?.let { cellId ->
-            val enb =
-                if (point.protocol == SurveyedPointEntity.PROTOCOL_LTE && point.cid in 0..Int.MAX_VALUE) {
-                    stringResource(
-                        R.string.survey_point_enb_sector,
-                        CalculationUtils.getEnodebIdFromCellId(point.cid.toInt()),
-                        CalculationUtils.getSectorIdFromCellId(point.cid.toInt())
-                    )
-                } else null
+            val baseStation = rememberBaseStationSector(CellRef.of(point))?.let { baseStationSectorDetailText(it) }
             DetailRow(
                 stringResource(R.string.survey_point_cell),
                 cellId,
-                secondary = enb,
+                secondary = baseStation,
                 swatch = SurveyedPointPalette.hashed(SurveyedPointFeatures.colorIndex(cellId))
             )
             DetailRow(

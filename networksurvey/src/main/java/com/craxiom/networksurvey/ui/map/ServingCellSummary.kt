@@ -8,8 +8,8 @@ import com.craxiom.messaging.UmtsRecord
 import com.craxiom.networksurvey.logging.db.model.SurveyedPointEntity
 import com.craxiom.networksurvey.model.CellularProtocol
 import com.craxiom.networksurvey.model.TowerKey
+import com.craxiom.networksurvey.ui.cellular.model.CellRef
 import com.craxiom.networksurvey.ui.cellular.model.ServingCellInfo
-import com.craxiom.networksurvey.util.CalculationUtils
 import com.craxiom.networksurvey.util.CellularUtils
 import com.craxiom.networksurvey.util.SignalBuckets
 
@@ -52,8 +52,10 @@ data class CellMetric(val label: String, val value: String)
  * @property nrBands The NR band designators from the NARFCN ("n78", or "n77/n78" when ambiguous).
  * @property signalDbm The primary signal (RSRP, SS-RSRP, RSSI or RSCP) in dBm, or null when unknown.
  * @property signalBucket The [SignalBuckets] bucket of [signalDbm].
- * @property enbSector The LTE eNB ID and sector, or null for other technologies.
- * @property identity The cell's ID for other technologies ("NCI", "123"), or null for LTE.
+ * @property cell The LTE or NR cell, which the card splits into its eNB or gNB and sector when it
+ * can (an NR cell only on a network with a gNB ID length), or null for other technologies.
+ * @property identity The cell's ID for technologies other than LTE ("NCI", "123"), shown when the
+ * cell is not split, or null for LTE.
  * @property distanceMeters How far away the serving tower is, when its location is known.
  * @property isNew True when the tower was found new during this Community upload.
  * @property metrics Everything the expanded card lists.
@@ -67,7 +69,7 @@ data class ServingCellSummary(
     val nrBands: String?,
     val signalDbm: Int?,
     val signalBucket: Int,
-    val enbSector: Pair<Int, Int>?,
+    val cell: CellRef?,
     val identity: CellMetric?,
     val distanceMeters: Double?,
     val isNew: Boolean,
@@ -90,7 +92,7 @@ data class ServingCellSummary(
                 nrBands = null,
                 signalDbm = null,
                 signalBucket = SignalBuckets.UNKNOWN,
-                enbSector = null,
+                cell = null,
                 identity = null,
                 distanceMeters = distanceMeters,
                 isNew = TowerKey.from(wrapper)?.let { it in newTowers } ?: false,
@@ -107,7 +109,7 @@ data class ServingCellSummary(
                         lteBand = if (data.hasEarfcn()) CellularUtils.downlinkEarfcnToBand(data.earfcn.value).takeIf { it > 0 } else null,
                         signalDbm = primary,
                         signalBucket = bucket(SurveyedPointEntity.PROTOCOL_LTE, primary),
-                        enbSector = enbSectorOf(eci.toLong()),
+                        cell = CellRef(CellularProtocol.LTE, plmn(data.hasPlmn(), data.plmn?.value, data.mcc?.value ?: 0, data.mnc?.value ?: 0), eci.toLong()),
                         metrics = listOfNotNull(
                             metric(LABEL_RSRP, primary),
                             metric(LABEL_RSRQ, secondary),
@@ -129,6 +131,7 @@ data class ServingCellSummary(
                             ?.joinToString(NR_BAND_SEPARATOR) { NR_BAND_PREFIX + it },
                         signalDbm = primary,
                         signalBucket = bucket(SurveyedPointEntity.PROTOCOL_NR, primary),
+                        cell = CellRef(CellularProtocol.NR, plmn(data.hasPlmn(), data.plmn?.value, data.mcc?.value ?: 0, data.mnc?.value ?: 0), data.nci.value),
                         identity = identityOf(CellularProtocol.NR, data.nci.value),
                         metrics = listOfNotNull(
                             metric(LABEL_SS_RSRP, primary),
@@ -195,19 +198,9 @@ data class ServingCellSummary(
         }
 
         /**
-         * @return The LTE eNB ID and sector of [eci] ("eNB 100000 · Sector 3" on the card), or
-         * null when it is not a valid ECI.
-         */
-        internal fun enbSectorOf(eci: Long): Pair<Int, Int>? =
-            if (eci in 1..Int.MAX_VALUE) {
-                CalculationUtils.getEnodebIdFromCellId(eci.toInt()) to CalculationUtils.getSectorIdFromCellId(eci.toInt())
-            } else {
-                null
-            }
-
-        /**
-         * @return How the card names a cell that has no eNB and sector ("NCI", "123"), or null for
-         * LTE (see [enbSectorOf]) and technologies the card does not name this way.
+         * @return How the card names a cell it does not split into base station and sector
+         * ("NCI", "123"), or null for LTE (always split, see [CellRef]) and technologies the card
+         * does not name this way.
          */
         internal fun identityOf(protocol: CellularProtocol, cellId: Long): CellMetric? = when (protocol) {
             CellularProtocol.NR -> CellMetric(LABEL_NCI, cellId.toString())

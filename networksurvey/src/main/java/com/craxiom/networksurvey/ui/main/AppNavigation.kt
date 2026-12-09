@@ -343,6 +343,7 @@ enum class NavOption {
     PlmnDetails,
     SsidExclusionList,
     ProviderColorOverrides,
+    GnbIdLengths,
     Acknowledgments,
     NsAnalyticsQrScanner,
     WatchlistHistory,

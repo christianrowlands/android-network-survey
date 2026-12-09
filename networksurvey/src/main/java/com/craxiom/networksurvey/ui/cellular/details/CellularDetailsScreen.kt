@@ -21,6 +21,7 @@ import com.craxiom.networksurvey.data.band.BandTapTarget
 import com.craxiom.networksurvey.model.CellularProtocol
 import com.craxiom.networksurvey.ui.SignalChart
 import com.craxiom.networksurvey.ui.cellular.bands.BandLookupDialog
+import com.craxiom.networksurvey.ui.cellular.details.model.GnbTapTarget
 import com.craxiom.networksurvey.ui.common.PermissionRequest
 import com.craxiom.networksurvey.ui.common.ServiceConnectionHandler
 import com.craxiom.networksurvey.ui.common.annotatedStringResource
@@ -31,6 +32,7 @@ import com.craxiom.networksurvey.ui.common.openLocationSettings
 import com.craxiom.networksurvey.ui.common.openSystemSettings
 import com.craxiom.networksurvey.ui.common.rememberPermissionRequest
 import com.craxiom.networksurvey.ui.main.SharedViewModel
+import com.craxiom.networksurvey.ui.settings.gnb.GnbIdLengthFlow
 import com.craxiom.networksurvey.ui.signals.SignalsViewModel
 import com.craxiom.networksurvey.ui.util.copyWithSystemConfirmation
 import kotlinx.coroutines.flow.filterNotNull
@@ -68,18 +70,20 @@ fun CellularDetailsScreen() {
     }
     var info by rememberSaveable { mutableStateOf<CellularInfo?>(null) }
     var band by remember { mutableStateOf<BandTapTarget?>(null) }
+    var gnb by remember { mutableStateOf<GnbTapTarget?>(null) }
 
     CellularDetailsContent(
         state = state,
         permissionAccess = permission.access,
         actions = remember(viewModel, permission) {
-            ScreenActions(context, viewModel, permission, onInfo = { info = it }, onBand = { band = it })
+            ScreenActions(context, viewModel, permission, onInfo = { info = it }, onBand = { band = it }, onGnb = { gnb = it })
         },
         chart = { subscriptionId -> viewModel.chartFor(subscriptionId)?.let { SignalChart(it) } },
     )
 
     info?.let { CellularInfoDialog(it, state.sim.serving?.protocol) { info = null } }
     band?.let { BandLookupDialog(it) { band = null } }
+    gnb?.let { GnbIdLengthFlow(it.plmn, onDismiss = { gnb = null }) }
 }
 
 /** The explanation behind an info button; the terms follow the serving cell's technology. */
@@ -110,6 +114,7 @@ private class ScreenActions(
     private val permission: PermissionRequest,
     private val onInfo: (CellularInfo) -> Unit,
     private val onBand: (BandTapTarget) -> Unit,
+    private val onGnb: (GnbTapTarget) -> Unit,
 ) : CellularDetailsActions {
 
     override fun onSelectPage(index: Int) = viewModel.selectPage(index)
@@ -125,6 +130,8 @@ private class ScreenActions(
     override fun onInfo(info: CellularInfo) = onInfo.invoke(info)
 
     override fun onBandClick(target: BandTapTarget) = onBand(target)
+
+    override fun onGnbClick(target: GnbTapTarget) = onGnb(target)
 
     override fun onCopy(label: String, value: String) =
         copyWithSystemConfirmation(context, label, value, context.getString(R.string.value_copied_to_clipboard))

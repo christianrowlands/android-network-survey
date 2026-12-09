@@ -10,6 +10,7 @@ import com.craxiom.networksurvey.model.CellularProtocol
 import com.craxiom.networksurvey.model.CellularRecordWrapper
 import com.craxiom.networksurvey.model.NetworkTechnologyInfo
 import com.craxiom.networksurvey.model.NrRecordWrapper
+import com.craxiom.networksurvey.ui.cellular.model.GnbIdLengths
 import com.craxiom.networksurvey.util.CellularUtils
 import com.craxiom.networksurvey.util.TelephonyStateUtils
 
@@ -51,15 +52,17 @@ data class CellularSimData(
      * An empty scan clears the cells (the phone sees none, or the scan failed), as the old screen
      * did. A scan with cells but no serving cell keeps the last serving cell, which avoids a
      * flicker when the modem leaves it out of one report.
+     *
+     * @param gnbIdLengths The gNB ID lengths the user set, for the serving NR cell's gNB ID.
      */
-    fun withBatch(batch: List<CellularRecordWrapper>, nowMs: Long): CellularSimData {
+    fun withBatch(batch: List<CellularRecordWrapper>, nowMs: Long, gnbIdLengths: GnbIdLengths): CellularSimData {
         if (batch.isEmpty()) {
             return CellularSimData(technology = technology, carrier = carrier, scanned = true, scanCount = scanCount + 1)
         }
 
         // The last serving record wins, as it did when the old screen set each one in turn.
         val servingRecord = batch.lastOrNull { it.cellularProtocol != CellularProtocol.NONE && isServing(it) }
-        val shownServing = batch.asReversed().firstNotNullOfOrNull { if (isServing(it)) ServingCellMapper.map(it) else null }
+        val shownServing = batch.asReversed().firstNotNullOfOrNull { if (isServing(it)) ServingCellMapper.map(it, gnbIdLengths) else null }
         val nonServingNr = batch.filter { it.cellularProtocol == CellularProtocol.NR && !isServing(it) }
             .filterIsInstance<NrRecordWrapper>()
         val secondary = CellularUtils.selectSecondaryServingNrCell(nonServingNr)

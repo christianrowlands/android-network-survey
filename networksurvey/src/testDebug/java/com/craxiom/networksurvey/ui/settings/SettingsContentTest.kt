@@ -44,6 +44,7 @@ class SettingsContentTest {
         override fun onOpenNsAnalytics() { calls += "nsAnalytics" }
         override fun onOpenUploads() { calls += "uploads" }
         override fun onOpenMapSettings() { calls += "map" }
+        override fun onOpenGnbIdLengths() { calls += "gnb" }
         override fun onOpenSsidExclusions() { calls += "ssids" }
         override fun onOpenPrivacyZones() { calls += "zones" }
         override fun onOpenOrganization() { calls += "organization" }

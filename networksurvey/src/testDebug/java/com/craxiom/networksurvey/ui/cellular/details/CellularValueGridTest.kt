@@ -1,5 +1,6 @@
 package com.craxiom.networksurvey.ui.cellular.details
 
+import com.craxiom.networksurvey.ui.cellular.model.GnbIdLengths
 import android.telephony.TelephonyManager
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -44,8 +45,8 @@ class CellularValueGridTest {
     fun atTheDefaultWidth_theScreenshotsValuesStayOnOneLine_fourToARow() {
         assertOneLine(SHOT_NCI, SHOT_NARFCN, SHOT_FREQUENCY)
 
-        // The first row still holds MCC-MNC, TAC, CID and PCI, as in the prototype.
-        val tops = listOf("MCC-MNC, 310-260", "CID, $SHOT_NCI", "PCI, $PCI_TEXT")
+        // The first row still holds MCC-MNC, TAC, NCI and PCI, as in the prototype.
+        val tops = listOf("MCC-MNC, 310-260", "NCI, $SHOT_NCI", "PCI, $PCI_TEXT")
             .map { compose.onNodeWithContentDescription(it).getUnclippedBoundsInRoot().top }
         assertEquals(tops.toString(), 1, tops.distinct().size)
     }
@@ -75,7 +76,7 @@ class CellularValueGridTest {
     /** Shows a 5G standalone serving cell and checks its CID and frequency each lay out on one line. */
     private fun assertOneLine(nci: Long, narfcn: Int, frequency: String, largeFont: Boolean = false) {
         val records = listOf(DetailsRecords.nr(nci = nci, narfcn = narfcn, pci = SHOT_PCI, bands = null))
-        val view = CellularSimView.from(CellularSimData().withTechnology(SA).withBatch(records, nowMs = 0), "None")
+        val view = CellularSimView.from(CellularSimData().withTechnology(SA).withBatch(records, nowMs = 0, gnbIdLengths = GnbIdLengths.NONE), "None")
         val state = CellularDetailsUiState(
             pages = listOf(CellularPage(CellularController.DEFAULT_SUBSCRIPTION_ID, ViewedSim(1, 7, "T-Mobile"))),
             pagesKnown = true,

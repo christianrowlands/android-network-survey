@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.data.band.BandTapTarget
+import com.craxiom.networksurvey.ui.cellular.details.model.GnbTapTarget
 import com.craxiom.networksurvey.ui.cellular.details.model.CellularDetailsUiState
 import com.craxiom.networksurvey.ui.cellular.details.model.CellularScanState
 import com.craxiom.networksurvey.ui.cellular.details.model.CellularSimView
@@ -44,6 +45,10 @@ interface CellularDetailsActions {
     fun onOpenAirplaneSettings()
     fun onInfo(info: CellularInfo)
     fun onBandClick(target: BandTapTarget)
+
+    /** Opens the gNB ID length of the network behind a gNB ID value. */
+    fun onGnbClick(target: GnbTapTarget) {}
+
     fun onCopy(label: String, value: String)
 }
 
@@ -149,6 +154,7 @@ private fun Cards(sim: CellularSimView, actions: CellularDetailsActions, chart: 
                     onInfo = { actions.onInfo(CellularInfo.TERMS) },
                     onCopy = actions::onCopy,
                     onBandClick = actions::onBandClick,
+                    onGnbClick = actions::onGnbClick,
                     chart = chart,
                 )
             } else {
