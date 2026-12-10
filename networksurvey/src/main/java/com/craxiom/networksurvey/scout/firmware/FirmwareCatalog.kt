@@ -27,11 +27,12 @@ class FirmwareOffer(
 
 /**
  * Finds, downloads and verifies official NS Scout firmware, with every app-side check of
- * release-manifest.md: https only and size limits on every download, the manifest's Ed25519
- * signature against the built-in keys, the highest `min_version` seen, an image for the board's
- * model and chip, and after the download its size, SHA-256, signature, header (chip and version)
- * and that the board still is the model the image is for. Whether it is newer than the Scout is reported in [FirmwareOffer.comparison] and turned
- * into a consent by [FirmwarePackage.requiredConsents]. A port of the iOS app's `FirmwareCatalog`.
+ * release-manifest.md: https only and size limits on every download, the manifest's Ed25519 and
+ * ML-DSA-87 signatures against one built-in key pair, the highest `min_version` seen, an image for
+ * the board's model and chip, and after the download its size, SHA-256, signature, header (chip
+ * and version) and that the board still is the model the image is for. Whether it is newer than
+ * the Scout is reported in [FirmwareOffer.comparison] and turned into a consent by
+ * [FirmwarePackage.requiredConsents]. A port of the iOS app's `FirmwareCatalog`.
  *
  * Limitation: a manifest has no expiry, so a host serving an old but validly signed manifest can
  * hold boards on an older release; `min_version` and [history] narrow this.
@@ -45,35 +46,51 @@ class FirmwareCatalog(
     private val allowInsecureHttp: Boolean = false,
 ) {
     /**
-     * Fetches the manifest and its signature and checks them.
+     * Fetches the manifest and its two signature files and checks them.
+     *
+     * A release without a usable ML-DSA-87 signature (the server answers its `.mldsa87.sig` with an
+     * HTTP error or a file over the size limit) is refused as
+     * [FirmwareUpdateError.ManifestSignatureInvalid], like a bad signature; only a failed connection
+     * is [FirmwareUpdateError.ManifestUnavailable].
      *
      * @return The verified release and the raw bytes (for the background check's cache).
      * @throws FirmwareUpdateError When anything is wrong.
      */
     suspend fun fetchLatest(): Pair<VerifiedRelease, SignedManifest> {
         val url = allowedUrl(manifestUrl) ?: throw FirmwareUpdateError.ManifestUnavailable("the release address must use https")
-        val signatureUrl = url.newBuilder().encodedPath(url.encodedPath + FirmwareConstants.SIGNATURE_SUFFIX).build()
         val body: ByteArray
         val signature: ByteArray
         try {
             body = fetcher.fetch(url, FirmwareLimits.MAX_MANIFEST_BYTES)
-            signature = fetcher.fetch(signatureUrl, FirmwareLimits.MAX_MANIFEST_BYTES)
+            signature = fetcher.fetch(url.withPathSuffix(FirmwareConstants.SIGNATURE_SUFFIX), FirmwareLimits.MAX_MANIFEST_BYTES)
         } catch (e: FirmwareFetchException) {
             throw FirmwareUpdateError.ManifestUnavailable(e.message ?: e.kind.name)
         }
-        val signed = SignedManifest(body, signature)
+        val mlDsaSignature = try {
+            fetcher.fetch(url.withPathSuffix(FirmwareConstants.ML_DSA_SIGNATURE_SUFFIX), FirmwareLimits.MAX_MANIFEST_BYTES)
+        } catch (e: FirmwareFetchException) {
+            // The server answered but has no usable signature: a release without one is not trusted
+            if (e.kind == FirmwareFetchException.Kind.HTTP || e.kind == FirmwareFetchException.Kind.TOO_LARGE) {
+                throw FirmwareUpdateError.ManifestSignatureInvalid()
+            }
+            throw FirmwareUpdateError.ManifestUnavailable(e.message ?: e.kind.name)
+        }
+        val signed = SignedManifest(body, signature, mlDsaSignature)
         return verify(signed, recordHistory = true) to signed
     }
 
     /**
-     * Checks a manifest's signature and contents, then the release history. With [recordHistory]
-     * its version and minimum are remembered (a fresh download); a cached copy is only checked.
+     * Checks a manifest's two signatures (both from one trusted key pair, before anything reads the
+     * manifest) and its contents, then the release history. With [recordHistory] its version and
+     * minimum are remembered (a fresh download); a cached copy is only checked.
      *
      * @throws FirmwareUpdateError When anything is wrong.
      */
     fun verify(signed: SignedManifest, recordHistory: Boolean): VerifiedRelease {
-        val raw = FirmwareTrust.decodeSignature(signed.signature) ?: throw FirmwareUpdateError.ManifestSignatureInvalid()
-        if (!trust.isTrusted(signed.body, raw)) throw FirmwareUpdateError.ManifestSignatureInvalid()
+        val ed25519 = FirmwareTrust.decodeSignature(signed.signature) ?: throw FirmwareUpdateError.ManifestSignatureInvalid()
+        val mlDsa = FirmwareTrust.decodeMlDsaSignature(signed.mlDsaSignature) ?: throw FirmwareUpdateError.ManifestSignatureInvalid()
+        trust.trustedSigner(signed.body, ed25519, mlDsa, FirmwareConstants.ML_DSA_MANIFEST_CONTEXT)
+            ?: throw FirmwareUpdateError.ManifestSignatureInvalid()
         val manifest = FirmwareManifest.decode(signed.body)
 
         val record = history?.load() ?: FirmwareReleaseRecord()
@@ -130,7 +147,8 @@ class FirmwareCatalog(
         val digest = FirmwarePackage.sha256(data)
         if (FirmwareHex.encode(digest) != offer.image.sha256) throw FirmwareUpdateError.ImageCorrupt("SHA-256 differs")
         val signature = FirmwareTrust.decodeSignature(offer.image.signature) ?: throw FirmwareUpdateError.SignatureInvalid()
-        if (!trust.isTrusted(data, signature)) throw FirmwareUpdateError.SignatureInvalid()
+        // Ed25519 only: the image's SHA-256, checked above, is in the manifest both algorithms signed
+        if (!trust.isEd25519Trusted(data, signature)) throw FirmwareUpdateError.SignatureInvalid()
         val header = EspAppImage.parse(data) ?: throw FirmwareUpdateError.ImageCorrupt("not an app image")
         // sign-release.sh checks this too: it binds the manifest's version to the image
         if (header.version != null && header.version != offer.version) {
@@ -141,7 +159,13 @@ class FirmwareCatalog(
     }
 
     private fun allowedUrl(text: String): HttpUrl? = text.toHttpUrlOrNull()?.takeIf { it.isHttps || allowInsecureHttp }
+
+    /** @return This URL with [suffix] appended to its path, for a signature file next to it. */
+    private fun HttpUrl.withPathSuffix(suffix: String): HttpUrl = newBuilder().encodedPath(encodedPath + suffix).build()
 }
 
-/** A manifest exactly as downloaded, with its signature file. */
-class SignedManifest(val body: ByteArray, val signature: ByteArray)
+/**
+ * A manifest exactly as downloaded, with its two signature files as downloaded: [signature] the
+ * Ed25519 `.sig` and [mlDsaSignature] the ML-DSA-87 `.mldsa87.sig`.
+ */
+class SignedManifest(val body: ByteArray, val signature: ByteArray, val mlDsaSignature: ByteArray)

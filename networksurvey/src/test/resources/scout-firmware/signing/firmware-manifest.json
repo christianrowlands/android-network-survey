@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "name": "NS Scout firmware",
+  "version": "0.1.0",
+  "min_version": "0.1.0",
+  "protocol_major": 1,
+  "protocol_minor": 1,
+  "released": "2026-12-07T00:00:00Z",
+  "images": [
+    {
+      "board": "esp32c5-devkitc1",
+      "board_model": "ESP32_C5_DEVKITC_1",
+      "chip": "ESP32_C5",
+      "file": "network-survey-board-esp32c5-devkitc1-0.1.0.bin",
+      "url": "network-survey-board-esp32c5-devkitc1-0.1.0.bin",
+      "size": 1500,
+      "sha256": "74cc0b741c921c651c145809f40366c04f41c257711890b4d3ca3d073803b733",
+      "signature": "eckIROyous9ElClXUAB1zj0ZUP2ltvrBT1Nj0jZlsRh+ibhep127R0NIpV+AXWB/jiY6k8cQPyIl7QRqp/h9AA=="
+    },
+    {
+      "board": "esp32c3-devkitm1",
+      "board_model": "ESP32_C3_GENERIC",
+      "chip": "ESP32_C3",
+      "file": "network-survey-board-esp32c3-devkitm1-0.1.0.bin",
+      "url": "network-survey-board-esp32c3-devkitm1-0.1.0.bin",
+      "size": 1500,
+      "sha256": "7c54bfc54a13947cf12795c9321d60872e8ff209f7cf6cdb68c3ce57046e560c",
+      "signature": "fBbnDspp1iRz648UKnkhDa7GA8LatbeI1irj76pGoDaVIXAfd6ipkefi5tuV2FxtvEdVFjMRqCS46Mmq6LAQCQ=="
+    }
+  ]
+}

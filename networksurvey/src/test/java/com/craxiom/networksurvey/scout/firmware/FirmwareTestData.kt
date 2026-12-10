@@ -4,18 +4,63 @@ import com.craxiom.networksurvey.board.v1.BoardInfo
 import com.craxiom.networksurvey.board.v1.BoardModel
 import com.craxiom.networksurvey.board.v1.Chip
 import com.google.crypto.tink.subtle.Ed25519Sign
+import org.bouncycastle.crypto.generators.MLDSAKeyPairGenerator
+import org.bouncycastle.crypto.params.MLDSAKeyGenerationParameters
+import org.bouncycastle.crypto.params.MLDSAParameters
+import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLDSAPublicKeyParameters
+import org.bouncycastle.crypto.params.ParametersWithContext
+import org.bouncycastle.crypto.signers.MLDSASigner
 import java.nio.charset.StandardCharsets
+import java.security.SecureRandom
 import java.util.Base64
 import kotlin.random.Random
+
+/**
+ * A throwaway firmware signing key pair for tests: an Ed25519 key and an ML-DSA-87 key, made fresh
+ * for each test run, that can sign what the app checks.
+ */
+class TestFirmwareSigner(name: String) {
+    private val ed25519 = Ed25519Sign.KeyPair.newKeyPair()
+    private val mlDsa = MLDSAKeyPairGenerator().run {
+        init(MLDSAKeyGenerationParameters(SecureRandom(), MLDSAParameters.ml_dsa_87))
+        generateKeyPair()
+    }
+
+    /** The public half, as the app trusts it. */
+    val keyPair = FirmwareKeyPair(
+        name,
+        FirmwareSigningKey(ed25519.publicKey),
+        FirmwareMlDsaKey((mlDsa.public as MLDSAPublicKeyParameters).encoded),
+    )
+
+    /** @return The Ed25519 signature over [data]. */
+    fun sign(data: ByteArray): ByteArray = Ed25519Sign(ed25519.privateKey).sign(data)
+
+    /** @return The pure ML-DSA-87 signature over [data] with [context], as sign_release.py makes it. */
+    fun signMlDsa(data: ByteArray, context: String = FirmwareConstants.ML_DSA_MANIFEST_CONTEXT): ByteArray {
+        val signer = MLDSASigner()
+        signer.init(true, ParametersWithContext(mlDsa.private as MLDSAPrivateKeyParameters, context.toByteArray(StandardCharsets.UTF_8)))
+        signer.update(data, 0, data.size)
+        return signer.generateSignature()
+    }
+
+    /** @return [body] with both signature files, base64 text as a release has them. */
+    fun signedManifest(body: ByteArray): SignedManifest = SignedManifest(
+        body,
+        Base64.getEncoder().encode(sign(body)),
+        Base64.getEncoder().encode(signMlDsa(body)),
+    )
+}
 
 /** Builders shared by the firmware tests: app images, board Info, keys and signed manifests. */
 object FirmwareTestData {
     const val CHIP_ID_C5 = 0x0017
     const val CHIP_ID_C6 = 0x000D
 
-    /** A test Ed25519 key pair, so tests can sign manifests and images. */
-    val keyPair: Ed25519Sign.KeyPair = Ed25519Sign.KeyPair.newKeyPair()
-    val trust = FirmwareTrust(listOf(FirmwareSigningKey(keyPair.publicKey)))
+    /** The test key pair, so tests can sign manifests and images. */
+    val signer = TestFirmwareSigner("test")
+    val trust = FirmwareTrust(listOf(signer.keyPair))
 
     /** @return An ESP app image of [size] bytes: the header with [chipId], the app description with [version]. */
     fun image(size: Int = 4_000, version: String? = "0.2.0", chipId: Int = CHIP_ID_C5, seed: Int = 1): ByteArray {
@@ -33,9 +78,14 @@ object FirmwareTestData {
         return bytes
     }
 
-    fun sign(data: ByteArray): ByteArray = Ed25519Sign(keyPair.privateKey).sign(data)
+    fun sign(data: ByteArray): ByteArray = signer.sign(data)
 
     fun signBase64(data: ByteArray): String = Base64.getEncoder().encodeToString(sign(data))
+
+    fun signMlDsa(data: ByteArray, context: String = FirmwareConstants.ML_DSA_MANIFEST_CONTEXT): ByteArray = signer.signMlDsa(data, context)
+
+    /** @return [body] signed with the test pair, both signature files as a release has them. */
+    fun signedManifest(body: ByteArray): SignedManifest = signer.signedManifest(body)
 
     fun info(
         version: String = "0.1.0",

@@ -6,42 +6,53 @@ import kotlinx.coroutines.test.runTest
 import okhttp3.HttpUrl
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.nio.charset.StandardCharsets
+import java.util.Base64
 
 /**
- * Every app-side check of release-manifest.md: https only, size limits, the manifest's signature,
- * the format, min_version and the release history, the image for the board's model and chip, and
- * the image's size, SHA-256, signature, header chip and version. Also the real v0.1.0 release
- * manifest against the release key built into the app.
+ * Every app-side check of release-manifest.md: https only, size limits, the manifest's Ed25519 and
+ * ML-DSA-87 signatures, the format, min_version and the release history, the image for the board's
+ * model and chip, and the image's size, SHA-256, signature, header chip and version. Also the real
+ * v0.1.0 release manifest against the release Ed25519 key built into the app.
  */
 class FirmwareCatalogTest {
     private val image = FirmwareTestData.image(size = 4_000, version = "0.2.0")
     private val info = FirmwareTestData.info(version = "0.1.0")
 
-    /** Serves fixed bodies by URL and records what was asked for. */
-    private class FakeFetcher(val bodies: MutableMap<String, ByteArray> = mutableMapOf()) : FirmwareFetching {
+    /** Serves fixed bodies by URL, fails the URLs in [failures] that way, and records what was asked for. */
+    private class FakeFetcher(
+        val bodies: MutableMap<String, ByteArray> = mutableMapOf(),
+        val failures: MutableMap<String, FirmwareFetchException.Kind> = mutableMapOf(),
+    ) : FirmwareFetching {
         val fetched = mutableListOf<String>()
         override suspend fun fetch(url: HttpUrl, maxBytes: Int): ByteArray {
             fetched += url.toString()
+            failures[url.toString()]?.let { throw FirmwareFetchException(it, it.name) }
             val body = bodies[url.toString()] ?: throw FirmwareFetchException(FirmwareFetchException.Kind.HTTP, "HTTP 404")
             if (body.size > maxBytes) throw FirmwareFetchException(FirmwareFetchException.Kind.TOO_LARGE, "too large")
             return body
         }
     }
 
-    private fun fetcherFor(manifest: String, signature: ByteArray = FirmwareTestData.sign(manifest.toByteArray()), imageBytes: ByteArray = image) =
-        FakeFetcher(
-            mutableMapOf(
-                MANIFEST to manifest.toByteArray(StandardCharsets.UTF_8),
-                "$MANIFEST.sig" to java.util.Base64.getEncoder().encode(signature),
-                IMAGE to imageBytes,
-            ),
-        )
+    private fun fetcherFor(
+        manifest: String,
+        signature: ByteArray = FirmwareTestData.sign(manifest.toByteArray()),
+        imageBytes: ByteArray = image,
+        mlDsaSignature: ByteArray? = FirmwareTestData.signMlDsa(manifest.toByteArray()),
+    ) = FakeFetcher(
+        listOfNotNull(
+            MANIFEST to manifest.toByteArray(StandardCharsets.UTF_8),
+            MANIFEST_SIGNATURE to Base64.getEncoder().encode(signature),
+            mlDsaSignature?.let { MANIFEST_ML_DSA_SIGNATURE to (Base64.getEncoder().encodeToString(it) + "\n").toByteArray(StandardCharsets.UTF_8) },
+            IMAGE to imageBytes,
+        ).toMap().toMutableMap(),
+    )
 
     private fun catalog(
         fetcher: FirmwareFetching,
@@ -74,21 +85,130 @@ class FirmwareCatalogTest {
         assertTrue(pkg.requiredConsents(info).isEmpty())
     }
 
+    // TODO: Swap in the first dual-signed release (its manifest, .sig and .mldsa87.sig) and check it
+    //  with catalog.verify against FirmwareTrust.RELEASE, as this test did before ML-DSA-87 signing.
     @Test
-    fun theRealV010Manifest_verifiesWithTheReleaseKeyBuiltIntoTheApp() = runTest {
+    fun theRealV010Manifest_verifiesWithTheReleaseEd25519KeyBuiltIntoTheApp() = runTest {
         val body = resource("firmware-manifest-v0.1.0.json")
-        val signature = resource("firmware-manifest-v0.1.0.json.sig")
-        val catalog = catalog(FakeFetcher(), trust = FirmwareTrust.RELEASE)
+        val signature = FirmwareTrust.decodeSignature(resource("firmware-manifest-v0.1.0.json.sig"))!!
+        val releaseKey = FirmwareSigningKey.fromBase64(FirmwareTrust.RELEASE_KEY_BASE64)
 
-        val release = catalog.verify(SignedManifest(body, signature), recordHistory = false)
-        val c5 = release.manifest.imageFor(BoardModel.BOARD_MODEL_ESP32_C5_DEVKITC_1, Chip.CHIP_ESP32_C5)
+        val manifest = FirmwareManifest.decode(body)
+        val c5 = manifest.imageFor(BoardModel.BOARD_MODEL_ESP32_C5_DEVKITC_1, Chip.CHIP_ESP32_C5)
 
-        assertEquals("0.1.0", release.manifest.version)
+        assertTrue(releaseKey.verifies(signature, body))
+        assertEquals("0.1.0", manifest.version)
         assertNotNull(c5)
         assertEquals(1_235_712, c5!!.size)
         // One changed byte breaks the signature
         val tampered = body.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
-        assertTrue(fails { catalog.verify(SignedManifest(tampered, signature), recordHistory = false) } is FirmwareUpdateError.ManifestSignatureInvalid)
+        assertFalse(releaseKey.verifies(signature, tampered))
+        // It has no ML-DSA-87 signature, so the app no longer installs from it
+        val catalog = catalog(FakeFetcher(), trust = FirmwareTrust.RELEASE)
+        val noMlDsa = SignedManifest(body, resource("firmware-manifest-v0.1.0.json.sig"), ByteArray(0))
+        assertTrue(fails { catalog.verify(noMlDsa, recordHistory = false) } is FirmwareUpdateError.ManifestSignatureInvalid)
+    }
+
+    @Test
+    fun aGoodRelease_fetchesTheManifestAndBothSignatureFiles() = runTest {
+        val fetcher = fetcherFor(FirmwareTestData.manifestJson(image, url = IMAGE))
+
+        catalog(fetcher).check(info, MODEL)
+
+        assertEquals(listOf(MANIFEST, MANIFEST_SIGNATURE, MANIFEST_ML_DSA_SIGNATURE), fetcher.fetched)
+    }
+
+    @Test
+    fun aReleaseWithoutAnMlDsaSignature_isRefusedAsInvalid() = runTest {
+        val manifest = FirmwareTestData.manifestJson(image, url = IMAGE)
+
+        // The fake answers HTTP 404 for the missing .mldsa87.sig
+        val error = fails { catalog(fetcherFor(manifest, mlDsaSignature = null)).check(info, MODEL) }
+
+        assertTrue(error is FirmwareUpdateError.ManifestSignatureInvalid)
+    }
+
+    @Test
+    fun anOversizedMlDsaSignatureFile_isRefusedAsInvalid() = runTest {
+        val fetcher = fetcherFor(FirmwareTestData.manifestJson(image, url = IMAGE))
+        fetcher.failures[MANIFEST_ML_DSA_SIGNATURE] = FirmwareFetchException.Kind.TOO_LARGE
+
+        assertTrue(fails { catalog(fetcher).check(info, MODEL) } is FirmwareUpdateError.ManifestSignatureInvalid)
+    }
+
+    @Test
+    fun aNetworkFailureOnTheMlDsaSignature_isManifestUnavailable() = runTest {
+        val fetcher = fetcherFor(FirmwareTestData.manifestJson(image, url = IMAGE))
+        fetcher.failures[MANIFEST_ML_DSA_SIGNATURE] = FirmwareFetchException.Kind.NETWORK
+
+        assertTrue(fails { catalog(fetcher).check(info, MODEL) } is FirmwareUpdateError.ManifestUnavailable)
+    }
+
+    @Test
+    fun aBadMlDsaSignature_isRefused() = runTest {
+        val manifest = FirmwareTestData.manifestJson(image, url = IMAGE)
+        val otherData = FirmwareTestData.signMlDsa("something else".toByteArray())
+        val flipped = FirmwareTestData.signMlDsa(manifest.toByteArray()).also { it[100] = (it[100].toInt() xor 1).toByte() }
+
+        for (bad in listOf(otherData, flipped)) {
+            assertTrue(fails { catalog(fetcherFor(manifest, mlDsaSignature = bad)).check(info, MODEL) } is FirmwareUpdateError.ManifestSignatureInvalid)
+        }
+    }
+
+    @Test
+    fun anUndecodableOrWrongLengthMlDsaSignature_isRefused() = runTest {
+        val body = FirmwareTestData.manifestJson(image, url = IMAGE).toByteArray()
+        val good = FirmwareTestData.signedManifest(body)
+        val signature = FirmwareTestData.signMlDsa(body)
+        val catalog = catalog(FakeFetcher())
+        val bad = listOf(
+            "not base64!".toByteArray(),
+            Base64.getEncoder().encode(signature.copyOf(FirmwareMlDsaKey.SIGNATURE_BYTES - 1)),
+            Base64.getEncoder().encode(signature + 0.toByte()),
+            ByteArray(0),
+        )
+
+        catalog.verify(good, recordHistory = false)
+        for (mlDsa in bad) {
+            val error = fails { catalog.verify(SignedManifest(body, good.signature, mlDsa), recordHistory = false) }
+            assertTrue(error is FirmwareUpdateError.ManifestSignatureInvalid)
+        }
+    }
+
+    @Test
+    fun anMlDsaSignatureWithTheWrongContext_isRefused() = runTest {
+        val manifest = FirmwareTestData.manifestJson(image, url = IMAGE)
+
+        for (context in listOf(FirmwareConstants.ML_DSA_IMAGE_CONTEXT, "")) {
+            val signature = FirmwareTestData.signMlDsa(manifest.toByteArray(), context)
+            val error = fails { catalog(fetcherFor(manifest, mlDsaSignature = signature)).check(info, MODEL) }
+            assertTrue("context '$context'", error is FirmwareUpdateError.ManifestSignatureInvalid)
+        }
+    }
+
+    @Test
+    fun aManifestSignedByTwoDifferentPairs_isRefused() = runTest {
+        val release = TestFirmwareSigner("release")
+        val backup = TestFirmwareSigner("backup")
+        val trust = FirmwareTrust(listOf(release.keyPair, backup.keyPair))
+        val body = FirmwareTestData.manifestJson(image, url = IMAGE).toByteArray()
+        val mixed = SignedManifest(body, Base64.getEncoder().encode(release.sign(body)), Base64.getEncoder().encode(backup.signMlDsa(body)))
+
+        val error = fails { catalog(FakeFetcher(), trust = trust).verify(mixed, recordHistory = false) }
+
+        assertTrue(error is FirmwareUpdateError.ManifestSignatureInvalid)
+    }
+
+    @Test
+    fun aManifestSignedByTheBackupPair_isAccepted() = runTest {
+        val release = TestFirmwareSigner("release")
+        val backup = TestFirmwareSigner("backup")
+        val trust = FirmwareTrust(listOf(release.keyPair, backup.keyPair))
+        val body = FirmwareTestData.manifestJson(image, url = IMAGE).toByteArray()
+
+        val verified = catalog(FakeFetcher(), trust = trust).verify(backup.signedManifest(body), recordHistory = false)
+
+        assertEquals("0.2.0", verified.manifest.version)
     }
 
     @Test
@@ -294,7 +414,7 @@ class FirmwareCatalogTest {
     @Test
     fun theReleaseStatus_comparesTheBoardWithTheRelease() {
         val release = catalog(FakeFetcher()).verify(
-            FirmwareTestData.manifestJson(image, url = IMAGE).toByteArray().let { SignedManifest(it, FirmwareTestData.sign(it)) },
+            FirmwareTestData.signedManifest(FirmwareTestData.manifestJson(image, url = IMAGE).toByteArray()),
             recordHistory = false,
         )
 
@@ -319,6 +439,8 @@ class FirmwareCatalogTest {
 
     private companion object {
         const val MANIFEST = "https://example.com/fw/firmware-manifest.json"
+        const val MANIFEST_SIGNATURE = MANIFEST + FirmwareConstants.SIGNATURE_SUFFIX
+        const val MANIFEST_ML_DSA_SIGNATURE = MANIFEST + FirmwareConstants.ML_DSA_SIGNATURE_SUFFIX
         const val IMAGE = "https://example.com/fw/image.bin"
         const val MODEL = "ESP32-C5-DevKitC-1"
     }

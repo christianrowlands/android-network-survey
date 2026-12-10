@@ -65,6 +65,9 @@ snakeyaml = "2.7"
 # tink-android: it reuses the protobuf-java the app already ships, while tink-android bundles its own
 # shaded protobuf in a larger jar. Nothing new comes in transitively.
 tink = "1.18.0"
+# ML-DSA-87 (FIPS 204) verification of NS Scout firmware, the post-quantum half of its hybrid
+# signatures. The full provider jar: only its lightweight MLDSASigner is used, never the JCA provider.
+bcprov = "1.85"
 workRuntime = "2.12.0"
 annotation = "1.11.0"
 junit = "4.13.2"
@@ -137,6 +140,7 @@ protobuf-java-util = { module = "com.google.protobuf:protobuf-java-util", versio
 protoc = { module = "com.google.protobuf:protoc", version.ref = "protobufJavaUtil" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
+bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bcprov" }
 
 # Craxiom / survey messaging
 mqtt-library = { module = "com.craxiom:mqtt-library", version.ref = "mqtt" }
