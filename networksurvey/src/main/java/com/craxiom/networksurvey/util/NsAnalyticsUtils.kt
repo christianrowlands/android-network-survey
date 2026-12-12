@@ -201,13 +201,34 @@ object NsAnalyticsUtils {
     }
 
     /**
+     * The error codes that end a registration for good. DEVICE_DEREGISTERED (403): the
+     * workspace removed this phone. INVALID_TOKEN (401): no active registration matches the
+     * token at all, because the phone or its workspace was deleted or a newer registration
+     * replaced it. The server answers a database failure with 500 AUTH_ERROR, never these.
+     */
+    private val TERMINAL_AUTH_ERROR_CODES = setOf(
+        NsAnalyticsConstants.ERROR_CODE_DEVICE_DEREGISTERED,
+        NsAnalyticsConstants.ERROR_CODE_INVALID_TOKEN
+    )
+
+    /**
+     * True when a 401 or 403 answer means this phone's stored token is dead, so every further
+     * request would fail the same way and the caller must clean up
+     * ([cleanupAfterDeregistration]) instead of trying again. The upload worker already treats
+     * both codes this way; the status check used to treat INVALID_TOKEN as temporary, so a
+     * revoked phone kept polling the server with a dead token.
+     */
+    fun isRegistrationGone(httpCode: Int, errorCode: String?): Boolean =
+        (httpCode == 401 || httpCode == 403) && errorCode in TERMINAL_AUTH_ERROR_CODES
+
+    /**
      * Result of checking device registration status with the backend.
      */
     sealed class DeviceStatusResult {
         /** Device is active and registered */
         object Active : DeviceStatusResult()
 
-        /** Device has been deregistered */
+        /** Device has been deregistered, or its token no longer matches any registration */
         data class Deregistered(
             val deregisteredAt: String?,
             val source: String?,
@@ -253,11 +274,11 @@ object NsAnalyticsUtils {
             val api = NsAnalyticsApiFactory.createClient(apiUrl)
             val statusResponse = api.getDeviceStatus("Bearer $deviceToken")
 
-            // Check for 403/401 - middleware blocks deregistered devices
+            // Check for 403/401 - middleware blocks deregistered devices and dead tokens
             if (statusResponse.code() == 403 || statusResponse.code() == 401) {
                 val errorCode = parseErrorCode(statusResponse)
-                if (errorCode == NsAnalyticsConstants.ERROR_CODE_DEVICE_DEREGISTERED) {
-                    Timber.i("Device deregistration detected via ${statusResponse.code()} response")
+                if (isRegistrationGone(statusResponse.code(), errorCode)) {
+                    Timber.i("Device registration gone ($errorCode) via ${statusResponse.code()} response")
                     return@withContext DeviceStatusResult.Deregistered(
                         deregisteredAt = null,
                         source = null,
