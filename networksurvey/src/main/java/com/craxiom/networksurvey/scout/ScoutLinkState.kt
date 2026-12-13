@@ -274,7 +274,9 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
             drops.ackedDelivery = true
             withheld = update.withheld
             var changed = drops.onRecordsLost(update.lostRecords)
-            changed = drops.onStream(update.streamId) || changed
+            // Only a restart that lost records the phone still needed is data missed: one of an idle
+            // board the last survey drained (it turned itself off, or was power cycled) loses nothing
+            if (update.restartLostRecords) changed = drops.onBoardRestarted() || changed
             // As with time-based catch-up, only a running capture shows it
             if (mutableDetails.value.capturing) changed = catchUp.onStream(update.backlogRemaining, update.backlogBytes) || changed
             if (changed) mutableDetails.value = mutableDetails.value.copy(drops = drops.current)

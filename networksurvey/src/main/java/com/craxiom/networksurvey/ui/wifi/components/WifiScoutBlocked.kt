@@ -37,7 +37,7 @@ interface ScoutWifiFixes {
 @Composable
 fun WifiScoutBlocked(scout: WifiScoutUi, nearbyAccess: PermissionAccess, fixes: ScoutWifiFixes) {
     val block = scout.block ?: return
-    val words = words(block, scout.recording)
+    val words = words(block, scout.recording, scout.mayBeOff)
     val (action, onAction) = when (block.fix(scout.recording)) {
         ScoutWifiFix.ALLOW_NEARBY -> if (nearbyAccess == PermissionAccess.BLOCKED) {
             stringResource(R.string.open_settings) to fixes::onAllowNearby
@@ -74,7 +74,7 @@ fun scoutStripWord(block: ScoutWifiBlock): Int = when (block) {
 
 private class BlockWords(@DrawableRes val icon: Int, @StringRes val title: Int, @StringRes val body: Int)
 
-private fun words(block: ScoutWifiBlock, recording: Boolean): BlockWords = when (block) {
+private fun words(block: ScoutWifiBlock, recording: Boolean, mayBeOff: Boolean): BlockWords = when (block) {
     ScoutWifiBlock.ALLOW_NEARBY -> BlockWords(R.drawable.ic_info, R.string.scout_word_permission, R.string.wifi_scout_allow_body)
     ScoutWifiBlock.BLUETOOTH_OFF ->
         BlockWords(R.drawable.ic_bluetooth_disabled, R.string.scout_word_bluetooth_off, R.string.wifi_scout_bluetooth_off_body)
@@ -94,9 +94,17 @@ private fun words(block: ScoutWifiBlock, recording: Boolean): BlockWords = when 
         if (recording) R.string.wifi_scout_pairing_lost_recording_body else R.string.wifi_scout_pairing_lost_body,
     )
 
-    ScoutWifiBlock.CONNECTING -> BlockWords(R.drawable.ic_sensors, R.string.wifi_scout_connecting_title, R.string.wifi_scout_connecting_body)
-    ScoutWifiBlock.NOT_CONNECTED ->
-        BlockWords(R.drawable.ic_sensors_off, R.string.wifi_scout_not_connected_title, R.string.wifi_scout_not_connected_body)
+    ScoutWifiBlock.CONNECTING -> BlockWords(
+        R.drawable.ic_sensors,
+        R.string.wifi_scout_connecting_title,
+        if (mayBeOff) R.string.scout_detail_may_be_off else R.string.wifi_scout_connecting_body,
+    )
+
+    ScoutWifiBlock.NOT_CONNECTED -> BlockWords(
+        R.drawable.ic_sensors_off,
+        R.string.wifi_scout_not_connected_title,
+        if (mayBeOff) R.string.scout_detail_may_be_off else R.string.wifi_scout_not_connected_body,
+    )
 
     ScoutWifiBlock.OUT_OF_RANGE ->
         BlockWords(R.drawable.ic_sensors_off, R.string.wifi_scout_out_of_range_title, R.string.wifi_scout_recording_reconnect_body)

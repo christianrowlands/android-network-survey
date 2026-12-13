@@ -208,6 +208,36 @@ class WifiClientsControllerTest {
     }
 
     @Test
+    fun `at Stop the last sink to leave counts the open window's clients and probes once`() {
+        val other = mock<IWifiClientSurveyRecordListener>()
+        controller.registerListener(sink)
+        controller.registerListener(other)
+        zones.leave()
+        val clients = listOf(heard(ScoutClientTestData.client(1, -60, HEARD)), heard(ScoutClientTestData.client(2, -60, HEARD)))
+        val probes = listOf(heard(ScoutClientTestData.probe(1, "eduroam", -60, HEARD)))
+
+        // A sink that leaves while another stays: the window is counted when it closes for the other
+        controller.handOverClients(other, clients)
+        controller.handOverProbes(other, probes)
+        controller.unregisterListener(other)
+        verify(service, never()).onRecordsProcessed(any(), any())
+
+        // The last one: the window then closes with no sink, so this is its count
+        controller.handOverClients(sink, clients)
+        controller.handOverProbes(sink, probes)
+        controller.unregisterListener(sink)
+        assertEquals(2, clientRecords.size)
+        assertEquals(1, probeRecords.size)
+        verify(service).onRecordsProcessed(RecordType.WIFI_CLIENTS, 2)
+        verify(service).onRecordsProcessed(RecordType.WIFI_CLIENTS, 1)
+
+        // The drain after the Stop finds no sink and counts nothing more
+        controller.onScoutClients(clients)
+        controller.onScoutProbes(probes)
+        verify(service, times(2)).onRecordsProcessed(any(), any())
+    }
+
+    @Test
     fun `the pipeline reads the user's exclusion list`() {
         SsidExclusionManager(app).addExcludedSsid("HOME-5G")
 

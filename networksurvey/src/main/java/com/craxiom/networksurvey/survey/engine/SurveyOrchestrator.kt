@@ -29,6 +29,8 @@ import timber.log.Timber
  *   is reported only when some destination that may start would take that type.
  * - **Add before remove.** When a running survey changes, new destinations and types are started
  *   before old ones are stopped, so the session (and its Mission ID) never ends in between.
+ * - **Every destination gets the first records.** Record processing is held while destinations
+ *   start, so a record produced the moment a source starts reaches all of them.
  * - **Stop stops everything**, then ends the session explicitly so an immediate Start rolls a
  *   fresh Mission ID even while gRPC is still finishing its disconnect.
  * - **A change that cannot run** leaves a running survey alone, except an organization change,
@@ -276,9 +278,11 @@ class SurveyOrchestrator(
         }
 
         // Add and update first, so the session never ends between removing one destination and
-        // starting another.
-        for ((destination, destinationTypes) in targets) {
-            results[destination] = startOrUpdate(destination, destinationTypes)
+        // starting another. Records wait until every destination is in, so each gets the first ones.
+        outputs.holdRecords().use {
+            for ((destination, destinationTypes) in targets) {
+                results[destination] = startOrUpdate(destination, destinationTypes)
+            }
         }
         for (destination in STOP_ORDER) {
             if (destination !in targets && outputs.isRunning(destination)) {

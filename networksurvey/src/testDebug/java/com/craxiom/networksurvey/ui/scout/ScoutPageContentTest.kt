@@ -203,6 +203,16 @@ class ScoutPageContentTest {
     }
 
     @Test
+    fun aScoutWithAScreen_thatIsNotConnected_getsTheScreenTip_once() {
+        val display = SCOUT.copy(boardModel = BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5_VALUE)
+        show(paired(ScoutState.OutOfRange(display, batteryMayBeEmpty = false, mayBeOff = true), details = ScoutLinkDetails()))
+        compose.onNodeWithText(string(R.string.scout_out_hint_screen)).assertIsDisplayed()
+        // The tip says how to turn it on, so the line under the name does not repeat it
+        assertEquals(0, compose.onAllNodesWithText(string(R.string.scout_detail_may_be_off)).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(string(R.string.scout_out_hint)).fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun pairingSheet_rowsSayWhatEachScoutCanDo_andPairAsksToReplaceAnother() {
         val pairing = ScoutPairingUi(nearby = listOf(nearby("C3D4", pairable = true, hasBond = false), nearby("1234", pairable = false, hasBond = true)), scanning = true)
         show(paired(connected(capturing = false)), pairing = pairing, overlay = ScoutOverlay.PAIRING)

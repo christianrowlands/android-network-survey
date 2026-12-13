@@ -44,6 +44,9 @@ open class FakeSurveyOutputs : SurveyOutputs {
     var mqttGivesUpAtOnce = false
     var community = setOf(RecordType.CELLULAR, RecordType.WIFI)
 
+    /** The [calls] indexes made while records were held, one range per [holdRecords]. */
+    val heldCalls = mutableListOf<IntRange>()
+
     /** The number of distinct Mission IDs rolled so far. */
     val rolls: Int
         get() = missionCounter
@@ -69,6 +72,11 @@ open class FakeSurveyOutputs : SurveyOutputs {
     override fun communityTargets(): Set<RecordType> = community
     override fun autoIncludePhoneState(): Boolean = autoIncludePhoneState
     override fun mqttSendsWithoutRecordTypes(): Boolean = mqttSendsWithoutRecordTypes
+
+    override fun holdRecords(): AutoCloseable {
+        val from = calls.size
+        return AutoCloseable { heldCalls += from until calls.size }
+    }
 
     override fun setFileLoggingEnabled(type: RecordType, enabled: Boolean): Boolean {
         calls += "file ${type.wireName} $enabled"

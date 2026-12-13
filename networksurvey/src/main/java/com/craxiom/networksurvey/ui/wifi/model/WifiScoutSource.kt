@@ -47,8 +47,11 @@ enum class ScoutWifiFix { ALLOW_NEARBY, TURN_ON_BLUETOOTH, UPDATE_FIRMWARE, SCOU
  * @property name The Scout's name, "NS-ABCD", which the strip puts before the scan count.
  * @property block What keeps its Wi-Fi off the list, or null while it can deliver.
  * @property recording True while a survey records, which locks the source.
+ * @property mayBeOff The Scout may have turned itself off ([ScoutState.Connecting.mayBeOff],
+ * [ScoutState.OutOfRange.mayBeOff]), so the [ScoutWifiBlock.CONNECTING] and
+ * [ScoutWifiBlock.NOT_CONNECTED] sentence says how to turn it on.
  */
-data class WifiScoutUi(val name: String, val block: ScoutWifiBlock?, val recording: Boolean = false)
+data class WifiScoutUi(val name: String, val block: ScoutWifiBlock?, val recording: Boolean = false, val mayBeOff: Boolean = false)
 
 /**
  * Turns the Scout's state into what the Wi-Fi screens show. Pure, so the precedence is tested on the
@@ -70,8 +73,14 @@ object WifiScoutSource {
         return when (state) {
             // The phone is the source after all (the state and the source raced); show the phone's list
             is ScoutState.NotInUse, ScoutState.NotPaired -> null
-            else -> WifiScoutUi(scout.name, block(state, recording), recording)
+            else -> WifiScoutUi(scout.name, block(state, recording), recording, mayBeOff(state))
         }
+    }
+
+    private fun mayBeOff(state: ScoutState): Boolean = when (state) {
+        is ScoutState.Connecting -> state.mayBeOff
+        is ScoutState.OutOfRange -> state.mayBeOff
+        else -> false
     }
 
     /** @return What keeps the Scout's Wi-Fi off the list in [state], or null when it is coming in. */

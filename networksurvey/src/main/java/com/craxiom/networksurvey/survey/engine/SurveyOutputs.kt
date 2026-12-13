@@ -47,6 +47,16 @@ interface SurveyOutputs {
     fun mqttSendsWithoutRecordTypes(): Boolean
 
     /**
+     * Holds back record processing while the destinations start, so a record a source produces
+     * as soon as it starts (phone state, a quick Bluetooth scan) reaches every destination starting
+     * with the survey, not only those that registered first. Records wait and are then delivered
+     * once, in order.
+     *
+     * @return Lets the records through when closed.
+     */
+    fun holdRecords(): AutoCloseable
+
+    /**
      * Turns file logging of [type] on or off.
      *
      * @return True if the type is now in the requested state.

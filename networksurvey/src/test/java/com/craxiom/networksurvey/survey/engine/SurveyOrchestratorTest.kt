@@ -51,6 +51,23 @@ class SurveyOrchestratorTest {
     }
 
     @Test
+    fun `every destination starts while records are held, so each gets the first records`() {
+        orchestrator.startSurvey(setup(LOG_FILES, NS_ANALYTICS, MQTT, types = setOf(CELLULAR, BLUETOOTH)), SurveyOrigin.USER)
+
+        // One hold around all the starts: phone state fires and Bluetooth answers as soon as Log
+        // files registers, and NS Analytics, which starts after it, must still get those records
+        val held = outputs.heldCalls.single()
+        val starts = outputs.calls.indices.filter { outputs.calls[it].startsWith("file ") || outputs.calls[it].contains(" start ") }
+        assertTrue(outputs.calls.toString(), starts.isNotEmpty() && starts.all { it in held })
+        assertTrue(outputs.calls.toString(), outputs.calls.any { it.startsWith("nsa start") })
+
+        // A change to the running survey adds its destinations under a hold too
+        orchestrator.applySetup(setup(LOG_FILES, NS_ANALYTICS, MQTT, GRPC, types = setOf(CELLULAR, BLUETOOTH)), SurveyOrigin.USER)
+        val grpc = outputs.calls.indexOfFirst { it.startsWith("grpc start") }
+        assertTrue(outputs.heldCalls.last().contains(grpc))
+    }
+
+    @Test
     fun `a start whose only destination gives up at once keeps what it asked for`() {
         outputs.mqttGivesUpAtOnce = true
 

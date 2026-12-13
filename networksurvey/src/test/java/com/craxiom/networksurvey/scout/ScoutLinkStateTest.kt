@@ -8,12 +8,17 @@ import com.craxiom.networksurvey.board.v1.HelloResult
 import com.craxiom.networksurvey.board.v1.Record
 import com.craxiom.networksurvey.board.v1.RecordBatch
 import com.craxiom.networksurvey.scout.link.ReceivedRecordBatch
+import com.craxiom.networksurvey.scout.link.ScoutAckedDelivery
 import com.craxiom.networksurvey.scout.link.ScoutCapture
 import com.craxiom.networksurvey.scout.link.ScoutClock
 import com.craxiom.networksurvey.scout.link.ScoutCompatibility
 import com.craxiom.networksurvey.scout.link.ScoutLinkFailure
 import com.craxiom.networksurvey.scout.link.ScoutLinkInfo
+import com.craxiom.networksurvey.scout.link.ScoutRecordStreams
+import com.craxiom.networksurvey.scout.link.ScoutStreamPosition
+import com.craxiom.networksurvey.scout.link.ScoutStreamPositionStore
 import com.craxiom.networksurvey.scout.link.ScoutStreamUpdate
+import com.craxiom.networksurvey.scout.model.ScoutId
 import com.craxiom.networksurvey.scout.model.WifiSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The link state's details, its run of failed attempts, catch-up and refused captures. */
+/** The link state's details, its run of failed attempts, catch-up, refused captures and restarts. */
 class ScoutLinkStateTest {
     private val clock = object : ScoutClock {
         override fun wallMs(): Long = 0
@@ -146,6 +151,88 @@ class ScoutLinkStateTest {
         assertNull(held())
     }
 
+    @Test
+    fun aRestartOfAnIdleBoardTheFinishedSurveyDrained_isNoDataMissed_andTheSurveysOwnDropsStay() {
+        val streams = ScoutRecordStreams(NoSavedPositions)
+        drainedSurvey(streams, nextRseq = 11)
+
+        // Power cycled after the survey: the next link sees a new stream
+        ackedLink()
+        events.onRecordStream(ScoutAckedDelivery(ID, streams).onHello(acked(0x0BADF00D, first = 1, next = 1)))
+
+        val drops = state.details.value.drops
+        assertFalse(drops.boardRestarted)
+        // The board's real drops during that survey stay with it until the next capture
+        assertEquals(5L, drops.rawFrames)
+    }
+
+    @Test
+    fun aRestartWhileTheBoardHeldAStoppedSurveysRecords_isDataMissed() {
+        val streams = ScoutRecordStreams(NoSavedPositions)
+        // The drain stalled: records 11 to 49 stay unacknowledged on the board
+        drainedSurvey(streams, nextRseq = 50)
+
+        ackedLink()
+        events.onRecordStream(ScoutAckedDelivery(ID, streams).onHello(acked(0x0BADF00D, first = 1, next = 1)))
+
+        assertTrue(state.details.value.drops.boardRestarted)
+    }
+
+    @Test
+    fun aRestartDuringTheCapture_isDataMissed() {
+        val streams = ScoutRecordStreams(NoSavedPositions)
+        val delivery = ScoutAckedDelivery(ID, streams).also { it.consuming = true }
+        ackedLink()
+        state.startCapture()
+        events.onCaptureChanged(ScoutCapture(), null)
+        events.onRecordStream(delivery.onHello(acked(STREAM, first = 1, next = 1)))
+        events.onRecordStream(delivery.onStatus(rseqStatus(BoardState.BOARD_STATE_SURVEYING, STREAM, next = 1)))
+
+        events.onRecordStream(delivery.onStatus(rseqStatus(BoardState.BOARD_STATE_SURVEYING, 0x0BADF00D, next = 1)))
+
+        assertTrue(state.details.value.drops.boardRestarted)
+    }
+
+    /**
+     * A survey on stream [STREAM] that consumed records 1 to 10, saw 5 raw frames dropped, and
+     * stopped with the idle board's `next_rseq` at [nextRseq] (11: drained).
+     */
+    private fun drainedSurvey(streams: ScoutRecordStreams, nextRseq: Int) {
+        val delivery = ScoutAckedDelivery(ID, streams).also { it.consuming = true }
+        ackedLink()
+        state.startCapture()
+        events.onCaptureChanged(ScoutCapture(), null)
+        events.onRecordStream(delivery.onHello(acked(STREAM, first = 1, next = 1)))
+        events.onStatus(rawStatus(dropped = 0, uptimeMs = 1_000))
+        events.onStatus(rawStatus(dropped = 5, uptimeMs = 2_000))
+        delivery.onBatch(ReceivedRecordBatch(0, 0, numbered(first = 1, count = 10), receivedAtMs = 0))
+        delivery.consuming = false
+        events.onCaptureChanged(null, null)
+        val last = rseqStatus(BoardState.BOARD_STATE_IDLE, STREAM, next = nextRseq)
+        events.onStatus(last)
+        events.onRecordStream(delivery.onStatus(last))
+        events.onPhase(ScoutLinkPhase.IDLE)
+        assertFalse(state.details.value.drops.boardRestarted)
+    }
+
+    private fun acked(stream: Int, first: Int, next: Int) = HelloResult.newBuilder().setCompatible(true).setRecordsAck(true)
+        .setStreamId(stream).setResumeRseq(first).setFirstAvailableRseq(first).setNextRseq(next).build()
+
+    private fun rseqStatus(boardState: BoardState, stream: Int, next: Int) = BoardStatus.newBuilder().setState(boardState)
+        .setStreamId(stream).setFirstAvailableRseq(1).setNextRseq(next).build()
+
+    private fun rawStatus(dropped: Int, uptimeMs: Long) =
+        BoardStatus.newBuilder().setState(BoardState.BOARD_STATE_SURVEYING).setDroppedRawFrames(dropped).setUptimeMs(uptimeMs).build()
+
+    private fun numbered(first: Int, count: Int) = RecordBatch.newBuilder().setTimeSynced(true).setFirstRseq(first)
+        .addAllRecords(List(count) { Record.getDefaultInstance() }).build()
+
+    private object NoSavedPositions : ScoutStreamPositionStore {
+        override fun streamPosition(id: ScoutId): ScoutStreamPosition? = null
+        override fun saveStreamPosition(id: ScoutId, position: ScoutStreamPosition) = Unit
+        override fun removeStreamPosition(id: ScoutId) = Unit
+    }
+
     private fun ackedLink() {
         val hello = HelloResult.newBuilder().setCompatible(true).setRecordsAck(true).setStreamId(STREAM).build()
         events.onPhase(ScoutLinkPhase.CONNECTING)
@@ -169,6 +256,7 @@ class ScoutLinkStateTest {
 
     private companion object {
         const val STREAM = 0x5EED1234
+        val ID = ScoutId("NS-02005E00ABCD")
     }
 
     private fun failed(): Int = state.inputs(null, WifiSource.SCOUT, hasPermission = true, bluetoothOn = true, capturing = false).failedAfterConnect

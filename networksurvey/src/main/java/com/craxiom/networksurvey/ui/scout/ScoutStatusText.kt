@@ -88,7 +88,9 @@ object ScoutStatusText {
 
     /**
      * @return The line under the word, or null when there is nothing to add. [lastHeardAtMs] (wall
-     * clock) gives "Last heard 2 minutes ago" for a Scout that went quiet.
+     * clock) gives "Last heard 2 minutes ago" for a Scout that went quiet. [offHint] false leaves
+     * out how to turn on a Scout that may have turned itself off, for a screen whose [outHintRes]
+     * tip already says it.
      */
     @JvmStatic
     fun detail(
@@ -98,6 +100,7 @@ object ScoutStatusText {
         lastHeardAtMs: Long?,
         nowMs: Long,
         locale: Locale = Locale.getDefault(),
+        offHint: Boolean = true,
     ): String? = when (state) {
         is ScoutState.Connected -> when {
             recording && state.capturing && state.channel > 0 -> resources.getString(
@@ -112,8 +115,8 @@ object ScoutStatusText {
         is ScoutState.CatchingUp -> catchingUp(resources, state)
         is ScoutState.Finishing -> finishing(resources, state)
 
-        is ScoutState.Connecting -> resources.getString(R.string.scout_detail_hold_near)
-        is ScoutState.OutOfRange -> outOfRange(resources, state, recording, lastHeardAtMs, nowMs, locale)
+        is ScoutState.Connecting -> resources.getString(connectingDetailRes(state, offHint))
+        is ScoutState.OutOfRange -> outOfRange(resources, state, recording, lastHeardAtMs, nowMs, locale, offHint && state.mayBeOff)
         is ScoutState.CantConnect -> resources.getString(R.string.scout_detail_cant_connect, state.scout.name)
         is ScoutState.UpdatingFirmware -> resources.getString(R.string.scout_detail_updating)
         is ScoutState.PermissionMissing -> resources.getString(R.string.scout_detail_permission)
@@ -124,6 +127,33 @@ object ScoutStatusText {
         is ScoutState.PairingRefused -> resources.getString(R.string.scout_detail_pairing_refused)
         is ScoutState.NotConnected -> summary(resources, state.scout, batteryPercent = null, connected = false)
         is ScoutState.NotInUse, ScoutState.NotPaired -> null
+    }
+
+    /**
+     * @return The sentence for [state]: hold it near this phone, or, once it may have turned
+     * itself off, how to turn it on (unless [offHint] is false). The Wi-Fi screens show the same
+     * off hint.
+     */
+    @StringRes
+    @JvmStatic
+    fun connectingDetailRes(state: ScoutState.Connecting, offHint: Boolean = true): Int =
+        if (state.mayBeOff && offHint) R.string.scout_detail_may_be_off else R.string.scout_detail_hold_near
+
+    /**
+     * @return The longer tip for a Scout this phone does not reach before Start: check that it is
+     * on (its screen, or its blinking light on a board without one) and near, and how to free it
+     * from another phone. Null otherwise, and while recording, when the row says what it stores.
+     */
+    @StringRes
+    @JvmStatic
+    fun outHintRes(state: ScoutState, recording: Boolean): Int? = when (state) {
+        is ScoutState.OutOfRange, is ScoutState.Connecting -> when {
+            recording -> null
+            state.scout?.hasScreen == true -> R.string.scout_out_hint_screen
+            else -> R.string.scout_out_hint
+        }
+
+        else -> null
     }
 
     /** "2.4 and 5 GHz · USB powered", or the bands alone when the power is not known yet. */
@@ -154,10 +184,12 @@ object ScoutStatusText {
         lastHeardAtMs: Long?,
         nowMs: Long,
         locale: Locale,
+        mayBeOff: Boolean,
     ): String {
         if (state.batteryMayBeEmpty) return resources.getString(R.string.scout_detail_battery_empty)
         val age = lastHeardAtMs?.let { RelativeAge.of(it, nowMs) }?.takeIf { it.unit != RelativeAge.AgeUnit.NOW }
         if (age == null) {
+            if (mayBeOff) return resources.getString(R.string.scout_detail_may_be_off)
             // Before Start the plate above already says to plug it in, so the row describes the Scout
             val summary = if (recording) null else summary(resources, state.scout, batteryPercent = null, connected = false)
             return summary ?: resources.getString(R.string.scout_detail_plug_in)
@@ -172,6 +204,8 @@ object ScoutStatusText {
             awayMs < STILL_LISTENING_MS -> R.string.scout_detail_still_listening
             else -> R.string.scout_detail_last_heard
         }
+        // While it stores what it hears it is on; past that a Scout with a screen may have turned itself off
+        if (mayBeOff && text == R.string.scout_detail_last_heard) return resources.getString(R.string.scout_detail_may_be_off)
         return resources.getString(text, ago)
     }
 

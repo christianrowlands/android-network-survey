@@ -1,5 +1,6 @@
 package com.craxiom.networksurvey.scout.link
 
+import com.craxiom.networksurvey.board.v1.BoardState
 import com.craxiom.networksurvey.board.v1.BoardStatus
 import com.craxiom.networksurvey.board.v1.ControlResponse
 import com.craxiom.networksurvey.board.v1.HelloResult
@@ -22,8 +23,8 @@ class ScoutRecordStreamTest {
     private fun hello(streamId: Int = stream, first: Int, next: Int) = HelloResult.newBuilder()
         .setRecordsAck(true).setStreamId(streamId).setResumeRseq(first).setFirstAvailableRseq(first).setNextRseq(next).build()
 
-    private fun status(first: Int, next: Int, streamId: Int = stream) =
-        BoardStatus.newBuilder().setStreamId(streamId).setFirstAvailableRseq(first).setNextRseq(next).build()
+    private fun status(first: Int, next: Int, streamId: Int = stream, state: BoardState = BoardState.BOARD_STATE_IDLE) =
+        BoardStatus.newBuilder().setStreamId(streamId).setFirstAvailableRseq(first).setNextRseq(next).setState(state).build()
 
     @Test
     fun workedExample_fromTheFixtures() {
@@ -194,5 +195,49 @@ class ScoutRecordStreamTest {
         assertFalse(records.accept(1150, 1)[0])
         // A Status afterward finds nothing lost
         assertEquals(0L, records.onStatus(status(first = 1200, next = 1300)).lostRecords)
+    }
+    @Test
+    fun restartOfAnIdleBoardThePhoneEmptied_losesNothing() {
+        val records = ScoutRecordStream(saved)
+        records.onHello(hello(first = 1001, next = 1400))
+        records.accept(1001, 399)
+        // A drained survey: the idle board stores nothing the phone has not consumed
+        records.onStatus(status(first = 1400, next = 1400))
+        assertFalse(records.boardHoldsRecords)
+
+        // Power cycled (or it turned itself off and back on): a new stream at the next Hello
+        val change = records.onHello(hello(streamId = 0x0BADF00D, first = 1, next = 1))
+
+        assertTrue(change.restarted)
+        assertFalse(change.restartLostRecords)
+    }
+
+    @Test
+    fun restartWhileTheBoardHeldRecords_losesThem() {
+        // A stopped survey's records still unacknowledged on the board (a held backlog)
+        val held = ScoutRecordStream(saved)
+        held.onHello(hello(first = 1001, next = 1400))
+        held.onStatus(status(first = 1001, next = 1400))
+        assertTrue(held.boardHoldsRecords)
+        assertTrue(held.onHello(hello(streamId = 0x0BADF00D, first = 1, next = 1)).restartLostRecords)
+
+        // A capture running: the board stores more after the last Status, so even a phone that had
+        // everything that Status counted loses what came after it
+        val capturing = ScoutRecordStream(saved)
+        capturing.onHello(hello(first = 1001, next = 1001))
+        capturing.onStatus(status(first = 1001, next = 1001, state = BoardState.BOARD_STATE_SURVEYING))
+        assertTrue(capturing.onStatus(status(first = 1, next = 1, streamId = 0x0BADF00D)).restartLostRecords)
+    }
+
+    @Test
+    fun restartAfterAnAppRestart_isALossOnlyWhenTheSavedRangesShowHeldRecords() {
+        // Nothing saved above through: the app can't tell the board held anything, so no loss
+        val drained = ScoutRecordStream(saved)
+        assertFalse(drained.onHello(hello(streamId = 0x0BADF00D, first = 1, next = 1)).restartLostRecords)
+
+        // Records consumed above an unconsumed gap: the board held that gap
+        val gap = ScoutRecordStream(ScoutStreamPosition(stream, through = 1000, consumed = listOf(1400L..1410L)))
+        assertTrue(gap.boardHoldsRecords)
+        assertTrue(gap.onHello(hello(streamId = 0x0BADF00D, first = 1, next = 1)).restartLostRecords)
     }
 }

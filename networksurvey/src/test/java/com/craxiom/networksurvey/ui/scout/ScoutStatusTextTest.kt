@@ -1,5 +1,6 @@
 package com.craxiom.networksurvey.ui.scout
 
+import com.craxiom.networksurvey.board.v1.BoardModel
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants
 import com.craxiom.networksurvey.scout.ScoutPolicy
 import com.craxiom.networksurvey.scout.model.PairedScout
@@ -108,6 +109,47 @@ class ScoutStatusTextTest {
     }
 
     @Test
+    fun connecting_saysToHoldItNear_thenHowToTurnOnAScoutThatMayHaveTurnedItselfOff() {
+        assertEquals("Hold it near this phone", detail(ScoutState.Connecting(SCOUT), recording = false))
+        assertEquals(
+            "If its screen is dark, it may have turned itself off. Hold its power button (IO0) until the screen lights.",
+            detail(ScoutState.Connecting(SCOUT, mayBeOff = true), recording = true),
+        )
+    }
+
+    @Test
+    fun aScoutWithAScreen_thatIsNotConnected_saysHowToTurnItOn_untilTheTipBelowSaysIt() {
+        val out = ScoutState.OutOfRange(DISPLAY, batteryMayBeEmpty = false, storesForMs = 240 * MINUTE, mayBeOff = true)
+        assertEquals(OFF_HINT, detail(out, recording = false, lastHeard = NOW - 12 * MINUTE))
+        assertEquals(OFF_HINT, detail(out, recording = false))
+        // While it stores what it hears it is on; past its limit it may be off
+        assertEquals("Storing what it hears while it has room · last heard 12 minutes ago", detail(out, recording = true, lastHeard = NOW - 12 * MINUTE))
+        assertEquals(OFF_HINT, detail(out, recording = true, lastHeard = NOW - 300 * MINUTE))
+        assertEquals("Battery may be empty", detail(out.copy(batteryMayBeEmpty = true), recording = false))
+        // The Scout page's tip says it, so its line does not
+        val lastHeard = ScoutStatusText.detail(resources, out, false, NOW - 12 * MINUTE, NOW, Locale.US, offHint = false)
+        assertEquals("Last heard 12 minutes ago", lastHeard)
+        val connecting = ScoutStatusText.detail(resources, ScoutState.Connecting(DISPLAY, mayBeOff = true), false, null, NOW, Locale.US, offHint = false)
+        assertEquals("Hold it near this phone", connecting)
+    }
+
+    @Test
+    fun theTipUnderAScoutNotReached_checksItsScreen_orItsLightOnABoardWithoutOne() {
+        val screen = "Check that its screen is on and it is within a few meters. If the screen is dark, hold IO0 for 2 seconds " +
+            "to turn it on. If it was used with another phone, hold its BOOT button for about 3 seconds."
+        val light = "Check that it is plugged in (its light blinks) and within a few meters. If it was used with another phone, " +
+            "hold its BOOT button for about 3 seconds."
+        assertEquals(screen, tip(ScoutState.OutOfRange(DISPLAY, batteryMayBeEmpty = false, mayBeOff = true), recording = false))
+        assertEquals(screen, tip(ScoutState.Connecting(DISPLAY), recording = false))
+        assertEquals(light, tip(ScoutState.OutOfRange(SCOUT, batteryMayBeEmpty = false), recording = false))
+        assertEquals(light, tip(ScoutState.Connecting(SCOUT), recording = false))
+        // While recording the row says what the Scout stores, and other states have their own fix
+        assertEquals(null, ScoutStatusText.outHintRes(ScoutState.OutOfRange(DISPLAY, batteryMayBeEmpty = false), recording = true))
+        assertEquals(null, ScoutStatusText.outHintRes(ScoutState.CantConnect(DISPLAY), recording = false))
+        assertEquals(null, ScoutStatusText.outHintRes(ScoutState.NotConnected(DISPLAY), recording = false))
+    }
+
+    @Test
     fun catchingUp_countsWhatCameFromTheBuffer() {
         val state = ScoutState.CatchingUp(SCOUT, backlogRecords = 1_240, ringFillPercent = 30, dataMissed = false)
         assertEquals("1,240 records from its buffer · placed where they were heard", detail(state, recording = true))
@@ -137,6 +179,8 @@ class ScoutStatusTextTest {
     private fun detail(state: ScoutState, recording: Boolean, lastHeard: Long? = null) =
         ScoutStatusText.detail(resources, state, recording, lastHeard, NOW, Locale.US)
 
+    private fun tip(state: ScoutState, recording: Boolean) = ScoutStatusText.outHintRes(state, recording)?.let(resources::getString)
+
     private companion object {
         const val NOW = 1_800_000_000_000L
         const val MINUTE = 60_000L
@@ -144,5 +188,7 @@ class ScoutStatusTextTest {
             id = "NS-02000000A1B2", address = "02:00:00:00:A1:B2", shortId = "A1B2", boardModel = 2, modelName = "",
             firmwareVersion = "0.1.0", protocolMajor = 1, bands = listOf(1, 2), pairedAtMs = 0L,
         )
+        val DISPLAY = SCOUT.copy(boardModel = BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5_VALUE)
+        const val OFF_HINT = "If its screen is dark, it may have turned itself off. Hold its power button (IO0) until the screen lights."
     }
 }

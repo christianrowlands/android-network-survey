@@ -69,6 +69,19 @@ class WifiScoutSourceTest {
     }
 
     @Test
+    fun connectingToAScoutThatMayHaveTurnedItselfOff_saysSo() {
+        assertEquals(false, WifiScoutSource.of(ScoutState.Connecting(scout), WifiSource.SCOUT)?.mayBeOff)
+        val off = WifiScoutSource.of(ScoutState.Connecting(scout, mayBeOff = true), WifiSource.SCOUT)
+        assertEquals(WifiScoutUi("NS-A1B2", ScoutWifiBlock.CONNECTING, mayBeOff = true), off)
+        // Past the grace it still may be off, before Start ("Not connected") and while recording
+        val notConnected = WifiScoutSource.of(ScoutState.OutOfRange(scout, batteryMayBeEmpty = false, mayBeOff = true), WifiSource.SCOUT)
+        assertEquals(WifiScoutUi("NS-A1B2", ScoutWifiBlock.NOT_CONNECTED, mayBeOff = true), notConnected)
+        val recording = WifiScoutSource.of(ScoutState.OutOfRange(scout, batteryMayBeEmpty = false, mayBeOff = true), WifiSource.SCOUT, recording = true)
+        assertEquals(WifiScoutUi("NS-A1B2", ScoutWifiBlock.OUT_OF_RANGE, recording = true, mayBeOff = true), recording)
+        assertEquals(false, WifiScoutSource.of(ScoutState.OutOfRange(scout, batteryMayBeEmpty = false), WifiSource.SCOUT)?.mayBeOff)
+    }
+
+    @Test
     fun phoneConditions_neverBlockTheScout() {
         WifiScanState.entries.forEach { phone ->
             assertEquals(WifiScanState.READY, WifiScoutSource.phoneScanState(phone, WifiSource.SCOUT, scoutPaired = true))

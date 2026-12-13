@@ -199,6 +199,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     private SurveyServiceBinder surveyServiceBinder;
     private final Handler uiThreadHandler;
     private final ExecutorService executorService;
+    private final RecordProcessingHold recordProcessingHold;
 
     private volatile int deviceStatusScanRateMs;
 
@@ -326,6 +327,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
 
         // Making it single thread to ensure records are processed in the order they are received.
         executorService = Executors.newSingleThreadExecutor();
+        recordProcessingHold = new RecordProcessingHold(executorService);
 
         missionSessionTracker = new MissionSessionTracker(
                 this::generateMissionId,
@@ -2968,6 +2970,17 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     public boolean isMissionSessionActive()
     {
         return missionSessionTracker.isMissionSessionActive();
+    }
+
+    /**
+     * Holds back record processing while a survey's destinations start, so every destination gets
+     * the first records. See {@link RecordProcessingHold}.
+     *
+     * @return Lets the records through when closed.
+     */
+    public AutoCloseable holdRecordProcessing()
+    {
+        return recordProcessingHold.hold();
     }
 
     /**

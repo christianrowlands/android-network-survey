@@ -73,12 +73,20 @@ data class ScoutStateInputs(
 /**
  * Maps the Scout's situation to one [ScoutState]. Pure, so the precedence is unit tested: no
  * Scout, phone source, permission, Bluetooth, firmware update in progress, pairing problems,
- * protocol mismatch, then the link itself (with the 30 s connect grace before Out of range, and
- * Can't connect once [CANT_CONNECT_ATTEMPTS] attempts in a row reached the Scout and then failed).
+ * protocol mismatch, then the link itself (with the 30 s connect grace before Out of range, the
+ * hint at [OFF_HINT_MS] that the Scout may have turned itself off, kept once it reads Out of
+ * range, and Can't connect once
+ * [CANT_CONNECT_ATTEMPTS] attempts in a row reached the Scout and then failed).
  */
 object ScoutStateMapper {
     /** How long connect attempts read as Connecting before they read as Out of range. */
     const val CONNECT_GRACE_MS = 30_000L
+
+    /**
+     * How long connect attempts run without reaching the Scout before Connecting says it may have
+     * turned itself off. A Scout that is on and near answers within a few seconds.
+     */
+    const val OFF_HINT_MS = 20_000L
 
     /**
      * Attempts in a row that reach the Scout and fail before it reads Can't connect: the Scout is
@@ -105,14 +113,23 @@ object ScoutStateMapper {
         }
     }
 
-    /** @return When a Connecting state turns into Out of range, or null when it never will by itself. */
+    /**
+     * @return When a Connecting state next changes by itself (it adds the off hint, then turns into
+     * Out of range), or null when it never will.
+     */
     @JvmStatic
-    fun graceEndsAtMs(inputs: ScoutStateInputs): Long? {
+    fun nextChangeAtMs(inputs: ScoutStateInputs): Long? {
         val since = inputs.connectingSinceMs ?: return null
         if (inputs.phase != ScoutLinkPhase.CONNECTING || inputs.failedAfterConnect >= CANT_CONNECT_ATTEMPTS) return null
-        val end = since + CONNECT_GRACE_MS
-        return if (end > inputs.nowMs) end else null
+        return listOf(since + OFF_HINT_MS, since + CONNECT_GRACE_MS).firstOrNull { it > inputs.nowMs }
     }
+
+    /**
+     * @return True when the Scout may have turned itself off ([PairedScout.hasScreen]) rather than
+     * being away. An attempt that reached the Scout shows it is on.
+     */
+    private fun mayBeOff(scout: PairedScout, inputs: ScoutStateInputs): Boolean =
+        scout.hasScreen && inputs.failedAfterConnect == 0
 
     private fun mapLink(scout: PairedScout, inputs: ScoutStateInputs): ScoutState = when (inputs.phase) {
         ScoutLinkPhase.IDLE -> ScoutState.NotConnected(scout)
@@ -121,13 +138,14 @@ object ScoutStateMapper {
             if (inputs.failedAfterConnect >= CANT_CONNECT_ATTEMPTS) {
                 ScoutState.CantConnect(scout)
             } else if (inputs.nowMs - since < CONNECT_GRACE_MS) {
-                ScoutState.Connecting(scout)
+                ScoutState.Connecting(scout, mayBeOff = inputs.nowMs - since >= OFF_HINT_MS && mayBeOff(scout, inputs))
             } else {
                 val battery = inputs.lastBatteryPercent
                 ScoutState.OutOfRange(
                     scout,
                     batteryMayBeEmpty = battery != null && battery <= ScoutBattery.LOW_PERCENT,
                     storesForMs = inputs.orphanMaxMs,
+                    mayBeOff = mayBeOff(scout, inputs),
                 )
             }
         }

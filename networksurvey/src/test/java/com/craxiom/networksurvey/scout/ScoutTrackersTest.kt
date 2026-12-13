@@ -123,19 +123,16 @@ class ScoutTrackersTest {
     }
 
     @Test
-    fun drops_aNewStreamDuringTheCaptureIsARestart() {
+    fun drops_aRestartThatLostRecordsIsDataMissed_onceUntilTheNextCapture() {
         val tracker = ScoutDropTracker()
-        assertFalse(tracker.onStream(0x5EED1234))
-        assertFalse(tracker.onStream(0x5EED1234))
         assertFalse(tracker.current.dataMissed)
 
-        assertTrue(tracker.onStream(0x0BADF00D))
+        assertTrue(tracker.onBoardRestarted())
         assertTrue(tracker.current.boardRestarted)
         assertTrue(tracker.current.dataMissed)
+        assertFalse(tracker.onBoardRestarted())
 
-        // A new capture on a board that was restarted between surveys is not a loss
         tracker.reset()
-        assertFalse(tracker.onStream(0x12345678))
         assertFalse(tracker.current.dataMissed)
     }
 
