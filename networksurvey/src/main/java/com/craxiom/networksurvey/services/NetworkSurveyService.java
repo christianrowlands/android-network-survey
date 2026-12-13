@@ -82,6 +82,7 @@ import com.craxiom.networksurvey.logging.db.uploader.NsAnalyticsUploadWorker;
 import com.craxiom.networksurvey.model.BatteryPauseState;
 import com.craxiom.networksurvey.model.SurveyTypes;
 import com.craxiom.networksurvey.model.UploadScanningResult;
+import com.craxiom.networksurvey.mqtt.MqttBatchSettings;
 import com.craxiom.networksurvey.mqtt.MqttConnection;
 import com.craxiom.networksurvey.notification.NotificationChannels;
 import com.craxiom.networksurvey.notification.SurveyNotificationBuilder;
@@ -876,6 +877,10 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 handleStreamingQueueLimitChange();
                 break;
 
+            case NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS:
+                applyMqttBatchInterval();
+                break;
+
             case NetworkSurveyConstants.PROPERTY_UPLOAD_TO_OPENCELLID:
             case NetworkSurveyConstants.PROPERTY_UPLOAD_TO_BEACONDB:
                 // The community databases take the record types their targets take, so a running
@@ -957,6 +962,18 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
         final int queueLimit = PreferenceUtils.getStreamingQueueLimit(getApplicationContext());
         mqttConnection.setStreamingQueueLimit(queueLimit);
         Timber.d("Initialized MQTT connection with streaming queue limit: %d", queueLimit);
+
+        applyMqttBatchInterval();
+    }
+
+    /**
+     * Applies the MQTT batch interval (MDM, or a stored preference) to the connection; an open
+     * connection switches at once.
+     */
+    private void applyMqttBatchInterval()
+    {
+        if (mqttConnection == null) return;
+        mqttConnection.setBatchIntervalSeconds(MqttBatchSettings.intervalSeconds(getApplicationContext()));
     }
 
     /**
@@ -3084,10 +3101,10 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     {
         if (!isBeingUsed()) return;
 
-        // Don't register location listeners if paused for battery
-        if (isPausedForBattery())
+        // No location while scanning is paused (low battery or a full MQTT queue): nothing is recorded
+        if (isScanningPaused())
         {
-            Timber.d("Skipping location listener registration - paused for battery");
+            Timber.d("Skipping location listener registration - scanning is paused");
             return;
         }
 
@@ -3186,6 +3203,10 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 // so they can't stop the primary listener, the one every record reads, from registering
                 locationManager.requestLocationUpdates(provider, smallestScanRate, 0f, primaryLocationListener, serviceLooper);
                 Timber.i("Registered the primary location listener on provider=%s at %d ms", provider, smallestScanRate);
+
+                // A pause sets its flag before removing the listeners, so one that began while this
+                // method was registering is caught here and the listeners come off again
+                if (isScanningPaused()) removeLocationListener();
             } catch (Throwable t)
             {
                 // An IllegalArgumentException was occurring on phones that don't have a GPS provider, so some defensive coding here
@@ -4034,6 +4055,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 setScanRateValues();
                 enforceScoutPolicy();
                 privacyZoneGate.refreshPolicy();
+                applyMqttBatchInterval();
                 // Applies a changed survey setup to the running survey and moves a running MQTT
                 // stream to a changed broker. A configuration push never starts an idle survey.
                 mdmOverrideController.onRestrictionsChanged();
@@ -4166,11 +4188,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             isPausedDueToQueueBackpressure.set(false);
             mqttConnection.setDropMessages(true);
 
-            // Only resume if not paused due to battery
-            if (!isPausedForBattery())
-            {
-                resumeScanningControllers();
-            }
+            // Resumes only if the battery pause doesn't hold too
+            resumeScanningControllers();
 
             updateServiceNotification();
         }
@@ -4193,10 +4212,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
         {
             Timber.i("Clearing queue backpressure state");
 
-            if (!isPausedForBattery())
-            {
-                resumeScanningControllers();
-            }
+            // Resumes only if the battery pause doesn't hold too
+            resumeScanningControllers();
         }
     }
 
@@ -4333,11 +4350,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             {
                 isPausedDueToQueueBackpressure.set(false);
 
-                // Only resume if not paused due to battery
-                if (!isPausedForBattery())
-                {
-                    resumeScanningControllers();
-                }
+                // Resumes only if the battery pause doesn't hold too
+                resumeScanningControllers();
             }
         }
     }
@@ -4434,11 +4448,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
         // Persist the state
         saveBatteryPauseState();
 
-        // Pause all controllers
+        // Pause all controllers and the location request
         pauseScanningControllers();
-
-        // Remove location listeners to save battery
-        removeLocationListener();
 
         // Note: We don't disconnect MQTT/gRPC or stop logging completely
         // The controllers will skip their work when isPaused() returns true
@@ -4460,11 +4471,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             return;
         }
 
-        // Resume all controllers (they will check their internal state)
+        // Resume all controllers and the location request (they will check their internal state)
         resumeScanningControllers();
-
-        // Restore location listeners
-        updateLocationListener();
 
         // Clear the saved state
         batteryPauseState = null;
@@ -4575,7 +4583,11 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
         }
     }
 
-    /** Pauses every scanner and NS Scout capture, for the battery and backpressure pauses. */
+    /**
+     * Pauses every scanner, NS Scout capture and the location request, for the battery and
+     * backpressure pauses. Set the pause's flag first, so {@link #updateLocationListener()} can't
+     * register the location listeners again while the pause holds.
+     */
     private void pauseScanningControllers()
     {
         cellularController.pauseScanning();
@@ -4584,17 +4596,39 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
         wifiRawController.pauseScanning();
         bluetoothController.pauseScanning();
         gnssController.pauseScanning();
+        removeLocationListener();
     }
 
-    /** Resumes every scanner and NS Scout capture a pause stopped; each checks its own state. */
+    /**
+     * Resumes every scanner, NS Scout capture and the location request a pause stopped, unless the
+     * other pause still holds (a low battery or a full MQTT queue). Each scanner checks its own state.
+     * Clear the ending pause's flag first.
+     */
     private void resumeScanningControllers()
     {
+        if (isScanningPaused())
+        {
+            Timber.i("Not resuming scanning: still paused for battery=%b, queue=%b",
+                    isPausedForBattery(), isPausedDueToQueueBackpressure.get());
+            return;
+        }
+
         cellularController.resumeScanning();
         wifiController.resumeScanning();
         wifiClientsController.resumeScanning();
         wifiRawController.resumeScanning();
         bluetoothController.resumeScanning();
         gnssController.resumeScanning();
+        updateLocationListener();
+    }
+
+    /**
+     * @return True while the scanners are paused, for a low battery or a full MQTT queue. The privacy
+     * zone pause is not one of these: it keeps scanning and the location request for the live screens.
+     */
+    private boolean isScanningPaused()
+    {
+        return isPausedForBattery() || isPausedDueToQueueBackpressure.get();
     }
 
     @Override
@@ -4619,16 +4653,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
 
         Timber.i("MQTT queue drained - resuming scanning");
 
-        // Only resume if we're not also paused due to battery
-        if (isPausedForBattery())
-        {
-            Timber.i("Not resuming scanning because battery is still low");
-            // The backpressure pause ended even though scanning stays paused, so republish it
-            updateServiceNotification();
-            return;
-        }
-
-        // Resume all controllers
+        // Resumes only if the battery pause doesn't hold too. Either way the backpressure pause
+        // ended, so republish the notification.
         resumeScanningControllers();
 
         updateServiceNotification();

@@ -429,4 +429,11 @@
         android:restrictionType="integer"
         android:title="@string/streaming_queue_limit_title" />
 
+    <restriction
+        android:defaultValue="0"
+        android:description="@string/mqtt_batch_interval_mdm_description"
+        android:key="mqtt_batch_interval_seconds"
+        android:restrictionType="integer"
+        android:title="@string/mqtt_batch_interval_title" />
+
 </restrictions>

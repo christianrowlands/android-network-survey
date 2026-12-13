@@ -927,6 +927,8 @@
     <string name="streaming_queue_limit_title">Streaming queue limit</string>
     <string name="streaming_queue_limit_description">Maximum number of pending messages to queue when streaming to MQTT or gRPC. When the MQTT queue is full, scanning pauses until messages are sent, unless the survey also saves somewhere else, in which case new MQTT messages are dropped. A full gRPC queue drops new records. Set to 0 to remove the MQTT limit; gRPC still stops at 20,000. Recommended: 20,000 if the network is unreliable.</string>
     <string name="streaming_queue_limit_mdm_description">Maximum pending messages before MQTT pauses scanning or drops messages, and before gRPC drops records. Set to 0 to remove the MQTT limit; gRPC still stops at 20000. Valid range: 0 to 100000. Use this to prevent out-of-memory crashes when network connectivity is poor.</string>
+    <string name="mqtt_batch_interval_title">MQTT batch interval (seconds)</string>
+    <string name="mqtt_batch_interval_mdm_description">Seconds between MQTT sends. Survey records and device status are held on the phone and sent together, which lets the cellular radio rest and saves battery. Records arrive up to this many seconds late, and a phone that restarts loses up to one batch. Watchlist messages always go at once. Set to 0 to send each record as it is made. Valid range: 0 to 300.</string>
 
     <!-- Queue Backpressure UI -->
 

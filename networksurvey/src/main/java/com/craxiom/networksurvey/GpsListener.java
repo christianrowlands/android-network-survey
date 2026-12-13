@@ -3,8 +3,8 @@ package com.craxiom.networksurvey;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
-import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 
@@ -12,6 +12,7 @@ import com.craxiom.networksurvey.privacy.PrivacyZoneGate;
 
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.TimeUnit;
 
 import timber.log.Timber;
 
@@ -150,25 +151,26 @@ public class GpsListener implements LocationListener
         }
     }
 
+    /**
+     * @return The latest fix, or null if there is none or it is older than
+     * {@link #LOCATION_AGE_THRESHOLD_MS}, on every Android version, so a record made after the location
+     * request stopped (a pause, or a phone that lost its fix) never carries an old position.
+     */
     public synchronized Location getLatestLocation()
     {
         if (latestLocation == null) return null;
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-        {
-            long locationTimeAge = latestLocation.getElapsedRealtimeAgeMillis();
-            if (locationTimeAge > LOCATION_AGE_THRESHOLD_MS)
-            {
-                // Don't return stale locations as it will mess up the data
-                return null;
-            } else
-            {
-                return latestLocation;
-            }
-        } else
-        {
-            return latestLocation;
-        }
+        // Don't return stale locations as it will mess up the data
+        return getAgeMillis(latestLocation) > LOCATION_AGE_THRESHOLD_MS ? null : latestLocation;
+    }
+
+    /**
+     * The same age {@link Location#getElapsedRealtimeAgeMillis()} gives, which needs API 33, from the
+     * elapsed realtime clock that every fix carries since API 17.
+     */
+    private static long getAgeMillis(Location location)
+    {
+        return TimeUnit.NANOSECONDS.toMillis(SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos());
     }
 
     /**
