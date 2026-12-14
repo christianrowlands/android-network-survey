@@ -82,6 +82,7 @@ import com.craxiom.networksurvey.logging.db.uploader.NsAnalyticsUploadWorker;
 import com.craxiom.networksurvey.model.BatteryPauseState;
 import com.craxiom.networksurvey.model.SurveyTypes;
 import com.craxiom.networksurvey.model.UploadScanningResult;
+import com.craxiom.networksurvey.mqtt.MqttBatchSettings;
 import com.craxiom.networksurvey.mqtt.MqttConnection;
 import com.craxiom.networksurvey.notification.NotificationChannels;
 import com.craxiom.networksurvey.notification.SurveyNotificationBuilder;
@@ -876,6 +877,10 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 handleStreamingQueueLimitChange();
                 break;
 
+            case NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS:
+                applyMqttBatchInterval();
+                break;
+
             case NetworkSurveyConstants.PROPERTY_UPLOAD_TO_OPENCELLID:
             case NetworkSurveyConstants.PROPERTY_UPLOAD_TO_BEACONDB:
                 // The community databases take the record types their targets take, so a running
@@ -957,6 +962,18 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
         final int queueLimit = PreferenceUtils.getStreamingQueueLimit(getApplicationContext());
         mqttConnection.setStreamingQueueLimit(queueLimit);
         Timber.d("Initialized MQTT connection with streaming queue limit: %d", queueLimit);
+
+        applyMqttBatchInterval();
+    }
+
+    /**
+     * Applies the MQTT batch interval (MDM, or a stored preference) to the connection; an open
+     * connection switches at once.
+     */
+    private void applyMqttBatchInterval()
+    {
+        if (mqttConnection == null) return;
+        mqttConnection.setBatchIntervalSeconds(MqttBatchSettings.intervalSeconds(getApplicationContext()));
     }
 
     /**
@@ -4038,6 +4055,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 setScanRateValues();
                 enforceScoutPolicy();
                 privacyZoneGate.refreshPolicy();
+                applyMqttBatchInterval();
                 // Applies a changed survey setup to the running survey and moves a running MQTT
                 // stream to a changed broker. A configuration push never starts an idle survey.
                 mdmOverrideController.onRestrictionsChanged();

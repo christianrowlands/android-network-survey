@@ -355,6 +355,15 @@ public class NetworkSurveyConstants
      */
     public static final int STREAMING_QUEUE_LIMIT_DISABLED = 0;
 
+    /**
+     * MDM key: seconds between MQTT sends. Survey records are held on the phone and sent together, so
+     * the cellular radio can rest between sends. 0 (the default) sends each record as it is made.
+     */
+    public static final String PROPERTY_MQTT_BATCH_INTERVAL_SECONDS = "mqtt_batch_interval_seconds";
+    public static final int DEFAULT_MQTT_BATCH_INTERVAL_SECONDS = 0;
+    /** The longest batch interval; a larger value is capped to it. */
+    public static final int MAX_MQTT_BATCH_INTERVAL_SECONDS = 300;
+
     // Display Settings preferences
     public static final String PROPERTY_MEASUREMENT_UNITS = "measurement_units";
     public static final String MEASUREMENT_UNITS_METRIC = "metric";

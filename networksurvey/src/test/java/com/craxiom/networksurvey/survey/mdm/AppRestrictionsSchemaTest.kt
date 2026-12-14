@@ -58,6 +58,14 @@ class AppRestrictionsSchemaTest {
     }
 
     @Test
+    fun `the MQTT batch interval is an integer that defaults to off`() {
+        val restriction = restrictions[NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS]
+        assertTrue("missing mqtt_batch_interval_seconds", restriction != null)
+        assertEquals(RestrictionEntry.TYPE_INTEGER.toString(), restriction!!["type"])
+        assertEquals(NetworkSurveyConstants.DEFAULT_MQTT_BATCH_INTERVAL_SECONDS.toString(), restriction["default"])
+    }
+
+    @Test
     fun `the deprecated keys stay in the schema for the legacy fallback release`() {
         for (key in LegacyMdmMapper.DEPRECATED_KEYS) {
             assertTrue("missing deprecated key $key", restrictions.containsKey(key))

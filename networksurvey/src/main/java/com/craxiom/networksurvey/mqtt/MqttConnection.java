@@ -18,6 +18,7 @@ import com.craxiom.messaging.WifiClientRecord;
 import com.craxiom.messaging.WifiProbeRequestRecord;
 import com.craxiom.mqttlibrary.connection.BrokerConnectionInfo;
 import com.craxiom.mqttlibrary.connection.DefaultMqttConnection;
+import com.craxiom.networksurvey.constants.NetworkSurveyConstants;
 import com.craxiom.networksurvey.listeners.IBluetoothSurveyRecordListener;
 import com.craxiom.networksurvey.listeners.ICellularSurveyRecordListener;
 import com.craxiom.networksurvey.listeners.IDeviceStatusListener;
@@ -28,6 +29,7 @@ import com.craxiom.networksurvey.listeners.IWifiClientSurveyRecordListener;
 import com.craxiom.networksurvey.listeners.IWifiSurveyRecordListener;
 import com.craxiom.networksurvey.model.WifiRecordWrapper;
 import com.craxiom.networksurvey.util.DeviceNameStamper;
+import com.google.protobuf.MessageOrBuilder;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -36,6 +38,10 @@ import timber.log.Timber;
 
 /**
  * Class for creating a connection to an MQTT server.
+ * <p>
+ * With a batch interval set ({@link #setBatchIntervalSeconds(int)}), survey records and device status
+ * are held and sent together by a {@link MqttRecordBatcher} while a connection is open; watchlist
+ * messages always go at once.
  *
  * @since 0.1.1
  */
@@ -65,10 +71,21 @@ public class MqttConnection extends DefaultMqttConnection implements ICellularSu
     private static final String MQTT_WATCHLIST_MATCH_MESSAGE_TOPIC = "watchlist_match_message";
     private static final String MQTT_WATCHLIST_ENTRY_MESSAGE_TOPIC = "watchlist_entry_message";
 
+    private final MqttRecordBatcher batcher = new MqttRecordBatcher(
+            (topic, message) -> super.publishMessage(topic, message), this::getBatchCapacity);
+
+    /** Seconds between batches, 0 to send each message as it is made. */
+    private volatile int batchIntervalSeconds = NetworkSurveyConstants.DEFAULT_MQTT_BATCH_INTERVAL_SECONDS;
+
+    /** True from a {@link #connect} until the next {@link #disconnect}, the span batching runs in. */
+    private volatile boolean connectionOpen = false;
+
     @Override
     public void connect(Context context, BrokerConnectionInfo brokerConnectionInfo)
     {
         super.connect(context, brokerConnectionInfo);
+        connectionOpen = true;
+        batcher.start(batchIntervalSeconds);
 
         // Extract device name from MqttConnectionInfo if available and compute effective device name once
         String deviceName = null;
@@ -85,6 +102,56 @@ public class MqttConnection extends DefaultMqttConnection implements ICellularSu
         {
             effectiveDeviceName = mqttClientId;
         }
+    }
+
+    /**
+     * Sends whatever is held for the next batch, then disconnects.
+     */
+    @Override
+    public synchronized void disconnect()
+    {
+        connectionOpen = false;
+        batcher.stop();
+        super.disconnect();
+    }
+
+    /**
+     * Sets how often held messages are sent. A change applies at once to an open connection, which
+     * first sends what it held.
+     *
+     * @param seconds Seconds between batches, 0 to send each message as it is made.
+     */
+    public synchronized void setBatchIntervalSeconds(int seconds)
+    {
+        if (seconds == batchIntervalSeconds) return;
+        batchIntervalSeconds = seconds;
+        if (connectionOpen) batcher.start(seconds);
+    }
+
+    /**
+     * Holds survey records and device status for the next batch when batching is on, and sends
+     * watchlist messages, and everything when batching is off, at once.
+     */
+    @Override
+    protected void publishMessage(String mqttMessageTopic, MessageOrBuilder message)
+    {
+        if (sendsAtOnce(mqttMessageTopic) || !batcher.offer(mqttMessageTopic, message))
+        {
+            super.publishMessage(mqttMessageTopic, message);
+        }
+    }
+
+    /** Watchlist messages are alerts and the device's watchlist, so they never wait for a batch. */
+    private static boolean sendsAtOnce(String topic)
+    {
+        return MQTT_WATCHLIST_MATCH_MESSAGE_TOPIC.equals(topic) || MQTT_WATCHLIST_ENTRY_MESSAGE_TOPIC.equals(topic);
+    }
+
+    /** A batch is sent early once it holds as many messages as the queue allows. */
+    private int getBatchCapacity()
+    {
+        final int limit = getStreamingQueueLimit();
+        return limit > 0 ? limit : DEFAULT_HOLD_LIMIT;
     }
 
     /**
