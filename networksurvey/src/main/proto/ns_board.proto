@@ -1,4 +1,4 @@
-// Vendored from network-survey-esp32 proto/ns_board.proto, protocol 1.1 (commit 7c4f0bf).
+// Vendored from network-survey-esp32 proto/ns_board.proto, protocol 1.1 (commit df53056).
 // Keep it byte for byte equal to the firmware copy except for this header.
 
 // Network Survey board protocol.
@@ -403,6 +403,10 @@ message BoardStatus {
   // during an orphan stop. A subset of dropped_records. With acked delivery the
   // phone adds its growth to the losses it counts from rseq gaps.
   uint32 dropped_unnumbered_records = 26;
+  // Charge from the board's fuel gauge, 0 to 100, when it has one. More
+  // accurate than a charge worked out from battery_mv, which reads high under
+  // load and while charging: apps show this when it is present.
+  optional uint32 battery_percent = 27;
 }
 
 // ---------------------------------------------------------------------------

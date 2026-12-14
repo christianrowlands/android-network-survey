@@ -4,9 +4,11 @@ import com.craxiom.networksurvey.board.v1.BoardStatus
 import kotlin.math.roundToInt
 
 /**
- * Scout battery charge from the reported cell voltage (one LiPo cell), with the same piecewise
- * linear curve as the iOS app and docs/hardware.md: 4.20 V full, about 3.80 V half, 3.30 V empty.
- * Boards powered over USB report no voltage.
+ * Scout battery charge. A board with a fuel gauge (the T-Display C5) reports its charge in
+ * `battery_percent`, which matches the Scout's screen. Otherwise the charge comes from the
+ * reported cell voltage (one LiPo cell), with the same piecewise linear curve as the iOS app and
+ * docs/hardware.md: 4.20 V full, about 3.80 V half, 3.30 V empty. That curve reads high under
+ * load and while charging. Boards powered over USB report neither.
  */
 object ScoutBattery {
     /** At or below this charge the Out of range state also says the battery may be empty. */
@@ -31,8 +33,15 @@ object ScoutBattery {
         return FULL_PERCENT
     }
 
-    /** @return The charge from [status], or null when the board reports no battery (USB powered). */
+    /**
+     * @return The charge from [status]: the fuel gauge's when the board sends one, else from the
+     * voltage, or null when the board reports no battery (USB powered).
+     */
     @JvmStatic
-    fun percent(status: BoardStatus?): Int? =
-        if (status != null && status.hasBatteryMv()) percent(status.batteryMv) else null
+    fun percent(status: BoardStatus?): Int? = when {
+        status == null -> null
+        status.hasBatteryPercent() -> status.batteryPercent.coerceAtMost(FULL_PERCENT)
+        status.hasBatteryMv() -> percent(status.batteryMv)
+        else -> null
+    }
 }
