@@ -189,6 +189,16 @@ class ScoutTrackersTest {
     }
 
     @Test
+    fun battery_prefersTheFuelGauge() {
+        // The gauge read 33% while the voltage curve said 55% (T-Display C5 drive test).
+        val both = BoardStatus.newBuilder().setBatteryMv(3833).setBatteryPercent(33).build()
+        assertEquals(33, ScoutBattery.percent(both))
+        assertEquals(55, ScoutBattery.percent(BoardStatus.newBuilder().setBatteryMv(3833).build()))
+        assertEquals(0, ScoutBattery.percent(BoardStatus.newBuilder().setBatteryPercent(0).build()))
+        assertEquals(100, ScoutBattery.percent(BoardStatus.newBuilder().setBatteryPercent(120).build()))
+    }
+
+    @Test
     fun scoutId_isNsPlusTheIdentityAddress() {
         val bytes = byteArrayOf(0x02, 0x00, 0x5E, 0x00, 0xAB.toByte(), 0xCD.toByte())
         assertEquals(ScoutId("NS-02005E00ABCD"), ScoutId.fromBtAddress(bytes))
