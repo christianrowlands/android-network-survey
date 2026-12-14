@@ -237,6 +237,10 @@ private class ScreenActions(
 
     override fun onUseScout() = viewModel.useScout()
 
+    override fun onSkipScoutFinish() = viewModel.scoutRecords.skipFinishing()
+
+    override fun onDiscardScoutHeld() = viewModel.scoutRecords.discardHeld()
+
     override fun onUsePhoneWifi() = viewModel.usePhoneWifi()
 
     override fun onFixItem(item: AttentionItemUi) {

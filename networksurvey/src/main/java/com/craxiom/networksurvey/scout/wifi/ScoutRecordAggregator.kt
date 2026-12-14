@@ -10,7 +10,9 @@ package com.craxiom.networksurvey.scout.wifi
  * and [absorb] can fold into it what the window's other observations of the item add.
  * A window is drained once it has ended and [graceMs] has passed, which leaves time for the
  * board's batching. An item already emitted for a window is not emitted for it again, so a late
- * observation of an emitted window is dropped rather than duplicated.
+ * observation of an emitted window is dropped rather than duplicated. That memory lasts
+ * [emittedRetentionMs] from when the window was last emitted, not from when it ended, so a
+ * catch-up hours old that spreads one window over two ticks still gives one record per item.
  *
  * Generic so access points (BSSID), clients (MAC) and probes (MAC and SSID) share it. Not thread
  * safe; one owner thread calls it.
@@ -34,8 +36,14 @@ class ScoutRecordAggregator<K : Any, T : Any>(
 
     private data class Bucket(val startMs: Long, val endMs: Long)
 
+    /** The items emitted for a window and when it was last drained. */
+    private class Emitted<K>(val keys: MutableSet<K>, var atMs: Long)
+
     private val pending = LinkedHashMap<Bucket, LinkedHashMap<K, T>>()
-    private val emitted = HashMap<Bucket, MutableSet<K>>()
+    private val emitted = HashMap<Bucket, Emitted<K>>()
+
+    /** The newest time [drainClosed] was given, the emission time of a [drainAll]. */
+    private var lastNowMs = Long.MIN_VALUE
 
     /** Adds [item] to its window of length [windowMs]. */
     fun add(item: T, windowMs: Long) {
@@ -43,7 +51,7 @@ class ScoutRecordAggregator<K : Any, T : Any>(
         val start = Math.floorDiv(timeOf(item), length) * length
         val bucket = Bucket(start, start + length)
         val key = keyOf(item)
-        if (emitted[bucket]?.contains(key) == true) return
+        if (emitted[bucket]?.keys?.contains(key) == true) return
         val items = pending.getOrPut(bucket) { LinkedHashMap() }
         val existing = items[key]
         items[key] = when {
@@ -55,6 +63,7 @@ class ScoutRecordAggregator<K : Any, T : Any>(
 
     /** @return Every window that ended at least [graceMs] before [nowMs], oldest first. */
     fun drainClosed(nowMs: Long): List<Window<T>> {
+        lastNowMs = maxOf(lastNowMs, nowMs)
         pruneEmitted(nowMs)
         return drain { it.endMs + graceMs <= nowMs }
     }
@@ -79,20 +88,22 @@ class ScoutRecordAggregator<K : Any, T : Any>(
         val ready = pending.keys.filter(closed).sortedBy { it.startMs }
         return ready.map { bucket ->
             val items = pending.remove(bucket)!!
-            emitted.getOrPut(bucket) { HashSet() }.addAll(items.keys)
+            val record = emitted.getOrPut(bucket) { Emitted(HashSet(), lastNowMs) }
+            record.keys.addAll(items.keys)
+            record.atMs = lastNowMs
             Window(bucket.startMs, bucket.endMs, items.values.toList())
         }
     }
 
     private fun pruneEmitted(nowMs: Long) {
-        emitted.keys.removeAll { it.endMs < nowMs - emittedRetentionMs }
+        emitted.values.removeAll { it.atMs < nowMs - emittedRetentionMs }
     }
 
     companion object {
         /** Time for an observation to arrive after its window ended (board batching). */
         const val DEFAULT_GRACE_MS = 2_000L
 
-        /** How long emitted items are remembered to drop late duplicates. */
+        /** How long emitted items are remembered, after their window was last drained, to drop late duplicates. */
         const val DEFAULT_EMITTED_RETENTION_MS = 10L * 60 * 1000
 
         /** The shortest window, so a zero or negative scan rate cannot divide by zero. */

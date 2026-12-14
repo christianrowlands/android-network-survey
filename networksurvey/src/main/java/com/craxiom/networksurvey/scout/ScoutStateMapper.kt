@@ -55,6 +55,19 @@ data class ScoutStateInputs(
     val failedAfterConnect: Int = 0,
     /** The link is up, but the board refused the capture that is wanted (retried with backoff). */
     val captureRejected: Boolean = false,
+    /** How long the Scout keeps surveying with no phone (last acked link), null for a 1.0 board. */
+    val orphanMaxMs: Long? = null,
+    /** A stopping survey waits for the Scout to send what it still stores. */
+    val finishing: Boolean = false,
+    /** What the Scout still has to send while [finishing], null before its first Status. */
+    val finishRemainingBytes: Long? = null,
+    /**
+     * What the Scout holds that no survey consumed ([ScoutLinkState]): its backlog bytes, 0 when
+     * unknown, null when it holds nothing.
+     */
+    val heldBytes: Long? = null,
+    /** A running survey consumes the Scout's records, so whatever it holds goes into that survey. */
+    val surveyConsuming: Boolean = false,
 )
 
 /**
@@ -111,17 +124,25 @@ object ScoutStateMapper {
                 ScoutState.Connecting(scout)
             } else {
                 val battery = inputs.lastBatteryPercent
-                ScoutState.OutOfRange(scout, batteryMayBeEmpty = battery != null && battery <= ScoutBattery.LOW_PERCENT)
+                ScoutState.OutOfRange(
+                    scout,
+                    batteryMayBeEmpty = battery != null && battery <= ScoutBattery.LOW_PERCENT,
+                    storesForMs = inputs.orphanMaxMs,
+                )
             }
         }
 
         ScoutLinkPhase.READY -> {
-            val catchUp = inputs.catchUp
-            if (inputs.captureRejected) {
+            // Records no survey consumed wait on the Scout: the user saves them to a survey or discards them
+            val held = inputs.heldBytes?.takeIf { !inputs.surveyConsuming }
+            val catchUp = inputs.catchUp?.takeIf { held == null }
+            if (inputs.finishing) {
+                ScoutState.Finishing(scout, inputs.finishRemainingBytes, inputs.dataMissed)
+            } else if (inputs.captureRejected) {
                 // Connected but not capturing what is wanted: an outage, never a healthy Connected
                 ScoutState.CantConnect(scout)
             } else if (catchUp != null) {
-                ScoutState.CatchingUp(scout, catchUp.backlogRecords, catchUp.ringFillPercent, inputs.dataMissed)
+                ScoutState.CatchingUp(scout, catchUp.backlogRecords, catchUp.ringFillPercent, inputs.dataMissed, catchUp.remainingBytes)
             } else {
                 val status = inputs.status
                 ScoutState.Connected(
@@ -131,6 +152,8 @@ object ScoutStateMapper {
                     framesPerSecond = status?.rxFramesPerSec ?: 0,
                     capturing = inputs.capturing,
                     dataMissed = inputs.dataMissed,
+                    holdsRecords = held != null,
+                    heldBytes = held ?: 0L,
                 )
             }
         }

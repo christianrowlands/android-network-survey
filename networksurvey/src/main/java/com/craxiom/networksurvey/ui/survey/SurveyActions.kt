@@ -48,6 +48,12 @@ interface SurveyActions {
     /** Makes the paired NS Scout the Wi-Fi source ("Use NS-ABCD", or Undo). */
     fun onUseScout() {}
 
+    /** Skips what a Finishing NS Scout still has to send, so the survey stops now. */
+    fun onSkipScoutFinish() {}
+
+    /** Discards what the NS Scout holds for the next survey (confirmed in the row). Start saves it instead. */
+    fun onDiscardScoutHeld() {}
+
     /** Makes this phone the Wi-Fi source instead of the NS Scout ("Use phone Wi-Fi instead"). */
     fun onUsePhoneWifi() {}
 

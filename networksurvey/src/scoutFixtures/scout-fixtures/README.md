@@ -1,7 +1,11 @@
 # NS Scout wire fixtures
 
-Copied unchanged from `network-survey-esp32/test/fixtures/{proto,framing}` at commit `dc581b7`
-(the fixtures last changed in `be97045`). The firmware's nanopb host tests produce them
+Copied unchanged from `network-survey-esp32/test/fixtures/{proto,framing}`, last for protocol 1.1
+(acked delivery, after commit `ec5fa6b`, not yet committed in the firmware repo):
+`proto/board_info.bin` now says protocol minor 1, seven `proto/` files are new, and
+`framing/records_exact_fit_mtu185_seq42.bin` is now an acked batch. The other framing files are as
+of commit `dc581b7`. The debug fake board strips the rseq fields when it replays a frame to a 1.0
+link. The firmware's nanopb host tests produce them
 (`test/host/proto_roundtrip/` and `test/host/link/`), so the app decodes exactly what a board sends.
 After a protocol change, copy both folders again and rerun the Scout unit tests.
 
@@ -13,6 +17,19 @@ Scout transport. Release builds never contain it.
 `BoardInfo`, `BoardStatus`, `ControlRequest` (Hello, Configure), `ControlResponse` (Hello),
 `RawFrame` and `OtaAck`. Their field values are listed in the firmware's
 `test/host/proto_roundtrip/main.c`.
+
+The protocol 1.1 files walk through the worked example in the firmware's `docs/protocol.md`
+section 8 ("Acked delivery and resume"), stream `0x5EED1234`:
+
+| File | Content |
+|---|---|
+| `control_request_hello_acked.bin` | Hello 1.1, `records_ack`, resume from 1001, location window 7200 s |
+| `control_response_hello_acked.bin` | HelloResult: resume 1001, first available 950, next 1400, orphan limit 14400 s |
+| `control_request_ack_records.bin` | AckRecords through 1012, request ID 0 |
+| `record_batch_backlog.bin` | Backlog batch from rseq 1001: ap, ble |
+| `record_batch_live.bin` | Live batch from rseq 1400: gps |
+| `board_status_acked.bin` | Surveying: first available 1013, next 1420, backlog 30720 bytes, 15 ms interval |
+| `board_status_storage_full.bin` | The same board idle after an orphan stop, `STOP_REASON_STORAGE_FULL` |
 
 ## Framing fixtures
 
@@ -34,7 +51,7 @@ single-record batches in `../proto/record_*.bin`, re-encoded as `Record`.
 | `records_mtu185_frame1.bin` | Records | 0 | 149 | `RecordBatch` (synced): probe, ble. The sequence wrapped; no gap. |
 | `records_mtu185_frame2.bin` | Records | 1 | 65 | `RecordBatch` (synced): gps. |
 | `records_mtu517_seq9.bin` | Records | 9 | 360 | `RecordBatch` (not synced): ap, client, probe, ble, gps. Two-byte batch length. |
-| `records_exact_fit_mtu185_seq42.bin` | Records | 42 | 182 | `RecordBatch` (synced) with one 173-byte ap record (the largest that fits at MTU 185): exactly `ATT_MTU - 3` bytes. |
+| `records_exact_fit_mtu185_seq42.bin` | Records | 42 | 182 | Acked `RecordBatch` (synced, `first_rseq` 268435456, `backlog`) with one 165-byte ap record (the largest a board stores at MTU 185): exactly `ATT_MTU - 3` bytes, since `first_rseq` takes its longest (5-byte) varint. Protocol 1.0 boards used a 173-byte record without the rseq fields. |
 
 The three `records_mtu185_frame*` files are the frames the board sends for the
 five records in order at MTU 185, so they also show packing and sequence wrap.

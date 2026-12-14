@@ -79,6 +79,12 @@ internal class SurveyScoutBridge(
         manager.release(linkOwner)
     }
 
+    /** Skips what a Finishing Scout still has to send; the stopping survey then closes. */
+    fun skipFinishing() = manager.skipFinishing()
+
+    /** Discards what the Scout holds for the next survey (the row confirms first). */
+    fun discardHeld() = manager.discardHeldRecords()
+
     /** Asks the service to make [source] the Wi-Fi source and says what happened. */
     fun request(source: WifiSource) {
         val service = gateway() ?: return

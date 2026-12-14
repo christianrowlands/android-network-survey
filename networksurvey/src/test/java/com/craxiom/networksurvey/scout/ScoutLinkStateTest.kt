@@ -2,7 +2,9 @@ package com.craxiom.networksurvey.scout
 
 import com.craxiom.networksurvey.board.v1.ApObservation
 import com.craxiom.networksurvey.board.v1.BoardInfo
+import com.craxiom.networksurvey.board.v1.BoardState
 import com.craxiom.networksurvey.board.v1.BoardStatus
+import com.craxiom.networksurvey.board.v1.HelloResult
 import com.craxiom.networksurvey.board.v1.Record
 import com.craxiom.networksurvey.board.v1.RecordBatch
 import com.craxiom.networksurvey.scout.link.ReceivedRecordBatch
@@ -11,6 +13,7 @@ import com.craxiom.networksurvey.scout.link.ScoutClock
 import com.craxiom.networksurvey.scout.link.ScoutCompatibility
 import com.craxiom.networksurvey.scout.link.ScoutLinkFailure
 import com.craxiom.networksurvey.scout.link.ScoutLinkInfo
+import com.craxiom.networksurvey.scout.link.ScoutStreamUpdate
 import com.craxiom.networksurvey.scout.model.WifiSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -101,6 +104,60 @@ class ScoutLinkStateTest {
         assertFalse(rejected())
     }
 
+    @Test
+    fun heldRecords_fromABacklogNothingConsumedOrAnIdleBoardStillHoldingOne() {
+        ackedLink()
+        events.onStatus(status(BoardState.BOARD_STATE_SURVEYING, backlogBytes = 4_000))
+        assertNull(held())
+
+        // Backlog batches arrived that no survey consumed: the board still holds them
+        events.onRecordStream(ScoutStreamUpdate(STREAM, 0, false, 0, 4_000, withheld = true))
+        assertEquals(4_000L, held())
+        events.onRecordStream(ScoutStreamUpdate(STREAM, 0, false, 0, 0, withheld = false))
+        assertNull(held())
+
+        // An idle board with a backlog left to send holds it too
+        events.onStatus(status(BoardState.BOARD_STATE_IDLE, backlogBytes = 30_720))
+        assertEquals(30_720L, held())
+        events.onPhase(ScoutLinkPhase.IDLE)
+        assertNull(held())
+    }
+
+    @Test
+    fun heldRecords_aDiscardHidesThemUntilTheNextStatusSaysWhatIsLeft() {
+        ackedLink()
+        events.onStatus(status(BoardState.BOARD_STATE_IDLE, backlogBytes = 30_720))
+        events.onRecordStream(ScoutStreamUpdate(STREAM, 0, false, 0, 30_720, withheld = true))
+
+        state.onDiscarded()
+        assertNull(held())
+        events.onStatus(status(BoardState.BOARD_STATE_IDLE, backlogBytes = 0))
+        assertNull(held())
+        events.onStatus(status(BoardState.BOARD_STATE_IDLE, backlogBytes = 800))
+        assertEquals(800L, held())
+    }
+
+    @Test
+    fun heldRecords_needAckedDelivery() {
+        events.onPhase(ScoutLinkPhase.CONNECTING)
+        events.onReady(ScoutLinkInfo(BoardInfo.getDefaultInstance(), 517, null, ScoutCompatibility.COMPATIBLE))
+        events.onPhase(ScoutLinkPhase.READY)
+        events.onStatus(status(BoardState.BOARD_STATE_IDLE, backlogBytes = 30_720))
+        assertNull(held())
+    }
+
+    private fun ackedLink() {
+        val hello = HelloResult.newBuilder().setCompatible(true).setRecordsAck(true).setStreamId(STREAM).build()
+        events.onPhase(ScoutLinkPhase.CONNECTING)
+        events.onReady(ScoutLinkInfo(BoardInfo.getDefaultInstance(), 517, hello, ScoutCompatibility.COMPATIBLE))
+        events.onPhase(ScoutLinkPhase.READY)
+    }
+
+    private fun status(boardState: BoardState, backlogBytes: Int) =
+        BoardStatus.newBuilder().setState(boardState).setStreamId(STREAM).setBacklogBytes(backlogBytes).build()
+
+    private fun held() = state.inputs(null, WifiSource.SCOUT, hasPermission = true, bluetoothOn = true, capturing = false).heldBytes
+
     /** One record far older than its arrival, as a board's buffered backlog is. */
     private fun lateBatch(): ReceivedRecordBatch {
         val record = Record.newBuilder().setAp(ApObservation.newBuilder().setBoardTimeMs(1_000))
@@ -109,6 +166,10 @@ class ScoutLinkStateTest {
     }
 
     private fun catchUp() = state.inputs(null, WifiSource.SCOUT, hasPermission = true, bluetoothOn = true, capturing = true).catchUp
+
+    private companion object {
+        const val STREAM = 0x5EED1234
+    }
 
     private fun failed(): Int = state.inputs(null, WifiSource.SCOUT, hasPermission = true, bluetoothOn = true, capturing = false).failedAfterConnect
 }

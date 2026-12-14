@@ -327,4 +327,135 @@ class ScoutManagerFakeTest {
         assertEquals(ScoutState.NotPaired, manager.state.value)
         assertNull(ScoutStore(preferences).pairedScout())
     }
+
+    private fun FakeScoutTransport.commands() = requests.map { it.commandCase }
+
+    private fun FakeScoutTransport.acks() = requests.filter { it.commandCase == ControlRequest.CommandCase.ACK_RECORDS }.map { it.ackRecords }
+
+    @Test
+    fun finishSurvey_withAckedDelivery_stopsTheBoardAndWaitsUntilItSentEverything() = runTest {
+        behavior = FakeScoutTransport.Behavior(streamId = 0x5EED1234)
+        val manager = pairedManager()
+        manager.requestCapture(surveyOwner, ScoutCapture())
+        manager.setConsuming(surveyOwner, true)
+        settle(2_000)
+        val board = transports.last()
+        assertTrue(board.acks().isNotEmpty())
+
+        val done = manager.finishSurvey()
+        runCurrent()
+        assertTrue(manager.state.value is ScoutState.Finishing)
+        assertEquals(ControlRequest.CommandCase.STOP, board.commands().last { it != ControlRequest.CommandCase.ACK_RECORDS })
+
+        // The next Status reports an idle board that sent everything: the last ack goes out
+        settle(1_500)
+        assertTrue(done.isDone)
+        val sent = received.sumOf { it.accessPoints.size + it.clients.size + it.probes.size }
+        assertTrue(sent > 0)
+        assertEquals(board.acks().last().throughRseq.toLong(), ScoutStore(preferences).streamPosition(manager.pairedScout.value!!.scoutId)!!.through)
+
+        // The stopping survey still holds the Scout, but the board stays stopped until it lets go
+        settle(2_000)
+        assertEquals(ControlRequest.CommandCase.STOP, board.commands().last { it != ControlRequest.CommandCase.ACK_RECORDS })
+        manager.release(surveyOwner)
+        settle()
+    }
+
+    @Test
+    fun finishSurvey_isImmediateWithA10Board() = runTest {
+        val manager = pairedManager()
+        manager.requestCapture(surveyOwner, ScoutCapture())
+        manager.setConsuming(surveyOwner, true)
+        settle(1_000)
+
+        val done = manager.finishSurvey()
+        runCurrent()
+
+        assertTrue(done.isDone)
+        assertTrue(manager.state.value !is ScoutState.Finishing)
+    }
+
+    @Test
+    fun skipFinishing_releasesTheSurveyAtOnce() = runTest {
+        behavior = FakeScoutTransport.Behavior(streamId = 0x5EED1234)
+        val manager = pairedManager()
+        manager.requestCapture(surveyOwner, ScoutCapture())
+        manager.setConsuming(surveyOwner, true)
+        settle(2_000)
+
+        val done = manager.finishSurvey()
+        runCurrent()
+        manager.skipFinishing()
+        runCurrent()
+
+        assertTrue(done.isDone)
+    }
+
+    @Test
+    fun aLiveScreenWithNoSurvey_acknowledgesTheLiveRecordsItShowed() = runTest {
+        behavior = FakeScoutTransport.Behavior(streamId = 0x5EED1234)
+        val manager = pairedManager()
+        // A live Wi-Fi screen: the board captures and the screen consumes what arrives live
+        manager.requestCapture(surveyOwner, ScoutCapture())
+        settle(3_000)
+
+        assertTrue(received.isNotEmpty())
+        assertTrue(received.none { it.backlog })
+        assertTrue(transports.last().acks().isNotEmpty())
+
+        // Finishing has nothing to wait for without a survey
+        val done = manager.finishSurvey()
+        runCurrent()
+        assertTrue(done.isDone)
+    }
+
+    @Test
+    fun anAckedBoardReadyWithNothingWanted_isToldToStop() {
+        runTest {
+            behavior = FakeScoutTransport.Behavior(streamId = 0x5EED1234)
+            pairedManager()
+            settle(1_000)
+
+            // Only a status link (the Scout page): a board still surveying from before must stop
+            val board = transports.last()
+            assertTrue(ControlRequest.CommandCase.STOP in board.commands())
+            assertTrue(ControlRequest.CommandCase.START !in board.commands())
+        }
+    }
+
+    @Test
+    fun heldRecordsWithNoSurvey_areOffered_andDiscardFreesThemOnTheBoard() = runTest {
+        behavior = FakeScoutTransport.Behavior(streamId = 0x5EED1234, heldRecords = 300)
+        val manager = pairedManager()
+        settle(1_500)
+        val held = manager.state.value as ScoutState.Connected
+        assertTrue(held.holdsRecords)
+        assertEquals(300 * FakeScoutTransport.HELD_RECORD_BYTES, held.heldBytes)
+        assertTrue(transports.last().acks().isEmpty())
+
+        manager.discardHeldRecords()
+        runCurrent()
+        // Discard acks through next_rseq - 1: the board frees them, counted as discarded
+        assertEquals(300, transports.last().acks().last().throughRseq)
+        assertTrue(!(manager.state.value as ScoutState.Connected).holdsRecords)
+        settle(1_500)
+        assertTrue(!(manager.state.value as ScoutState.Connected).holdsRecords)
+    }
+
+    @Test
+    fun heldRecords_areNotOfferedWhileASurveyTakesThem() = runTest {
+        behavior = FakeScoutTransport.Behavior(streamId = 0x5EED1234, heldRecords = 300)
+        val manager = pairedManager()
+        manager.requestCapture(surveyOwner, ScoutCapture())
+        manager.setConsuming(surveyOwner, true)
+        settle(1_500)
+
+        assertTrue((manager.state.value as? ScoutState.Connected)?.holdsRecords != true)
+        // Discard does nothing while a survey runs
+        manager.discardHeldRecords()
+        runCurrent()
+        assertTrue(transports.last().acks().none { it.throughRseq >= 300 })
+        manager.release(surveyOwner)
+        settle()
+    }
 }

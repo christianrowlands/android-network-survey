@@ -50,7 +50,7 @@ class ScoutClientPipeline(
     )
 
     /** One observation with the time it was heard. */
-    private class Sighting<O>(val observation: O, val captureTimeMs: Long, val late: Boolean)
+    private class Sighting<O>(val observation: O, val captureTimeMs: Long, val late: Boolean, val backlog: Boolean)
 
     /** A probe request is one item per client and requested network name. */
     private data class ProbeKey(val mac: ByteString, val ssid: ByteString)
@@ -63,7 +63,7 @@ class ScoutClientPipeline(
         // Frame types and the BSSID cover every dwell of the window; signal and channel stay the strongest's
         absorb = { kept, other ->
             val merged = ScoutClientFields.withWindowOf(kept.observation, other.observation)
-            if (merged === kept.observation) kept else Sighting(merged, kept.captureTimeMs, kept.late)
+            if (merged === kept.observation) kept else Sighting(merged, kept.captureTimeMs, kept.late, kept.backlog)
         },
     )
     private val probes = ScoutRecordAggregator<ProbeKey, Sighting<ProbeObservation>>(
@@ -115,14 +115,14 @@ class ScoutClientPipeline(
             if (!ScoutWifiFields.isMac(client.clientMac)) continue
             val time = timing.captureTimeMs(client.boardTimeMs, records) ?: continue
             val late = timing.isLate(time, records)
-            clients.add(Sighting(client, time, late), windowMs)
+            clients.add(Sighting(client, time, late, records.backlog), windowMs)
             if (!late) live.addClient(client, time)
         }
         for (probe in records.probes) {
             if (!ScoutWifiFields.isMac(probe.clientMac)) continue
             val time = timing.captureTimeMs(probe.boardTimeMs, records) ?: continue
             val late = timing.isLate(time, records)
-            probes.add(Sighting(probe, time, late), windowMs)
+            probes.add(Sighting(probe, time, late, records.backlog), windowMs)
             if (!late) live.addProbe(probe, time)
         }
     }
@@ -148,7 +148,7 @@ class ScoutClientPipeline(
         return Output(closedClients, closedProbes, snapshot(nowMs, settings))
     }
 
-    /** @return Everything still waiting, for a pause or a stop (records from before the survey started stay out). */
+    /** @return Everything still waiting, for a pause or a stop (live records from before the survey started stay out). */
     @Synchronized
     fun drainAll(settings: ScoutWifiPipeline.Settings): Output {
         timing.noteSurveyStart(settings)
@@ -198,7 +198,7 @@ class ScoutClientPipeline(
     ): List<ScoutHeard<O>>? {
         val paired = scout ?: return null
         val floor = timing.floorMs(settings)
-        return window.items.filter { it.captureTimeMs >= floor && keeps(it.observation) }.map { sighting ->
+        return window.items.filter { timing.keeps(it.captureTimeMs, it.backlog, floor) && keeps(it.observation) }.map { sighting ->
             ScoutHeard(
                 observation = sighting.observation,
                 scoutName = paired.name,

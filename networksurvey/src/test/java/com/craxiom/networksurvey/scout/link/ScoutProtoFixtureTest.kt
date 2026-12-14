@@ -18,6 +18,7 @@ import com.craxiom.networksurvey.board.v1.RecordBatch
 import com.craxiom.networksurvey.board.v1.ResultCode
 import com.craxiom.networksurvey.board.v1.Role
 import com.craxiom.networksurvey.board.v1.SecurityType
+import com.craxiom.networksurvey.board.v1.StopReason
 import com.craxiom.networksurvey.scout.link.ScoutFixtureFiles.T0
 import com.craxiom.networksurvey.scout.model.ScoutId
 import com.google.protobuf.ByteString
@@ -44,7 +45,7 @@ class ScoutProtoFixtureTest {
     fun boardInfo() {
         val info = BoardInfo.parseFrom(bytes("board_info"))
         assertEquals(1, info.protocolMajor)
-        assertEquals(0, info.protocolMinor)
+        assertEquals(1, info.protocolMinor)
         assertEquals("0.1.0", info.firmwareVersion)
         assertEquals(BoardModel.BOARD_MODEL_ESP32_C5_DEVKITC_1, info.boardModel)
         assertEquals(Chip.CHIP_ESP32_C5, info.chip)
@@ -100,9 +101,88 @@ class ScoutProtoFixtureTest {
         val request = ControlRequest.parseFrom(bytes("control_request_hello"))
         assertEquals(1, request.requestId)
         assertEquals("1.0.0", request.hello.appVersion)
+        assertEquals(0, request.hello.protocolMinor)
 
-        val ours = ScoutProtocol.hello("1.0.0").setRequestId(1).build()
-        assertArrayEquals(bytes("control_request_hello"), ours.toByteArray())
+        // The fixture is a 1.0 Hello; this app speaks 1.1, so only the minor differs
+        val ours = ScoutProtocol.hello("1.0.0").setRequestId(1)
+        assertEquals(1, ours.hello.protocolMinor)
+        ours.helloBuilder.protocolMinor = 0
+        assertArrayEquals(bytes("control_request_hello"), ours.build().toByteArray())
+    }
+
+    @Test
+    fun controlRequestHelloAcked_matchesTheAppsOwnEncoding() {
+        val request = ControlRequest.parseFrom(bytes("control_request_hello_acked"))
+        assertTrue(request.hello.recordsAck)
+        assertEquals(0x5EED1234, request.hello.streamId)
+        assertEquals(1001, request.hello.resumeFromRseq)
+        assertEquals(7200, request.hello.locationWindowS)
+
+        val resume = ScoutHelloResume(ScoutStreamPosition(0x5EED1234, through = 1000), locationWindowS = 7200)
+        val ours = ScoutProtocol.hello("1.1.0", resume).setRequestId(1).build()
+        assertArrayEquals(bytes("control_request_hello_acked"), ours.toByteArray())
+    }
+
+    @Test
+    fun helloAcked_withNothingSaved_asksForEverythingStored() {
+        val hello = ScoutProtocol.hello("1.1.0", ScoutHelloResume(position = null, locationWindowS = 7200)).hello
+        assertTrue(hello.recordsAck)
+        assertEquals(0, hello.streamId)
+        assertEquals(0, hello.resumeFromRseq)
+    }
+
+    @Test
+    fun controlResponseHelloAcked() {
+        val hello = ControlResponse.parseFrom(bytes("control_response_hello_acked")).hello
+        assertEquals(1, hello.protocolMinor)
+        assertTrue(hello.recordsAck)
+        assertEquals(0x5EED1234, hello.streamId)
+        assertEquals(1001, hello.resumeRseq)
+        assertEquals(950, hello.firstAvailableRseq)
+        assertEquals(1400, hello.nextRseq)
+        assertEquals(14_400, hello.orphanMaxS)
+    }
+
+    @Test
+    fun controlResponseHello_fromA10Board_hasNoAckedDelivery() {
+        assertFalse(ControlResponse.parseFrom(bytes("control_response_hello")).hello.recordsAck)
+    }
+
+    @Test
+    fun boardStatusAcked() {
+        val status = BoardStatus.parseFrom(bytes("board_status_acked"))
+        assertEquals(0x5EED1234, status.streamId)
+        assertEquals(1013, status.firstAvailableRseq)
+        assertEquals(1420, status.nextRseq)
+        assertEquals(30_720, status.backlogBytes)
+        assertEquals(15_000, status.connIntervalUs)
+        assertEquals(StopReason.STOP_REASON_NONE, status.stopReason)
+        assertEquals(5, status.droppedRecords)
+        assertEquals(2, status.droppedUnnumberedRecords)
+
+        val full = BoardStatus.parseFrom(bytes("board_status_storage_full"))
+        assertEquals(BoardState.BOARD_STATE_IDLE, full.state)
+        assertEquals(StopReason.STOP_REASON_STORAGE_FULL, full.stopReason)
+    }
+
+    @Test
+    fun recordBatchesAcked_carryTheirFirstRseqAndRegion() {
+        val backlog = RecordBatch.parseFrom(bytes("record_batch_backlog"))
+        assertEquals(1001, backlog.firstRseq)
+        assertTrue(backlog.backlog)
+        assertEquals(listOf(Record.KindCase.AP, Record.KindCase.BLE), backlog.recordsList.map { it.kindCase })
+
+        val live = RecordBatch.parseFrom(bytes("record_batch_live"))
+        assertEquals(1400, live.firstRseq)
+        assertFalse(live.backlog)
+        assertEquals(Record.KindCase.GPS, live.recordsList.single().kindCase)
+    }
+
+    @Test
+    fun recordBatch10_hasNoRseqFields() {
+        val batch = RecordBatch.parseFrom(bytes("record_batch_mixed"))
+        assertEquals(0, batch.firstRseq)
+        assertFalse(batch.backlog)
     }
 
     @Test

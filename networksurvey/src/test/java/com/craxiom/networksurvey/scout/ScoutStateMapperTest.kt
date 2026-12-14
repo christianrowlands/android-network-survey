@@ -125,4 +125,39 @@ class ScoutStateMapperTest {
         val state = map(ready.copy(catchUp = ScoutCatchUpTracker.Snapshot(backlogRecords = 1240, ringFillPercent = 40)))
         assertEquals(ScoutState.CatchingUp(scout, 1240, 40, dataMissed = false), state)
     }
+
+    @Test
+    fun finishing_winsOverCatchUpWhileTheLinkIsUp() {
+        val finishing = ready.copy(
+            finishing = true,
+            finishRemainingBytes = 120_000,
+            catchUp = ScoutCatchUpTracker.Snapshot(backlogRecords = 10, ringFillPercent = 40),
+        )
+        assertEquals(ScoutState.Finishing(scout, 120_000, dataMissed = false), map(finishing))
+        // A link that drops while finishing says so
+        assertEquals(ScoutState.NotConnected(scout), map(finishing.copy(phase = ScoutLinkPhase.IDLE)))
+    }
+
+    @Test
+    fun outOfRange_carriesHowLongAnAckedScoutKeepsStoring() {
+        val out = ready.copy(phase = ScoutLinkPhase.CONNECTING, connectingSinceMs = 0, nowMs = 60_000, orphanMaxMs = 14_400_000)
+        assertEquals(ScoutState.OutOfRange(scout, batteryMayBeEmpty = false, storesForMs = 14_400_000), map(out))
+    }
+
+    @Test
+    fun heldRecords_withNoSurveyAreOfferedOnAConnectedScout_evenOverCatchUp() {
+        val held = ready.copy(heldBytes = 30_720, catchUp = ScoutCatchUpTracker.Snapshot(backlogRecords = 10, ringFillPercent = 40))
+        val state = map(held) as ScoutState.Connected
+        assertTrue(state.holdsRecords)
+        assertEquals(30_720L, state.heldBytes)
+    }
+
+    @Test
+    fun heldRecords_goIntoARunningSurveyAndAreNotOffered() {
+        val consuming = ready.copy(heldBytes = 30_720, surveyConsuming = true, capturing = true)
+        val state = map(consuming) as ScoutState.Connected
+        assertTrue(!state.holdsRecords)
+        // Finishing wins too: the stopping survey is still taking them
+        assertTrue(map(ready.copy(heldBytes = 30_720, finishing = true)) is ScoutState.Finishing)
+    }
 }

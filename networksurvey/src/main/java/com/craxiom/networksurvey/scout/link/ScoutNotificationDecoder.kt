@@ -15,7 +15,13 @@ class ReceivedRecordBatch(
     val batch: RecordBatch,
     /** Phone wall clock time when the notification arrived, Unix epoch milliseconds. */
     val receivedAtMs: Long,
-)
+) {
+    /**
+     * True for records the board stored before this link's Hello (a catch-up, protocol 1.1). Only
+     * a board using acked delivery sets it.
+     */
+    val backlog: Boolean get() = batch.backlog
+}
 
 /** The raw 802.11 frames of one Raw notification. */
 class ReceivedRawFrames(

@@ -8,6 +8,12 @@ object ScoutConstants {
     /** Where Wi-Fi comes from, a `WifiSource.preferenceValue`. */
     const val PREFERENCE_WIFI_SOURCE = "scout_wifi_source"
 
+    /**
+     * Prefix of one preference per Scout (followed by its Scout ID) holding its acked delivery
+     * position: the stream ID in hex and `through` in decimal, as `5eed1234:1000`.
+     */
+    const val PREFERENCE_STREAM_POSITION_PREFIX = "scout_stream_position_"
+
     /** The name of the dedicated thread that owns the Scout link, decoding and state. */
     const val THREAD_NAME = "NS-Scout"
 

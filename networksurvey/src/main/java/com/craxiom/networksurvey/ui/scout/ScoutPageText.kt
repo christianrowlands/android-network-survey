@@ -49,6 +49,7 @@ object ScoutPageText {
             drops.records.takeIf { it > 0 }?.let { CountFormat.plural(resources, R.plurals.scout_missed_records, it) },
             drops.rawFrames.takeIf { it > 0 }?.let { CountFormat.plural(resources, R.plurals.scout_missed_raw, it) },
             drops.missedNotifications.takeIf { it > 0 }?.let { CountFormat.plural(resources, R.plurals.scout_missed_link, it) },
+            resources.getString(R.string.scout_missed_restart).takeIf { drops.boardRestarted },
         )
         if (parts.isEmpty()) return resources.getString(R.string.scout_now_missed_none)
         return parts.joinToString(resources.getString(R.string.survey_dot_separator))

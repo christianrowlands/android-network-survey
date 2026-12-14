@@ -1,5 +1,6 @@
 package com.craxiom.networksurvey.scout.link
 
+import com.craxiom.networksurvey.board.v1.AckRecords
 import com.craxiom.networksurvey.board.v1.ControlRequest
 import com.craxiom.networksurvey.board.v1.ForgetBonds
 import com.craxiom.networksurvey.board.v1.Hello
@@ -36,6 +37,14 @@ enum class ScoutCompatibility {
     }
 }
 
+/** What a Hello asking for acked delivery carries (protocol.md section 6). */
+data class ScoutHelloResume(
+    /** The saved position for the board, null when nothing is saved. */
+    val position: ScoutStreamPosition?,
+    /** How old a record can be for the phone to still place it, in seconds. */
+    val locationWindowS: Int,
+)
+
 /**
  * The app's side of the Scout control protocol: its protocol version, the control timeouts and
  * builders for the requests that carry no survey settings. Request IDs are set by
@@ -59,14 +68,36 @@ object ScoutProtocol {
     fun timeoutFor(request: ControlRequest.Builder): Long =
         if (request.commandCase == ControlRequest.CommandCase.OTA_END) OTA_END_TIMEOUT_MS else CONTROL_TIMEOUT_MS
 
-    /** @return A Hello carrying this app's protocol version and [appVersion] cut to the board's limit. */
+    /**
+     * @return A Hello carrying this app's protocol version and [appVersion] cut to the board's
+     * limit. With [resume] it asks for acked delivery (protocol.md section 8) and gives the resume
+     * point: the saved stream and `through + 1`, or 0 and 0 when nothing is saved for the board.
+     */
     @JvmStatic
-    fun hello(appVersion: String): ControlRequest.Builder = ControlRequest.newBuilder().setHello(
-        Hello.newBuilder()
+    @JvmOverloads
+    fun hello(appVersion: String, resume: ScoutHelloResume? = null): ControlRequest.Builder {
+        val hello = Hello.newBuilder()
             .setProtocolMajor(APP_PROTOCOL_MAJOR)
             .setProtocolMinor(APP_PROTOCOL_MINOR)
             .setAppVersion(truncateUtf8(appVersion, ScoutGatt.APP_VERSION_MAX_BYTES))
-    )
+        if (resume != null) {
+            hello.setRecordsAck(true)
+                .setStreamId(resume.position?.streamId ?: 0)
+                // uint32 on the wire: toInt keeps the low 32 bits
+                .setResumeFromRseq(resume.position?.let { it.through + 1 }?.toInt() ?: 0)
+                .setLocationWindowS(resume.locationWindowS)
+        }
+        return ControlRequest.newBuilder().setHello(hello)
+    }
+
+    /**
+     * @return An AckRecords for [ack] with request ID 0: the board never answers it, so it is
+     * written outside [ScoutControlChannel] and never waits for a response.
+     */
+    @JvmStatic
+    fun ackRecords(ack: ScoutAckRecords): ControlRequest.Builder = ControlRequest.newBuilder()
+        .setRequestId(0)
+        .setAckRecords(AckRecords.newBuilder().setStreamId(ack.streamId).setThroughRseq(ack.through.toInt()))
 
     /** @return A SetTime with the phone time [unixTimeMs]. */
     @JvmStatic

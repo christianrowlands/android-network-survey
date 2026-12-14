@@ -1,12 +1,12 @@
 package com.craxiom.networksurvey.scout
 
 import com.craxiom.networksurvey.board.v1.BoardStatus
-import com.craxiom.networksurvey.board.v1.ConfigureResult
 import com.craxiom.networksurvey.board.v1.OtaAck
 import com.craxiom.networksurvey.board.v1.ResultCode
 import com.craxiom.networksurvey.scout.link.ReceivedRawFrames
 import com.craxiom.networksurvey.scout.link.ReceivedRecordBatch
 import com.craxiom.networksurvey.scout.link.ReconnectBackoff
+import com.craxiom.networksurvey.scout.link.ScoutAckSettings
 import com.craxiom.networksurvey.scout.link.ScoutCapture
 import com.craxiom.networksurvey.scout.link.ScoutClock
 import com.craxiom.networksurvey.scout.link.ScoutCompatibility
@@ -14,9 +14,14 @@ import com.craxiom.networksurvey.scout.link.ScoutLinkException
 import com.craxiom.networksurvey.scout.link.ScoutLinkFailure
 import com.craxiom.networksurvey.scout.link.ScoutLinkInfo
 import com.craxiom.networksurvey.scout.link.ScoutProtocol
+import com.craxiom.networksurvey.scout.link.ScoutRecordStreams
+import com.craxiom.networksurvey.scout.link.ScoutStreamPositionStore
 import com.craxiom.networksurvey.scout.link.ScoutSession
 import com.craxiom.networksurvey.scout.link.ScoutSessionListener
+import com.craxiom.networksurvey.scout.link.ScoutStreamUpdate
 import com.craxiom.networksurvey.scout.link.ScoutTransport
+import com.craxiom.networksurvey.scout.model.ScoutId
+import com.craxiom.networksurvey.scout.wifi.LocationHistory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +39,8 @@ import timber.log.Timber
  * Keeps one Scout connected while it is wanted: connects, reconnects with [ReconnectBackoff]
  * (1 s doubling to 30 s, and only while [connect] is in effect), applies the wanted capture
  * (Configure and Start, or Stop) and stops the board before letting go, because a board keeps
- * surveying for 5 minutes after it loses its phone.
+ * surveying for a while after it loses its phone. With [streamPositions] links ask for acked
+ * delivery (protocol 1.1) and resume each board's record stream; without, they use 1.0 delivery.
  *
  * Everything runs in [scope], on the Scout thread. Problems only the user can fix (a lost or
  * refused pairing, a device that is not a Scout) end the attempts and are reported once.
@@ -44,31 +50,12 @@ internal class ScoutLinkController(
     private val transportFactory: () -> ScoutTransport,
     private val appVersion: String,
     private val clock: ScoutClock,
-    private val events: Events,
+    private val events: ScoutLinkEvents,
     private val backoff: ReconnectBackoff = ReconnectBackoff(),
+    streamPositions: ScoutStreamPositionStore? = null,
 ) {
-    /** What the controller reports, on the Scout thread. */
-    interface Events {
-        fun onPhase(phase: ScoutLinkPhase)
-        fun onReady(info: ScoutLinkInfo)
-        fun onLinkLost(failure: ScoutLinkFailure)
-        fun onNeedsUser(failure: ScoutLinkFailure)
-
-        /**
-         * A connect attempt failed and the loop will try again. [reachedScout] is true when the
-         * link came up and a later step failed: the Scout is near and answering.
-         */
-        fun onAttemptFailed(reachedScout: Boolean) {}
-        /** The board's capture changed; [configured] is its answer to the last Configure. */
-        fun onCaptureChanged(capture: ScoutCapture?, configured: ConfigureResult?)
-
-        /** The board refused the wanted capture; it is retried with backoff until it takes it. */
-        fun onCaptureRejected()
-        fun onRecords(batch: ReceivedRecordBatch)
-        fun onRawFrames(frames: ReceivedRawFrames)
-        fun onStatus(status: BoardStatus)
-        fun onOtaAck(ack: OtaAck)
-    }
+    private val streams = streamPositions?.let(::ScoutRecordStreams)
+    private val acks = streams?.let { ScoutAckSettings(it, scope, LocationHistory.WINDOW_S) }
 
     private val commands = Mutex()
     private var loop: Job? = null
@@ -159,9 +146,41 @@ internal class ScoutLinkController(
         closeForReconnect(session ?: return, ScoutLinkFailure.LINK_LOST)
     }
 
+    /** Forgets the acked delivery position of the Scout [id], for a Scout that was removed. */
+    fun forgetStream(id: ScoutId) {
+        streams?.forget(id)
+    }
+
+    /** Says whether a survey consumes the records now: only then are they acknowledged. */
+    fun setConsuming(consuming: Boolean) {
+        acks?.consuming = consuming
+    }
+
+    /** Acknowledges what the survey consumed at once, for a drain after Stop that finished. */
+    suspend fun flushAcks() {
+        session?.flushAcks()
+    }
+
+    /** Skip: frees everything the board still stores, discarding it on purpose. */
+    suspend fun skipBacklog() {
+        session?.skipBacklog()
+    }
+
+    /** Erases every pairing on the board (ForgetBonds). @return True once the board confirmed. */
+    suspend fun forgetBonds(): Boolean {
+        val current = session ?: return false
+        return try {
+            current.send(ScoutProtocol.forgetBonds()).result == ResultCode.RESULT_CODE_OK
+        } catch (e: ScoutLinkException) {
+            Timber.w(e, "The Scout did not erase its pairings")
+            false
+        }
+    }
+
     /** Sets what the board should capture; null stops it while keeping the link up. */
     fun setCapture(capture: ScoutCapture?) {
         wantedCapture = capture
+        acks?.liveViewing = capture != null
         scope.launch { applyWantedCapture() }
     }
 
@@ -317,6 +336,8 @@ internal class ScoutLinkController(
                     withTimeoutOrNull(STOP_TIMEOUT_MS) { runCatching { current.applyCapture(null) } }
                     events.onCaptureChanged(null, null)
                 }
+                // So the board frees what the survey consumed instead of sending it again next time
+                current?.let { withTimeoutOrNull(STOP_TIMEOUT_MS) { it.flushAcks() } }
             }
             job.cancel()
             session?.let { endSession(it) }
@@ -350,10 +371,11 @@ internal class ScoutLinkController(
             override fun onRawFrames(frames: ReceivedRawFrames) = events.onRawFrames(frames)
             override fun onStatus(status: BoardStatus) = events.onStatus(status)
             override fun onOtaAck(ack: OtaAck) = events.onOtaAck(ack)
+            override fun onRecordStream(update: ScoutStreamUpdate) = events.onRecordStream(update)
             override fun onLinkLost(failure: ScoutLinkFailure) {
                 if (session === created) linkLost?.complete(failure)
             }
-        }, clock)
+        }, clock, acks)
         return created
     }
 

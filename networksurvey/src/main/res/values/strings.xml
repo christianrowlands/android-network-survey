@@ -2682,6 +2682,8 @@
     <string name="scout_word_out_of_range">Out of range</string>
     <string name="scout_word_not_connected">Not connected</string>
     <string name="scout_word_catching_up">Catching up</string>
+    <!-- A stopping survey waits for the Scout to send what it stored -->
+    <string name="scout_word_finishing">Finishing</string>
     <string name="scout_word_bluetooth_off">Bluetooth is off</string>
     <string name="scout_word_permission">Allow Nearby devices</string>
     <string name="scout_word_firmware">Needs a firmware update</string>
@@ -2699,9 +2701,30 @@
         <item quantity="one">%1$s record from its buffer · placed where it was heard</item>
         <item quantity="other">%1$s records from its buffer · placed where they were heard</item>
     </plurals>
+    <!-- Follows the catching up line, and is the Finishing line. %1$s is a number of kilobytes, like 30 -->
+    <string name="scout_detail_catching_up_left">%1$s KB left to send</string>
+    <!-- The Finishing line before the Scout said how much it has left -->
+    <string name="scout_detail_finishing">Sending what it stored</string>
+    <!-- Skips what a Finishing Scout has left to send; that data is discarded -->
+    <string name="scout_action_skip_finish">Skip</string>
+    <string name="scout_action_skip_finish_description">Skip what the Scout has left to send. It is discarded.</string>
+    <!-- With no survey running, the Scout holds records no survey saved yet. %1$s is a number of kilobytes, like 120 -->
+    <string name="scout_detail_held">Holding %1$s KB for your next survey</string>
+    <string name="scout_detail_held_records">Holding records for your next survey</string>
+    <string name="scout_held_body">The Scout kept records no survey has saved yet. Start a survey to save them, or discard them.</string>
+    <!-- Starts a survey, which saves the records the Scout holds -->
+    <string name="scout_action_save_held">Save to a survey</string>
+    <string name="scout_action_discard_held">Discard</string>
+    <!-- %1$s is the Scout's name, like NS-ABCD -->
+    <string name="scout_discard_held_title">Discard records on %1$s?</string>
+    <string name="scout_discard_held_body">The Scout deletes them. They will not be in any survey.</string>
+    <string name="scout_discard_held_keep">Keep</string>
     <!-- %1$s is how long ago, like "2 minutes ago" -->
     <string name="scout_detail_last_heard">Last heard %1$s</string>
+    <!-- Older Scout firmware, which keeps listening for 5 minutes without the phone -->
     <string name="scout_detail_still_listening">Still listening on the Scout · last heard %1$s</string>
+    <!-- Newer Scout firmware, which stores what it hears while it has room and sends it on reconnect -->
+    <string name="scout_detail_storing">Storing what it hears while it has room · last heard %1$s</string>
     <string name="scout_detail_battery_empty">Battery may be empty</string>
     <string name="scout_detail_plug_in">Plug it in and hold it near this phone</string>
     <string name="scout_detail_hold_near">Hold it near this phone</string>
@@ -2739,7 +2762,7 @@
     <string name="scout_plate_cant_connect_body">%1$s won\'t be recorded until it connects. Unplug the Scout for 5 seconds and plug it back in.</string>
     <!-- %1$s is the types -->
     <string name="scout_plate_updating_body">%1$s won\'t be recorded until the update finishes.</string>
-    <string name="scout_plate_out_of_range_body">The Scout keeps listening for up to 5 minutes and sends what it heard once it is back in range. The survey keeps going for everything else.</string>
+    <string name="scout_plate_out_of_range_body">The Scout keeps listening while it has room to store what it hears and sends it once it is back in range. In a busy area that room can run out in about 10 minutes, sooner on smaller boards; older Scout firmware stops after 5 minutes. The survey keeps going for everything else.</string>
     <!-- Snackbars after the Wi-Fi source changes -->
     <string name="scout_snackbar_phone">Wi-Fi now comes from this phone. Switch back from the Scout row.</string>
     <string name="scout_snackbar_scout">Wi-Fi now comes from %1$s.</string>
@@ -2798,6 +2821,7 @@
         <item quantity="one">%1$s Bluetooth packet lost</item>
         <item quantity="other">%1$s Bluetooth packets lost</item>
     </plurals>
+    <string name="scout_missed_restart">The Scout restarted; records it had not sent were lost</string>
     <string name="scout_info_heading">Scout</string>
     <string name="scout_info_model">Model</string>
     <string name="scout_info_firmware">Firmware</string>

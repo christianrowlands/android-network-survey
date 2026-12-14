@@ -1,18 +1,13 @@
 package com.craxiom.networksurvey.scout
 
 import android.content.Context
-import androidx.preference.PreferenceManager
 import com.craxiom.networksurvey.BuildConfig
-import com.craxiom.networksurvey.board.v1.ResultCode
 import com.craxiom.networksurvey.scout.firmware.FirmwareInstaller
 import com.craxiom.networksurvey.scout.firmware.ScoutFirmwareUpdater
-import com.craxiom.networksurvey.scout.link.GattScoutTransport
 import com.craxiom.networksurvey.scout.link.ScoutCapture
 import com.craxiom.networksurvey.scout.link.ScoutClock
 import com.craxiom.networksurvey.scout.link.ScoutLinkException
 import com.craxiom.networksurvey.scout.link.ScoutNearbyScanner
-import com.craxiom.networksurvey.scout.link.ScoutProtocol
-import com.craxiom.networksurvey.scout.link.ScoutScanner
 import com.craxiom.networksurvey.scout.link.ScoutSighting
 import com.craxiom.networksurvey.scout.link.ScoutTransport
 import com.craxiom.networksurvey.scout.model.NearbyScout
@@ -34,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.IdentityHashMap
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.CopyOnWriteArraySet
 
@@ -74,12 +70,14 @@ class ScoutManager internal constructor(
     private val controller: ScoutLinkController = ScoutLinkController(
         scope, transportFactory, appVersion, clock,
         linkState.events(::onLinkEvent, listeners, { mutablePairedScout.value?.scoutId }, { firmwareLinks.onAck(it) }),
+        streamPositions = store,
     )
     private val firmwareLinks: ScoutFirmwareLinks = ScoutFirmwareLinks { controller.dropLink() }
+    private val finish = ScoutSurveyFinish(scope, controller::setConsuming, controller::flushAcks, controller::skipBacklog, onEnded = { reconcile() })
 
     /** True while a firmware update holds the Scout: linked, never capturing. */
     private var updatingFirmware = false
-    private val scanner by lazy { scannerFactory(::onSightings, { mutableNearbyScanActive.value = false }) }
+    private val nearbyScan = ScoutNearbyScan(scannerFactory) { mutablePairedScout.value }
 
     /** True once [start] ran: before that nothing runs on the Scout thread and nothing watches Bluetooth. */
     private val started = AtomicBoolean(false)
@@ -90,8 +88,6 @@ class ScoutManager internal constructor(
     private val mutableState = MutableStateFlow<ScoutState>(ScoutState.NotPaired)
     private val mutablePairedScout = MutableStateFlow(store.pairedScout())
     private val mutableWifiSource = MutableStateFlow(initialSource())
-    private val mutableNearby = MutableStateFlow<List<NearbyScout>>(emptyList())
-    private val mutableNearbyScanActive = MutableStateFlow(false)
     private val mutablePairing = MutableStateFlow<ScoutPairingState>(ScoutPairingState.Idle)
 
     /** The one Scout status for every surface. */
@@ -107,10 +103,10 @@ class ScoutManager internal constructor(
     val linkDetails: StateFlow<ScoutLinkDetails> get() = linkState.details
 
     /** Scouts the pairing scan hears, strongest first. */
-    val nearbyScouts: StateFlow<List<NearbyScout>> = mutableNearby.asStateFlow()
+    val nearbyScouts: StateFlow<List<NearbyScout>> get() = nearbyScan.scouts
 
     /** True while the pairing scan runs. */
-    val nearbyScanActive: StateFlow<Boolean> = mutableNearbyScanActive.asStateFlow()
+    val nearbyScanActive: StateFlow<Boolean> get() = nearbyScan.active
 
     /** The "Add a Scout" pairing. */
     val pairing: StateFlow<ScoutPairingState> = mutablePairing.asStateFlow()
@@ -157,7 +153,7 @@ class ScoutManager internal constructor(
      * Captures from several owners are merged. Calling again replaces this owner's capture.
      */
     fun requestCapture(owner: Any, capture: ScoutCapture) = startAndPost {
-        if (captureOwners.isEmpty()) linkState.startCapture()
+        if (captureOwners.isEmpty()) linkState.startCapture().also { finish.onCaptureStart() }
         captureOwners[owner] = capture
         reconcile()
     }
@@ -166,7 +162,43 @@ class ScoutManager internal constructor(
     fun release(owner: Any) = postIfStarted {
         statusOwners.remove(owner)
         captureOwners.remove(owner)
+        finish.setConsumer(owner, consuming = false)
         reconcile()
+    }
+
+    /** Says whether [owner] has a survey that stores its records; only then are they acknowledged. */
+    fun setConsuming(owner: Any, consuming: Boolean) = postIfStarted {
+        // A late report from an owner that already let go must not count
+        finish.setConsumer(owner, consuming && captureOwners.containsKey(owner))
+        reconcile()
+    }
+
+    /**
+     * Before a survey closes, with acked delivery: Stops the board and waits while it sends what
+     * it still stores ([ScoutSurveyFinish]). @return Completes when the survey may close.
+     */
+    fun finishSurvey(): CompletableFuture<Unit> {
+        val done = CompletableFuture<Unit>()
+        if (!started.get()) return done.also { it.complete(Unit) }
+        post {
+            val drain = finish.consuming && scoutCaptureWanted() && !finish.active &&
+                linkState.phase == ScoutLinkPhase.READY && linkState.ackedDelivery
+            if (drain) finish.begin(done).also { reconcile() } else done.complete(Unit)
+        }
+        return done
+    }
+
+    /** Skip: the stopping survey stops waiting, and what the Scout still stores is discarded. */
+    fun skipFinishing() = postIfStarted { finish.skip() }
+
+    /** Discard: with no survey running, frees what the Scout holds for the next one ([ScoutState.Connected.holdsRecords]). */
+    fun discardHeldRecords() = postIfStarted {
+        if (finish.consuming || finish.active) return@postIfStarted
+        scope.launch {
+            controller.skipBacklog()
+            linkState.onDiscarded()
+            publish()
+        }
     }
 
     /**
@@ -192,18 +224,12 @@ class ScoutManager internal constructor(
      * confirmed, on the Scout thread.
      */
     fun erasePairingsOnScout(onResult: (Boolean) -> Unit) = post {
-        val session = controller.activeSession
-        if (mutablePairedScout.value == null || session == null || linkState.phase != ScoutLinkPhase.READY) {
+        if (mutablePairedScout.value == null || linkState.phase != ScoutLinkPhase.READY) {
             onResult(false)
             return@post
         }
         scope.launch {
-            val erased = try {
-                session.send(ScoutProtocol.forgetBonds()).result == ResultCode.RESULT_CODE_OK
-            } catch (e: ScoutLinkException) {
-                Timber.w(e, "The Scout did not erase its pairings")
-                false
-            }
+            val erased = controller.forgetBonds()
             if (erased) forgetPairedScout()
             onResult(erased)
         }
@@ -212,8 +238,10 @@ class ScoutManager internal constructor(
     private fun forgetPairedScout() {
         val scout = mutablePairedScout.value ?: return
         firmwareUpdater.reset()
+        finish.cancel()
         controller.disconnect()
         store.remove(scout.scoutId)
+        controller.forgetStream(scout.scoutId)
         store.setWifiSource(WifiSource.PHONE)
         mutablePairedScout.value = null
         mutableWifiSource.value = WifiSource.PHONE
@@ -222,15 +250,9 @@ class ScoutManager internal constructor(
         reconcile()
     }
 
-    /** Starts the pairing scan (it needs BLUETOOTH_SCAN and Bluetooth on). */
-    fun startNearbyScan() = startAndPost {
-        mutableNearbyScanActive.value = scanner.start()
-    }
-
-    fun stopNearbyScan() = postIfStarted {
-        scanner.stop()
-        mutableNearbyScanActive.value = false
-    }
+    /** Starts the pairing scan (it needs BLUETOOTH_SCAN and Bluetooth on); [stopNearbyScan] ends it. */
+    fun startNearbyScan() = startAndPost { nearbyScan.start() }
+    fun stopNearbyScan() = postIfStarted { nearbyScan.stop() }
 
     /**
      * Pairs with [nearby] (Android shows its prompt) and makes it the paired Scout and the Wi-Fi
@@ -238,8 +260,7 @@ class ScoutManager internal constructor(
      */
     fun pair(nearby: NearbyScout) = startAndPost {
         if (pairingJob?.isActive == true) return@startAndPost
-        scanner.stop()
-        mutableNearbyScanActive.value = false
+        nearbyScan.stop()
         mutablePairing.value = ScoutPairingState.Pairing(nearby.name)
         pairingJob = scope.launch {
             try {
@@ -302,7 +323,7 @@ class ScoutManager internal constructor(
             val scout = mutablePairedScout.value
             val reachable = scout != null && environment.isBluetoothOn() && environment.hasConnectPermission() && linkState.issue == null
             val owned = statusOwners.isNotEmpty() || scoutCaptureWanted() || updatingFirmware
-            val capture = scoutCaptureWanted() && !updatingFirmware
+            val capture = scoutCaptureWanted() && !updatingFirmware && !finish.holdsBoardStopped
             controller.setCapture(if (capture) captureOwners.values.reduce(ScoutCapture::merge) else null)
             when {
                 reachable && owned -> linger.cancel().also { controller.connect(scout!!.address) }
@@ -324,18 +345,10 @@ class ScoutManager internal constructor(
                 }
             }
 
+            is ScoutLinkState.Event.Stream -> finish.onUpdate(event.update)
             ScoutLinkState.Event.Changed -> Unit
         }
         publish()
-    }
-
-    /**
-     * Publishes what the scan heard. A paired Scout advertising no bond only changes its row:
-     * anyone can send that advertisement, so Pairing lost comes from the link's own key failures.
-     */
-    private fun onSightings(heard: List<ScoutSighting>) {
-        val paired = mutablePairedScout.value
-        mutableNearby.value = heard.map { NearbyScout.from(it, paired) }
     }
 
     private fun publish() {
@@ -345,14 +358,14 @@ class ScoutManager internal constructor(
             hasPermission = environment.hasConnectPermission(),
             bluetoothOn = environment.isBluetoothOn(),
             capturing = controller.capturing,
-        ).copy(updatingFirmware = updatingFirmware)
+        ).copy(
+            updatingFirmware = updatingFirmware,
+            finishing = finish.active,
+            finishRemainingBytes = finish.remainingBytes,
+            surveyConsuming = finish.consuming,
+        )
         mutableState.value = ScoutStateMapper.map(inputs)
-        val firmwareBlock = when {
-            linkState.issue != null -> FirmwareLinkBlock.PAIRING_LOST
-            !inputs.bluetoothOn || !inputs.hasPermission -> FirmwareLinkBlock.NO_BLUETOOTH
-            else -> null
-        }
-        firmwareLinks.update(controller.activeSession, linkState.phase == ScoutLinkPhase.READY, firmwareBlock)
+        firmwareLinks.update(controller.activeSession, linkState.phase == ScoutLinkPhase.READY, FirmwareLinkBlock.of(inputs))
         graceJob?.cancel()
         graceJob = ScoutStateMapper.graceEndsAtMs(inputs)?.let { end ->
             scope.launch {
@@ -369,7 +382,7 @@ class ScoutManager internal constructor(
         /** @return The process-wide manager, created on first use with its own Scout thread. */
         @JvmStatic
         fun getInstance(context: Context): ScoutManager = instance ?: synchronized(this) {
-            instance ?: create(context.applicationContext).also { instance = it }
+            instance ?: createScoutManager(context.applicationContext).also { instance = it }
         }
 
         /**
@@ -380,18 +393,6 @@ class ScoutManager internal constructor(
             if (instance != null) return false
             instance = manager
             true
-        }
-
-        private fun create(context: Context): ScoutManager {
-            // Started on first use, so a phone that never pairs a Scout never runs it.
-            val thread = ScoutThread()
-            return ScoutManager(
-                store = ScoutStore(PreferenceManager.getDefaultSharedPreferences(context)),
-                environment = AndroidScoutEnvironment(context) { thread.handler },
-                dispatcher = thread.dispatcher,
-                transportFactory = { GattScoutTransport(context, thread.handler) },
-                scannerFactory = { onSightings, onFailed -> ScoutScanner(context, thread.handler, onSightings, onFailed) },
-            )
         }
     }
 }

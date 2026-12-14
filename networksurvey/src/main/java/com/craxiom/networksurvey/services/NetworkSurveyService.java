@@ -158,6 +158,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.Executors;
@@ -915,6 +916,26 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     }
 
     /**
+     * Runs on the survey thread before a survey stops: an NS Scout with acked delivery sends what
+     * it still stores into the survey first (protocol.md section 8, "Stopping and draining"). The
+     * survey stays open until it has, the user skips, or it stalls.
+     */
+    private Unit finishScoutBeforeStop()
+    {
+        try
+        {
+            ScoutManager.getInstance(getApplicationContext()).finishSurvey().get();
+        } catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e)
+        {
+            Timber.e(e, "Waiting for the NS Scout before the survey stops failed");
+        }
+        return Unit.INSTANCE;
+    }
+
+    /**
      * Creates the survey setup store, the orchestrator and the coordinator that every survey start
      * and stop goes through, and the controller that reacts to MDM and override changes.
      */
@@ -928,7 +949,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
         final SurveyOrchestrator orchestrator = new SurveyOrchestrator(new ServiceSurveyOutputs(this),
                 () -> surveyCoordinator.policy());
         surveyCoordinator = new SurveyCoordinator(orchestrator, surveySetupStore, restrictionsSource,
-                () -> mdmOverride, surveyControlExecutor, () -> {
+                () -> mdmOverride, surveyControlExecutor, this::finishScoutBeforeStop, () -> {
             updateServiceNotification();
             return Unit.INSTANCE;
         });

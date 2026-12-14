@@ -99,7 +99,7 @@ class ScoutFramingFixtureTest {
     }
 
     @Test
-    fun records_exactFit_fillsAnMtu185NotificationWithOne173ByteApRecord() {
+    fun records_exactFit_fillsAnMtu185NotificationWithOne165ByteApRecordAndTheLongestRseq() {
         val bytes = ScoutFixtureFiles.bytes("framing/records_exact_fit_mtu185_seq42.bin")
         assertEquals(185 - ScoutGatt.ATT_HEADER_BYTES, bytes.size)
 
@@ -107,9 +107,12 @@ class ScoutFramingFixtureTest {
 
         assertEquals(42, batch.sequence)
         assertTrue(batch.batch.timeSynced)
+        // An acked batch: first_rseq at its longest (5-byte) varint leaves 165 bytes for the record
+        assertEquals(268_435_456, batch.batch.firstRseq)
+        assertTrue(batch.backlog)
         val record = batch.batch.recordsList.single()
         assertEquals(Record.KindCase.AP, record.kindCase)
-        assertEquals(173, record.serializedSize)
+        assertEquals(165, record.serializedSize)
     }
 
     @Test

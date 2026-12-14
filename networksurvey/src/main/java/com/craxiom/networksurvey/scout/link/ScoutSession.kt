@@ -21,6 +21,9 @@ interface ScoutSessionListener {
     fun onStatus(status: BoardStatus)
     fun onOtaAck(ack: OtaAck)
 
+    /** Acked delivery (protocol 1.1) counted lost records, saw a restart or moved the catch-up. */
+    fun onRecordStream(update: ScoutStreamUpdate) {}
+
     /** The link ended; the session is closed. */
     fun onLinkLost(failure: ScoutLinkFailure)
 }
@@ -36,6 +39,9 @@ data class ScoutLinkInfo(
 ) {
     /** The firmware version from Hello, or from Info before Hello. */
     val firmwareVersion: String get() = hello?.firmwareVersion?.takeIf { it.isNotEmpty() } ?: info.firmwareVersion
+
+    /** True when the board turned acked delivery on for this link (protocol.md section 8). */
+    val ackedDelivery: Boolean get() = hello?.recordsAck == true
 }
 
 /** Wall clock and monotonic time for the session, so tests can drive both. */
@@ -66,6 +72,10 @@ private object SystemScoutClock : ScoutClock {
  * SetTime), then Configure and Start or Stop as the capture changes. Decodes every notification
  * through [ScoutNotificationDecoder] and hands the result to the listener.
  *
+ * With [acks] the session asks for acked delivery (protocol 1.1) in Hello. Only when the board's
+ * HelloResult confirms it does the session drop duplicate records, count exact losses and send
+ * `AckRecords` ([ScoutAckedDelivery]); otherwise the link works exactly as with a 1.0 board.
+ *
  * Used on the Scout thread only. Raw and OTA are subscribed only when asked for: raw frames cost
  * about 25 KB/s of link budget.
  */
@@ -74,6 +84,7 @@ class ScoutSession(
     private val appVersion: String,
     private val listener: ScoutSessionListener,
     private val clock: ScoutClock = ScoutClock.SYSTEM,
+    private val acks: ScoutAckSettings? = null,
 ) {
     private val decoder = ScoutNotificationDecoder()
     private val control = ScoutControlChannel { transport.writeControl(it) }
@@ -94,9 +105,12 @@ class ScoutSession(
     private var rawSubscribed = false
     private var otaSubscribed = false
 
+    /** Acked delivery, when asked for; it is on once [ScoutLinkAcks.delivery] is set. */
+    private val linkAcks = acks?.let { ScoutLinkAcks(it, clock, listener, transport::writeControl, ::sayHelloAgain) }
+
     /**
      * True once this link's Stop was answered. A new link can't tell: a board that lost its phone
-     * keeps surveying, and the 5 minute limit no longer applies once a phone is back.
+     * keeps surveying, and its orphan limit no longer applies once a phone is back.
      */
     private var knownStopped = false
 
@@ -132,6 +146,7 @@ class ScoutSession(
                 info.shortId, ScoutId.fromBtAddress(info.btAddress.toByteArray()), info.firmwareVersion, info.protocolMajor, info.protocolMinor, info.boardModel, info.chip,
                 info.bandsList, mtu,
             )
+            linkAcks?.scoutId = ScoutId.fromBtAddress(info.btAddress.toByteArray())
             val infoCompatibility = ScoutCompatibility.of(info.protocolMajor)
             transport.ensureBonded(allowPairing)
             subscribe(ScoutCharacteristic.CONTROL)
@@ -183,6 +198,23 @@ class ScoutSession(
         if (activeCapture == null) control.sendExpectingOk(ScoutProtocol.start())
         activeCapture = capture
         knownStopped = false
+    }
+
+    /**
+     * Acknowledges at once every record a survey consumed so far, for a drain that finished or a
+     * link about to close: the board frees them instead of sending them again next time. A no-op
+     * without acked delivery.
+     */
+    suspend fun flushAcks() {
+        if (!closed) linkAcks?.flush()
+    }
+
+    /**
+     * Skip: acknowledges everything the board stores, discarding what the survey has not received
+     * yet on purpose (protocol.md section 8). A no-op without acked delivery.
+     */
+    suspend fun skipBacklog() {
+        if (!closed) linkAcks?.skip()
     }
 
     /** Subscribes to OTA acks, for a firmware update. */
@@ -237,7 +269,8 @@ class ScoutSession(
     }
 
     private suspend fun sayHello(): HelloResult {
-        val response = control.send(ScoutProtocol.hello(appVersion))
+        val resume = linkAcks?.resume()
+        val response = sendHello(resume)
         val ok = response.result == ResultCode.RESULT_CODE_OK || response.result == ResultCode.RESULT_CODE_INCOMPATIBLE
         if (!ok || !response.hasHello()) {
             throw ScoutLinkException(ScoutLinkFailure.REJECTED, "Hello answered ${response.result}")
@@ -246,7 +279,23 @@ class ScoutSession(
             "Scout Hello: %s, board protocol %d.%d, firmware %s, compatible %b", response.result,
             response.hello.protocolMajor, response.hello.protocolMinor, response.hello.firmwareVersion, response.hello.compatible,
         )
+        if (resume != null && linkAcks?.delivery == null) Timber.i("The Scout did not turn acked delivery on; using 1.0 delivery")
         return response.hello
+    }
+
+    /** Hello again on this link, so the board sends every record it still holds as backlog. */
+    private suspend fun sayHelloAgain() {
+        val response = sendHello(linkAcks?.resume() ?: return)
+        Timber.i("Scout Hello sent again: %s", response.result)
+    }
+
+    private suspend fun sendHello(resume: ScoutHelloResume?): ControlResponse {
+        linkAcks?.askedForAcks = resume != null
+        return try {
+            control.send(ScoutProtocol.hello(appVersion, resume))
+        } finally {
+            linkAcks?.askedForAcks = false
+        }
     }
 
     /** SetTime with the phone time, moved ahead by half a measured Ping round trip. */
@@ -262,11 +311,28 @@ class ScoutSession(
         if (closed) return
         try {
             when (characteristic) {
-                ScoutCharacteristic.RECORDS -> decoder.decodeRecords(value, receivedAtMs).forEach(listener::onRecords)
-                ScoutCharacteristic.STATUS -> decoder.decodeStatus(value).forEach(listener::onStatus)
+                ScoutCharacteristic.RECORDS -> {
+                    decoder.decodeRecords(value, receivedAtMs).forEach { received ->
+                        val batch = linkAcks?.onBatch(received) ?: received.takeIf { linkAcks == null }
+                        batch?.let(listener::onRecords)
+                    }
+                    linkAcks?.afterNotification(closed)
+                }
+
+                ScoutCharacteristic.STATUS -> {
+                    decoder.decodeStatus(value).forEach { status ->
+                        linkAcks?.onStatus(status)
+                        listener.onStatus(status)
+                    }
+                    linkAcks?.afterNotification(closed)
+                }
+
                 ScoutCharacteristic.RAW -> listener.onRawFrames(decoder.decodeRaw(value, receivedAtMs))
                 ScoutCharacteristic.OTA -> decoder.decodeOtaAcks(value).forEach(listener::onOtaAck)
-                ScoutCharacteristic.CONTROL -> decoder.decodeControl(value).forEach { control.onResponse(it) }
+                ScoutCharacteristic.CONTROL -> decoder.decodeControl(value).forEach { response ->
+                    if (response.hasHello()) linkAcks?.onHelloAnswer(response.hello)
+                    control.onResponse(response)
+                }
                 ScoutCharacteristic.INFO -> Unit
             }
         } catch (e: ScoutFramingException) {

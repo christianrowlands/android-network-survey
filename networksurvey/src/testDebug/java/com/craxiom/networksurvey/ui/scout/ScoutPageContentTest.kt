@@ -3,6 +3,9 @@ package com.craxiom.networksurvey.ui.scout
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -83,6 +86,10 @@ class ScoutPageContentTest {
         override fun onDismissPairing() {
             calls += "dismiss"
         }
+
+        override fun onDiscardHeld() {
+            calls += "discard held"
+        }
     }
 
     @Test
@@ -151,6 +158,22 @@ class ScoutPageContentTest {
         compose.onNodeWithText(string(R.string.scout_source_phone)).assertIsNotEnabled()
         compose.onNodeWithText(string(R.string.survey_stop)).performClick()
         assertEquals(listOf("stop"), calls)
+    }
+
+    @Test
+    fun heldRecords_sayWhatTheScoutKept_andDiscardAsksFirst() {
+        show(paired(connected(capturing = false).copy(holdsRecords = true, heldBytes = 30_720)))
+        compose.onNodeWithText(string(R.string.scout_detail_held, "31")).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.scout_held_body)).assertIsDisplayed()
+
+        compose.onNodeWithText(string(R.string.scout_action_discard_held)).performClick()
+        compose.onNodeWithText(string(R.string.scout_discard_held_title, NAME)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.scout_discard_held_keep)).performClick()
+        assertEquals(emptyList<String>(), calls)
+
+        compose.onNodeWithText(string(R.string.scout_action_discard_held)).performClick()
+        compose.onNode(hasText(string(R.string.scout_action_discard_held)) and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(listOf("discard held"), calls)
     }
 
     @Test

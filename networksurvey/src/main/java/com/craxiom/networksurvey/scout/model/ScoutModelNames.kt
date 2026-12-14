@@ -12,6 +12,7 @@ object ScoutModelNames {
     private const val ESP32_C6 = "ESP32-C6"
     private const val ESP32_S3 = "ESP32-S3"
     private const val ESP32_C3 = "ESP32-C3"
+    private const val LILYGO_T_DISPLAY_C5 = "LILYGO T-Display C5"
 
     /**
      * @return [modelName] when the board reports one (third-party boards must), otherwise the name
@@ -26,6 +27,7 @@ object ScoutModelNames {
             BoardModel.BOARD_MODEL_ESP32_C6_GENERIC -> ESP32_C6
             BoardModel.BOARD_MODEL_ESP32_S3_GENERIC -> ESP32_S3
             BoardModel.BOARD_MODEL_ESP32_C3_GENERIC -> ESP32_C3
+            BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5 -> LILYGO_T_DISPLAY_C5
             else -> ""
         }
     }
