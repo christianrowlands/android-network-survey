@@ -1,6 +1,7 @@
 package com.craxiom.networksurvey.scout.model
 
 import com.craxiom.networksurvey.board.v1.BoardInfo
+import com.craxiom.networksurvey.board.v1.BoardModel
 import com.craxiom.networksurvey.scout.link.ScoutAdvertisement
 
 /**
@@ -34,6 +35,13 @@ data class PairedScout(
 
     /** The model as people know it ("ESP32-C5-DevKitC-1"), shown on screen. */
     val modelDisplayName: String get() = ScoutModelNames.displayName(boardModel, modelName)
+
+    /**
+     * True for a Scout with a screen, the LILYGO T-Display C5. It runs on a battery and turns
+     * itself off once no phone has needed it for a while; holding IO0 for 2 seconds turns it on and
+     * lights the screen. Boards without a screen show they are on with a blinking light.
+     */
+    val hasScreen: Boolean get() = boardModel == BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5_VALUE
 
     /** @return This Scout with the details from a fresh [info] read. */
     fun updatedWith(info: BoardInfo): PairedScout = copy(

@@ -1,16 +1,18 @@
 package com.craxiom.networksurvey.scout
 
+import com.craxiom.networksurvey.board.v1.BoardModel
 import com.craxiom.networksurvey.board.v1.BoardStatus
 import com.craxiom.networksurvey.scout.link.ScoutCompatibility
 import com.craxiom.networksurvey.scout.model.PairedScout
 import com.craxiom.networksurvey.scout.model.ScoutState
 import com.craxiom.networksurvey.scout.model.WifiSource
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The one Scout status: its precedence and the 30 s connect grace. */
+/** The one Scout status: its precedence, the 30 s connect grace and the hint that it may be off. */
 class ScoutStateMapperTest {
     private val scout = PairedScout(
         id = "NS-02005E00ABCD", address = "02:00:5E:00:AB:CD", shortId = "ABCD", boardModel = 2,
@@ -68,9 +70,36 @@ class ScoutStateMapperTest {
     fun connecting_readsConnectingForThirtySecondsThenOutOfRange() {
         val connecting = ready.copy(phase = ScoutLinkPhase.CONNECTING, connectingSinceMs = 100_000)
         assertEquals(ScoutState.Connecting(scout), map(connecting.copy(nowMs = 129_999)))
-        assertEquals(130_000L, ScoutStateMapper.graceEndsAtMs(connecting))
+        assertEquals(120_000L, ScoutStateMapper.nextChangeAtMs(connecting))
+        assertEquals(130_000L, ScoutStateMapper.nextChangeAtMs(connecting.copy(nowMs = 120_000)))
         assertEquals(ScoutState.OutOfRange(scout, batteryMayBeEmpty = false), map(connecting.copy(nowMs = 130_000)))
-        assertNull(ScoutStateMapper.graceEndsAtMs(connecting.copy(nowMs = 130_000)))
+        assertNull(ScoutStateMapper.nextChangeAtMs(connecting.copy(nowMs = 130_000)))
+    }
+
+    @Test
+    fun connectingTwentySecondsToAScoutWithAScreen_saysItMayHaveTurnedItselfOff() {
+        val display = scout.copy(boardModel = BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5_VALUE)
+        val connecting = ready.copy(scout = display, phase = ScoutLinkPhase.CONNECTING, connectingSinceMs = 100_000)
+
+        assertEquals(ScoutState.Connecting(display, mayBeOff = false), map(connecting.copy(nowMs = 119_999)))
+        assertEquals(ScoutState.Connecting(display, mayBeOff = true), map(connecting.copy(nowMs = 120_000)))
+        // An attempt that reached the Scout shows it is on
+        assertEquals(ScoutState.Connecting(display, mayBeOff = false), map(connecting.copy(nowMs = 120_000, failedAfterConnect = 1)))
+        // A board without a screen never turns itself off this way
+        assertEquals(ScoutState.Connecting(scout, mayBeOff = false), map(connecting.copy(scout = scout, nowMs = 120_000)))
+    }
+
+    @Test
+    fun aScoutWithAScreen_thatReadsOutOfRange_stillSaysItMayHaveTurnedItselfOff() {
+        val display = scout.copy(boardModel = BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5_VALUE)
+        assertTrue(display.hasScreen)
+        assertFalse(scout.hasScreen)
+        val out = ready.copy(scout = display, phase = ScoutLinkPhase.CONNECTING, connectingSinceMs = 0, nowMs = 3_600_000)
+
+        assertEquals(ScoutState.OutOfRange(display, batteryMayBeEmpty = false, mayBeOff = true), map(out))
+        // An attempt that reached the Scout shows it is on
+        assertEquals(ScoutState.OutOfRange(display, batteryMayBeEmpty = false, mayBeOff = false), map(out.copy(failedAfterConnect = 2)))
+        assertEquals(ScoutState.OutOfRange(scout, batteryMayBeEmpty = false, mayBeOff = false), map(out.copy(scout = scout)))
     }
 
     @Test
@@ -78,7 +107,7 @@ class ScoutStateMapperTest {
         val connecting = ready.copy(phase = ScoutLinkPhase.CONNECTING, connectingSinceMs = 100_000, nowMs = 110_000)
         assertEquals(ScoutState.Connecting(scout), map(connecting.copy(failedAfterConnect = 2)))
         assertEquals(ScoutState.CantConnect(scout), map(connecting.copy(failedAfterConnect = 3)))
-        assertNull(ScoutStateMapper.graceEndsAtMs(connecting.copy(failedAfterConnect = 3)))
+        assertNull(ScoutStateMapper.nextChangeAtMs(connecting.copy(failedAfterConnect = 3)))
         assertEquals(ScoutState.CantConnect(scout), map(connecting.copy(nowMs = 200_000, failedAfterConnect = 4)))
         // Only a link that is still trying: Ready, idle and the user's problems come first
         assertTrue(map(ready.copy(failedAfterConnect = 3)) is ScoutState.Connected)

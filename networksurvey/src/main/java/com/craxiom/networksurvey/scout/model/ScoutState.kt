@@ -48,19 +48,26 @@ sealed interface ScoutState {
     /** Nothing needs the Scout right now, so the app is not connected ("Not connected"). */
     data class NotConnected(override val scout: PairedScout) : ScoutState
 
-    /** "NS-XXXX · Connecting": the first attempts, within the 30 s connect grace. */
-    data class Connecting(override val scout: PairedScout) : ScoutState
+    /**
+     * "NS-XXXX · Connecting": the first attempts, within the 30 s connect grace. [mayBeOff] once
+     * they have run 20 s without reaching a Scout that turns itself off (one with a screen, which
+     * sleeps on battery when no phone has needed it for a while): the detail says how to turn it on.
+     */
+    data class Connecting(override val scout: PairedScout, val mayBeOff: Boolean = false) : ScoutState
 
     /**
      * "NS-XXXX · Out of range": still not connected after the grace. [batteryMayBeEmpty] when the
      * last battery reading was 10% or less. [storesForMs] is how long the Scout keeps surveying and
      * storing with no phone, at most (protocol 1.1, `HelloResult.orphan_max_s`; it stops sooner
-     * when its storage fills), null for older firmware, which stops after 5 minutes.
+     * when its storage fills), null for older firmware, which stops after 5 minutes. [mayBeOff] for
+     * a Scout that turns itself off ([PairedScout.hasScreen]): it may be off rather than away, as
+     * after a break, so the detail says how to turn it on.
      */
     data class OutOfRange(
         override val scout: PairedScout,
         val batteryMayBeEmpty: Boolean,
         val storesForMs: Long? = null,
+        val mayBeOff: Boolean = false,
     ) : ScoutState
 
     /**

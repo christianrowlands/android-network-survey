@@ -2728,6 +2728,8 @@
     <string name="scout_detail_battery_empty">Battery may be empty</string>
     <string name="scout_detail_plug_in">Plug it in and hold it near this phone</string>
     <string name="scout_detail_hold_near">Hold it near this phone</string>
+    <!-- Still connecting after 20 s, or not connected, to a Scout with a screen, which turns itself off on battery when no phone has needed it for a while -->
+    <string name="scout_detail_may_be_off">If its screen is dark, it may have turned itself off. Hold its power button (IO0) until the screen lights.</string>
     <string name="scout_detail_bluetooth_off">This phone needs Bluetooth to reach the Scout</string>
     <string name="scout_detail_permission">This phone needs the Nearby devices permission to reach the Scout</string>
     <!-- %1$s is the firmware version, like 0.1.0 -->
@@ -2793,6 +2795,8 @@
     <!-- The NS Scout page with a Scout paired. %1$s is the Scout's name -->
     <string name="scout_not_in_use_body">Paired with this phone. Wi-Fi comes from this phone until you switch back.</string>
     <string name="scout_out_hint">Check that it is plugged in (its light blinks) and within a few meters. If it was used with another phone, hold its BOOT button for about 3 seconds.</string>
+    <!-- scout_out_hint for a Scout with a screen (the LILYGO T-Display C5), which runs on a battery and turns itself off. IO0 is its power button -->
+    <string name="scout_out_hint_screen">Check that its screen is on and it is within a few meters. If the screen is dark, hold IO0 for 2 seconds to turn it on. If it was used with another phone, hold its BOOT button for about 3 seconds.</string>
     <string name="scout_source_heading">Wi-Fi comes from</string>
     <string name="scout_source_phone">This phone</string>
     <string name="scout_source_note">Wi-Fi never comes from both. Bluetooth, cellular and GNSS always come from this phone.</string>

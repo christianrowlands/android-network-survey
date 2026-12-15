@@ -2285,6 +2285,7 @@
     <string name="scout_detail_battery_empty">电池可能已耗尽</string>
     <string name="scout_detail_plug_in">请接通电源并靠近这台手机</string>
     <string name="scout_detail_hold_near">请靠近这台手机</string>
+    <string name="scout_detail_may_be_off">如果它的屏幕是黑的，可能已自动关机。按住电源键 (IO0) 直到屏幕亮起。</string>
     <string name="scout_detail_bluetooth_off">这台手机需要蓝牙才能连接到 Scout</string>
     <string name="scout_detail_permission">这台手机需要“附近的设备”权限才能连接到 Scout</string>
     <!-- %1$s is the firmware version, like 0.1.0 -->
@@ -2346,6 +2347,7 @@
     <!-- The NS Scout page with a Scout paired. %1$s is the Scout's name -->
     <string name="scout_not_in_use_body">已与这台手机配对。在您切回之前，Wi-Fi 来自这台手机。</string>
     <string name="scout_out_hint">请确认已接通电源（指示灯闪烁）且在数米范围内。如果它曾与其它手机配对过，请按住其 BOOT 按钮约 3 秒。</string>
+    <string name="scout_out_hint_screen">请确认其屏幕已亮起且在数米范围内。如果屏幕是黑的，请按住 IO0 约 2 秒开机。如果它曾与其它手机配对过，请按住其 BOOT 按钮约 3 秒。</string>
     <string name="scout_source_heading">Wi-Fi 来源</string>
     <string name="scout_source_phone">这台手机</string>
     <string name="scout_source_note">Wi-Fi 不会同时来自两者。蓝牙、蜂窝网络与 GNSS 始终来自这台手机。</string>

@@ -163,7 +163,9 @@ private fun StatusPanel(state: ScoutPageUi, actions: ScoutPairedActions) {
             val detail = if (scoutState is ScoutState.NotInUse) {
                 stringResource(R.string.scout_not_in_use_body)
             } else {
-                ScoutStatusText.detail(resources, scoutState, state.recording, state.details.lastHeardAtMs, state.nowMs)
+                // The tip below says how to turn on a Scout with a screen, so the line leaves it out
+                val offHint = ScoutStatusText.outHintRes(scoutState, state.recording) == null
+                ScoutStatusText.detail(resources, scoutState, state.recording, state.details.lastHeardAtMs, state.nowMs, offHint = offHint)
             }
             detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             StatusHint(state)
@@ -190,13 +192,10 @@ private fun HeldRecords(actions: ScoutPairedActions) {
     }
 }
 
-/** A longer tip where the fix is physical: bring it close, or reinstall from a computer. */
+/** A longer tip where the fix is physical: turn it on, bring it close, or free it from another phone. */
 @Composable
 private fun StatusHint(state: ScoutPageUi) {
-    val hint = when (state.state) {
-        is ScoutState.OutOfRange, is ScoutState.Connecting -> if (state.recording) null else stringResource(R.string.scout_out_hint)
-        else -> null
-    } ?: return
+    val hint = ScoutStatusText.outHintRes(state.state, state.recording)?.let { stringResource(it) } ?: return
     Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = NsTheme.spacing.xs))
 }
 

@@ -367,7 +367,7 @@ class ScoutManager internal constructor(
         mutableState.value = ScoutStateMapper.map(inputs)
         firmwareLinks.update(controller.activeSession, linkState.phase == ScoutLinkPhase.READY, FirmwareLinkBlock.of(inputs))
         graceJob?.cancel()
-        graceJob = ScoutStateMapper.graceEndsAtMs(inputs)?.let { end ->
+        graceJob = ScoutStateMapper.nextChangeAtMs(inputs)?.let { end ->
             scope.launch {
                 delay(end - inputs.nowMs)
                 publish()
