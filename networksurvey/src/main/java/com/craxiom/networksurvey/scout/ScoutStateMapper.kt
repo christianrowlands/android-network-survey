@@ -68,12 +68,14 @@ data class ScoutStateInputs(
     val heldBytes: Long? = null,
     /** A running survey consumes the Scout's records, so whatever it holds goes into that survey. */
     val surveyConsuming: Boolean = false,
+    /** The Scout said it was turning itself off, and nothing has asked to reach it since. */
+    val turnedOff: Boolean = false,
 )
 
 /**
  * Maps the Scout's situation to one [ScoutState]. Pure, so the precedence is unit tested: no
  * Scout, phone source, permission, Bluetooth, firmware update in progress, pairing problems,
- * protocol mismatch, then the link itself (with the 30 s connect grace before Out of range, the
+ * protocol mismatch, a Scout that turned itself off, then the link itself (with the 30 s connect grace before Out of range, the
  * hint at [OFF_HINT_MS] that the Scout may have turned itself off, kept once it reads Out of
  * range, and Can't connect once
  * [CANT_CONNECT_ATTEMPTS] attempts in a row reached the Scout and then failed).
@@ -109,6 +111,8 @@ object ScoutStateMapper {
                 ScoutState.NeedsFirmwareUpdate(scout, inputs.firmwareVersion.ifEmpty { scout.firmwareVersion })
 
             inputs.compatibility == ScoutCompatibility.NEEDS_APP_UPDATE -> ScoutState.AppUpdateNeeded(scout)
+            // It said so itself, so it reads as off, not as out of range or an error
+            inputs.turnedOff -> ScoutState.TurnedOff(scout)
             else -> mapLink(scout, inputs)
         }
     }

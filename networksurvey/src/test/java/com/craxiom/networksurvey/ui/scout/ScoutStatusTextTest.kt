@@ -112,7 +112,7 @@ class ScoutStatusTextTest {
     fun connecting_saysToHoldItNear_thenHowToTurnOnAScoutThatMayHaveTurnedItselfOff() {
         assertEquals("Hold it near this phone", detail(ScoutState.Connecting(SCOUT), recording = false))
         assertEquals(
-            "If its screen is dark, it may have turned itself off. Hold its power button (IO0) until the screen lights.",
+            "NS-A1B2 is probably off. Hold its IO0 button for 2 seconds to turn it on.",
             detail(ScoutState.Connecting(SCOUT, mayBeOff = true), recording = true),
         )
     }
@@ -131,6 +131,18 @@ class ScoutStatusTextTest {
         assertEquals("Last heard 12 minutes ago", lastHeard)
         val connecting = ScoutStatusText.detail(resources, ScoutState.Connecting(DISPLAY, mayBeOff = true), false, null, NOW, Locale.US, offHint = false)
         assertEquals("Hold it near this phone", connecting)
+    }
+
+    @Test
+    fun aScoutThatTurnedItselfOff_readsTurnedOff_withHowToTurnItOn_neverAsAnError() {
+        val off = ScoutState.TurnedOff(DISPLAY)
+        assertEquals("Turned off", ScoutStatusText.word(resources, off, recording = false))
+        assertEquals("Turned off", ScoutStatusText.word(resources, off, recording = true))
+        assertEquals(ScoutLevel.WARN, ScoutStatusText.level(off))
+        assertEquals("Hold its IO0 button for 2 seconds to turn it on", detail(off, recording = true))
+        assertEquals("Turn it back on to use it", detail(ScoutState.TurnedOff(SCOUT), recording = false))
+        // The line says how to turn it on, so no tip below repeats it
+        assertEquals(null, ScoutStatusText.outHintRes(off, recording = false))
     }
 
     @Test
@@ -189,6 +201,6 @@ class ScoutStatusTextTest {
             firmwareVersion = "0.1.0", protocolMajor = 1, bands = listOf(1, 2), pairedAtMs = 0L,
         )
         val DISPLAY = SCOUT.copy(boardModel = BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5_VALUE)
-        const val OFF_HINT = "If its screen is dark, it may have turned itself off. Hold its power button (IO0) until the screen lights."
+        const val OFF_HINT = "NS-A1B2 is probably off. Hold its IO0 button for 2 seconds to turn it on."
     }
 }

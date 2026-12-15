@@ -17,14 +17,16 @@ import com.craxiom.networksurvey.ui.theme.NsTheme
  * The plate for an NS Scout that is the Wi-Fi source and can't deliver. Before Start it says what
  * won't be recorded and offers "Use phone Wi-Fi instead" (Start is never blocked); while recording
  * it says what isn't being recorded, in the notification's words, and the source stays locked.
- * Out of range and a firmware update are amber (they end by themselves); the rest need the user and are red.
+ * Out of range, a firmware update and a Scout that turned itself off are amber (they end by
+ * themselves, or by turning it on); the rest need the user and are red.
  */
 @Composable
 fun ScoutPlate(plate: AttentionPlateUi.Scout, actions: AttentionPlateActions, modifier: Modifier = Modifier) {
     val item = plate.item
     val name = item.scoutName
     val status = NsTheme.colors.status
-    val colors = if (item.outage == ScoutOutage.OUT_OF_RANGE || item.outage == ScoutOutage.UPDATING_FIRMWARE) status.warning else status.danger
+    val amber = item.outage == ScoutOutage.OUT_OF_RANGE || item.outage == ScoutOutage.UPDATING_FIRMWARE || item.outage == ScoutOutage.TURNED_OFF
+    val colors = if (amber) status.warning else status.danger
     val title = if (plate.recording) attentionItemText(item) else readyTitle(item.outage, name)
     val body = if (plate.recording) recordingBody(item) else readyBody(item)
     Plate(colors = colors, icon = icon(item.outage), title = title, body = body, modifier = modifier) {
@@ -58,7 +60,7 @@ private fun UsePhoneAction(actions: AttentionPlateActions) {
 
 @DrawableRes
 private fun icon(outage: ScoutOutage): Int = when (outage) {
-    ScoutOutage.OUT_OF_RANGE, ScoutOutage.PERMISSION_MISSING, ScoutOutage.CANT_CONNECT -> R.drawable.ic_sensors_off
+    ScoutOutage.OUT_OF_RANGE, ScoutOutage.PERMISSION_MISSING, ScoutOutage.CANT_CONNECT, ScoutOutage.TURNED_OFF -> R.drawable.ic_sensors_off
     ScoutOutage.BLUETOOTH_OFF -> R.drawable.ic_bluetooth_disabled
     ScoutOutage.NEEDS_FIRMWARE_UPDATE, ScoutOutage.APP_UPDATE_NEEDED, ScoutOutage.UPDATING_FIRMWARE -> R.drawable.ic_system_update
     ScoutOutage.PAIRING_LOST -> R.drawable.ic_link_off
@@ -73,6 +75,7 @@ private fun readyTitle(outage: ScoutOutage, name: String): String = when (outage
     ScoutOutage.APP_UPDATE_NEEDED -> stringResource(R.string.scout_detail_app_update, name)
     ScoutOutage.PAIRING_LOST -> stringResource(R.string.wifi_scout_pairing_lost_title, name)
     ScoutOutage.CANT_CONNECT -> stringResource(R.string.wifi_scout_cant_connect_title, name)
+    ScoutOutage.TURNED_OFF -> stringResource(R.string.wifi_scout_turned_off_title, name)
     ScoutOutage.UPDATING_FIRMWARE -> stringResource(R.string.wifi_scout_updating_title, name)
 }
 
@@ -89,17 +92,19 @@ private fun readyBody(item: AttentionItemUi.Scout): String {
         ScoutOutage.APP_UPDATE_NEEDED -> stringResource(R.string.scout_plate_app_update_body, types)
         ScoutOutage.PAIRING_LOST -> stringResource(R.string.scout_plate_pairing_lost_body, types)
         ScoutOutage.CANT_CONNECT -> stringResource(R.string.scout_plate_cant_connect_body, types)
+        ScoutOutage.TURNED_OFF -> stringResource(R.string.scout_plate_turned_off_body, types)
         ScoutOutage.UPDATING_FIRMWARE -> stringResource(R.string.scout_plate_updating_body, types)
     }
 }
 
 /**
- * While recording the title already says it all, except why being out of range loses little and
- * what fixes a Scout that can't connect.
+ * While recording the title already says it all, except why being out of range loses little,
+ * what fixes a Scout that can't connect and how to bring back one that turned itself off.
  */
 @Composable
 private fun recordingBody(item: AttentionItemUi.Scout): String? = when (item.outage) {
     ScoutOutage.OUT_OF_RANGE -> stringResource(R.string.scout_plate_out_of_range_body)
     ScoutOutage.CANT_CONNECT -> stringResource(R.string.scout_detail_cant_connect, item.scoutName)
+    ScoutOutage.TURNED_OFF -> stringResource(R.string.scout_plate_turned_off_recording_body)
     else -> null
 }

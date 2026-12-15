@@ -17,7 +17,7 @@ enum class ScoutLevel {
     /** Connected or catching up: Wi-Fi from the Scout is flowing. */
     OK,
 
-    /** Connecting, out of range, updating: likely to fix itself or needs the Scout brought close. */
+    /** Connecting, out of range, turned off, updating: likely to fix itself or needs the Scout brought close or turned on. */
     WARN,
 
     /** Needs the user: Bluetooth, the permission, a firmware or app update, pairing, a Scout that can't connect. */
@@ -52,7 +52,7 @@ object ScoutStatusText {
     @JvmStatic
     fun level(state: ScoutState): ScoutLevel = when (state) {
         is ScoutState.Connected, is ScoutState.CatchingUp, is ScoutState.Finishing -> ScoutLevel.OK
-        is ScoutState.Connecting, is ScoutState.OutOfRange, is ScoutState.UpdatingFirmware -> ScoutLevel.WARN
+        is ScoutState.Connecting, is ScoutState.OutOfRange, is ScoutState.TurnedOff, is ScoutState.UpdatingFirmware -> ScoutLevel.WARN
         is ScoutState.PermissionMissing, is ScoutState.BluetoothOff, is ScoutState.NeedsFirmwareUpdate,
         is ScoutState.AppUpdateNeeded, is ScoutState.PairingLost, is ScoutState.PairingRefused,
         is ScoutState.CantConnect -> ScoutLevel.BAD
@@ -70,6 +70,7 @@ object ScoutStatusText {
         is ScoutState.Connecting -> R.string.scout_word_connecting
         is ScoutState.OutOfRange -> if (recording) R.string.scout_word_out_of_range else R.string.scout_word_not_connected
         is ScoutState.CantConnect -> R.string.scout_word_cant_connect
+        is ScoutState.TurnedOff -> R.string.scout_word_turned_off
         is ScoutState.UpdatingFirmware -> R.string.scout_word_updating
         is ScoutState.PermissionMissing -> R.string.scout_word_permission
         is ScoutState.BluetoothOff -> R.string.scout_word_bluetooth_off
@@ -115,9 +116,10 @@ object ScoutStatusText {
         is ScoutState.CatchingUp -> catchingUp(resources, state)
         is ScoutState.Finishing -> finishing(resources, state)
 
-        is ScoutState.Connecting -> resources.getString(connectingDetailRes(state, offHint))
+        is ScoutState.Connecting -> resources.getString(connectingDetailRes(state, offHint), state.scout.name)
         is ScoutState.OutOfRange -> outOfRange(resources, state, recording, lastHeardAtMs, nowMs, locale, offHint && state.mayBeOff)
         is ScoutState.CantConnect -> resources.getString(R.string.scout_detail_cant_connect, state.scout.name)
+        is ScoutState.TurnedOff -> resources.getString(turnedOffDetailRes(state.scout))
         is ScoutState.UpdatingFirmware -> resources.getString(R.string.scout_detail_updating)
         is ScoutState.PermissionMissing -> resources.getString(R.string.scout_detail_permission)
         is ScoutState.BluetoothOff -> resources.getString(R.string.scout_detail_bluetooth_off)
@@ -138,6 +140,15 @@ object ScoutStatusText {
     @JvmStatic
     fun connectingDetailRes(state: ScoutState.Connecting, offHint: Boolean = true): Int =
         if (state.mayBeOff && offHint) R.string.scout_detail_may_be_off else R.string.scout_detail_hold_near
+
+    /**
+     * @return How to turn on a Scout that turned itself off: hold IO0 on one with a screen (the
+     * LILYGO T-Display C5, the only Scout that turns itself off today), else turn it back on.
+     */
+    @StringRes
+    @JvmStatic
+    fun turnedOffDetailRes(scout: PairedScout): Int =
+        if (scout.hasScreen) R.string.scout_detail_turned_off_screen else R.string.scout_detail_turned_off
 
     /**
      * @return The longer tip for a Scout this phone does not reach before Start: check that it is
@@ -189,7 +200,7 @@ object ScoutStatusText {
         if (state.batteryMayBeEmpty) return resources.getString(R.string.scout_detail_battery_empty)
         val age = lastHeardAtMs?.let { RelativeAge.of(it, nowMs) }?.takeIf { it.unit != RelativeAge.AgeUnit.NOW }
         if (age == null) {
-            if (mayBeOff) return resources.getString(R.string.scout_detail_may_be_off)
+            if (mayBeOff) return resources.getString(R.string.scout_detail_may_be_off, state.scout.name)
             // Before Start the plate above already says to plug it in, so the row describes the Scout
             val summary = if (recording) null else summary(resources, state.scout, batteryPercent = null, connected = false)
             return summary ?: resources.getString(R.string.scout_detail_plug_in)
@@ -205,7 +216,7 @@ object ScoutStatusText {
             else -> R.string.scout_detail_last_heard
         }
         // While it stores what it hears it is on; past that a Scout with a screen may have turned itself off
-        if (mayBeOff && text == R.string.scout_detail_last_heard) return resources.getString(R.string.scout_detail_may_be_off)
+        if (mayBeOff && text == R.string.scout_detail_last_heard) return resources.getString(R.string.scout_detail_may_be_off, state.scout.name)
         return resources.getString(text, ago)
     }
 

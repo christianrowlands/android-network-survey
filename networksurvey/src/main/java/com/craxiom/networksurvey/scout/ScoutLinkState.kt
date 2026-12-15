@@ -46,6 +46,12 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
 
         /** Acked delivery reported where the record stream stands (from a HelloResult or a Status). */
         data class Stream(val update: ScoutStreamUpdate) : Event
+
+        /**
+         * The Scout said it is turning itself off (Status `BOARD_STATE_OFF`): it already stopped
+         * its survey and its advertising, so the link that drops next is not worth reconnecting.
+         */
+        data object TurnedOff : Event
     }
 
     private val catchUp = ScoutCatchUpTracker()
@@ -77,6 +83,13 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
     /** A Discard went out: the board's backlog in a Status sent before it is stale until the next one. */
     private var discardPending = false
 
+    /**
+     * The Scout said it was turning itself off ([Event.TurnedOff]). Cleared by the next link that
+     * comes up, or by [clearTurnedOff] when something asks to reach it again.
+     */
+    var turnedOff: Boolean = false
+        private set
+
     /** True while the current link has acked delivery (protocol 1.1). */
     var ackedDelivery: Boolean = false
         private set
@@ -102,6 +115,11 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
         issue = null
     }
 
+    /** Something asks to reach the Scout again (the user, a new survey): try, as for any Scout. */
+    fun clearTurnedOff() {
+        turnedOff = false
+    }
+
     /** The user discarded what the Scout held for the next survey; the next Status says what is left. */
     fun onDiscarded() {
         withheld = false
@@ -111,6 +129,7 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
     /** The Scout was removed: forget everything learned from it. */
     fun forgetScout() {
         issue = null
+        turnedOff = false
         compatibility = null
         lastBatteryPercent = null
         catchUp.reset()
@@ -147,6 +166,7 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
             captureRejected = captureRejected,
             orphanMaxMs = orphanMaxMs,
             heldBytes = heldBytes(details.status),
+            turnedOff = turnedOff,
         )
     }
 
@@ -192,6 +212,7 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
         }
 
         override fun onReady(info: ScoutLinkInfo) {
+            turnedOff = false
             failedAfterConnect = 0
             captureRejected = false
             withheld = false
@@ -264,8 +285,12 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
             drops.onStatus(status)
             mutableDetails.value = mutableDetails.value.copy(status = status, drops = drops.current, lastHeardAtMs = clock.wallMs())
             onEvent(Event.Changed)
-            val id = scoutId() ?: return
-            listeners.forEach { listener -> deliver { listener.onScoutStatus(id, status) } }
+            scoutId()?.let { id -> listeners.forEach { listener -> deliver { listener.onScoutStatus(id, status) } } }
+            if (status.state == BoardState.BOARD_STATE_OFF && !turnedOff) {
+                Timber.i("The Scout is turning itself off")
+                turnedOff = true
+                onEvent(Event.TurnedOff)
+            }
         }
 
         override fun onOtaAck(ack: OtaAck) = otaAcks(ack)

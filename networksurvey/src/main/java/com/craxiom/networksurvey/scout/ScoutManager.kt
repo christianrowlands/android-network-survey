@@ -149,11 +149,27 @@ class ScoutManager internal constructor(
     }
 
     /**
+     * Connect: tries to reach a Scout that turned itself off ([ScoutState.TurnedOff]) again, for
+     * the user who turned it back on. A no-op otherwise.
+     */
+    fun reconnect() = postIfStarted {
+        if (!linkState.turnedOff) return@postIfStarted
+        linkState.clearTurnedOff()
+        reconcile()
+    }
+
+    /**
      * Makes the Scout capture [capture] while [owner] needs it (a survey or a live Wi-Fi screen).
      * Captures from several owners are merged. Calling again replaces this owner's capture.
      */
     fun requestCapture(owner: Any, capture: ScoutCapture) = startAndPost {
-        if (captureOwners.isEmpty()) linkState.startCapture().also { finish.onCaptureStart() }
+        if (captureOwners.isEmpty()) {
+            linkState.startCapture()
+            finish.onCaptureStart()
+            // A new survey or Wi-Fi screen wants it: try a Scout that turned itself off, as the user
+            // may have turned it back on; once it reads Connecting for a while it says it may be off
+            linkState.clearTurnedOff()
+        }
         captureOwners[owner] = capture
         reconcile()
     }
@@ -321,7 +337,9 @@ class ScoutManager internal constructor(
     private fun reconcile() {
         if (pairingJob == null) {
             val scout = mutablePairedScout.value
-            val reachable = scout != null && environment.isBluetoothOn() && environment.hasConnectPermission() && linkState.issue == null
+            // A Scout that turned itself off stopped advertising: reconnecting would only spend battery
+            val reachable = scout != null && environment.isBluetoothOn() && environment.hasConnectPermission() &&
+                linkState.issue == null && !linkState.turnedOff
             val owned = statusOwners.isNotEmpty() || scoutCaptureWanted() || updatingFirmware
             val capture = scoutCaptureWanted() && !updatingFirmware && !finish.holdsBoardStopped
             controller.setCapture(if (capture) captureOwners.values.reduce(ScoutCapture::merge) else null)
@@ -347,6 +365,16 @@ class ScoutManager internal constructor(
 
             is ScoutLinkState.Event.Stream -> finish.onUpdate(event.update)
             ScoutLinkState.Event.Changed -> Unit
+
+            // It already stopped its survey and its advertising: let go at once, before the drop that
+            // follows starts a reconnect. What it still held is gone, so a stopping survey closes now.
+            ScoutLinkState.Event.TurnedOff -> {
+                linger.cancel()
+                controller.disconnect(stopBoard = false)
+                finish.cancel()
+                reconcile()
+                return
+            }
         }
         publish()
     }

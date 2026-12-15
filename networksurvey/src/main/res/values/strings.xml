@@ -1880,6 +1880,7 @@
     <string name="scout_item_app_update">%1$s needs a newer Network Survey, so Wi-Fi isn\'t being recorded</string>
     <string name="scout_item_pairing_lost">%1$s needs to be paired again, so Wi-Fi isn\'t being recorded</string>
     <string name="scout_item_cant_connect">%1$s can\'t finish connecting, so Wi-Fi isn\'t being recorded</string>
+    <string name="scout_item_turned_off">%1$s turned off, so Wi-Fi isn\'t being recorded</string>
     <string name="scout_item_updating">%1$s is updating its firmware, so Wi-Fi isn\'t being recorded</string>
     <!-- The same items when the Scout gives other types too. %1$s is the Scout's name, %2$s the types,
          like "Wi-Fi, Wi-Fi clients and Raw frames" (or "Wi-Fi clients" alone) -->
@@ -1891,6 +1892,7 @@
     <string name="scout_item_app_update_types">%1$s needs a newer Network Survey, so %2$s aren\'t being recorded</string>
     <string name="scout_item_pairing_lost_types">%1$s needs to be paired again, so %2$s aren\'t being recorded</string>
     <string name="scout_item_cant_connect_types">%1$s can\'t finish connecting, so %2$s aren\'t being recorded</string>
+    <string name="scout_item_turned_off_types">%1$s turned off, so %2$s aren\'t being recorded</string>
     <string name="scout_item_updating_types">%1$s is updating its firmware, so %2$s aren\'t being recorded</string>
     <!-- Survey notification title once the NS Scout has kept Wi-Fi out for 10 minutes or more -->
     <plurals name="scout_notification_no_wifi_title">
@@ -2693,6 +2695,8 @@
     <string name="scout_word_pairing_lost">Pairing lost</string>
     <string name="scout_word_pairing_refused">Pairing refused</string>
     <string name="scout_word_cant_connect">Can\'t connect</string>
+    <!-- The Scout said it was turning itself off (its power button, not used for 30 minutes, or an empty battery) -->
+    <string name="scout_word_turned_off">Turned off</string>
     <!-- The line under the Scout status word. %1$d is the channel, %2$s the frames heard per second, like 74 -->
     <string name="scout_detail_capture">Ch %1$d · hearing %2$s frames/s</string>
     <string name="scout_detail_capture_starting">Starting to listen</string>
@@ -2728,8 +2732,12 @@
     <string name="scout_detail_battery_empty">Battery may be empty</string>
     <string name="scout_detail_plug_in">Plug it in and hold it near this phone</string>
     <string name="scout_detail_hold_near">Hold it near this phone</string>
-    <!-- Still connecting after 20 s, or not connected, to a Scout with a screen, which turns itself off on battery when no phone has needed it for a while -->
-    <string name="scout_detail_may_be_off">If its screen is dark, it may have turned itself off. Hold its power button (IO0) until the screen lights.</string>
+    <!-- Still connecting after 20 s, or not connected, to a Scout with a screen, which turns itself off on battery when no phone has used it for a while. %1$s is the Scout's name, like NS-91AA. IO0 is the label of its power button -->
+    <string name="scout_detail_may_be_off">%1$s is probably off. Hold its IO0 button for 2 seconds to turn it on.</string>
+    <!-- A Scout with a screen said it was turning itself off. IO0 is the label of its power button -->
+    <string name="scout_detail_turned_off_screen">Hold its IO0 button for 2 seconds to turn it on</string>
+    <!-- A Scout without a screen said it was turning itself off -->
+    <string name="scout_detail_turned_off">Turn it back on to use it</string>
     <string name="scout_detail_bluetooth_off">This phone needs Bluetooth to reach the Scout</string>
     <string name="scout_detail_permission">This phone needs the Nearby devices permission to reach the Scout</string>
     <!-- %1$s is the firmware version, like 0.1.0 -->
@@ -2762,6 +2770,9 @@
     <!-- %1$s is the types -->
     <string name="scout_plate_pairing_lost_body">%1$s won\'t be recorded until it is paired again.</string>
     <string name="scout_plate_cant_connect_body">%1$s won\'t be recorded until it connects. Unplug the Scout for 5 seconds and plug it back in.</string>
+    <!-- %1$s lists the record types, like "Wi-Fi and Wi-Fi clients" -->
+    <string name="scout_plate_turned_off_body">%1$s won\'t be recorded until it is on. Hold its IO0 button for 2 seconds, then tap Connect on the Scout page.</string>
+    <string name="scout_plate_turned_off_recording_body">Hold its IO0 button for 2 seconds to turn it on, then tap Connect on the Scout page. The survey keeps going for everything else.</string>
     <!-- %1$s is the types -->
     <string name="scout_plate_updating_body">%1$s won\'t be recorded until the update finishes.</string>
     <string name="scout_plate_out_of_range_body">The Scout keeps listening while it has room to store what it hears and sends it once it is back in range. In a busy area that room can run out in about 10 minutes, sooner on smaller boards; older Scout firmware stops after 5 minutes. The survey keeps going for everything else.</string>
@@ -2915,6 +2926,8 @@
     <string name="wifi_scout_pairing_lost_recording_body">Pair it again from the NS Scout page. The survey keeps recording everything else.</string>
     <string name="wifi_scout_out_of_range_title">%1$s is out of range</string>
     <string name="wifi_scout_cant_connect_title">Can\'t connect to %1$s</string>
+    <string name="wifi_scout_turned_off_title">%1$s turned off</string>
+    <string name="wifi_scout_turned_off_body">Hold its IO0 button for 2 seconds to turn it on, then tap Connect on the Scout page.</string>
     <string name="wifi_scout_recording_reconnect_body">Wi-Fi shows up here once %1$s reconnects. The survey keeps recording everything else.</string>
     <string name="wifi_scout_connecting_title">Connecting to %1$s</string>
     <string name="wifi_scout_connecting_body">Hold it near this phone.</string>

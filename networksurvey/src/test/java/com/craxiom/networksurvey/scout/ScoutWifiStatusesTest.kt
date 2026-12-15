@@ -32,6 +32,7 @@ class ScoutWifiStatusesTest {
         assertEquals(ScoutOutage.PAIRING_LOST, status(ScoutState.PairingLost(scout))?.outage)
         assertEquals(ScoutOutage.PAIRING_LOST, status(ScoutState.PairingRefused(scout))?.outage)
         assertEquals(ScoutOutage.CANT_CONNECT, status(ScoutState.CantConnect(scout))?.outage)
+        assertEquals(ScoutOutage.TURNED_OFF, status(ScoutState.TurnedOff(scout))?.outage)
         assertEquals(ScoutOutage.UPDATING_FIRMWARE, status(ScoutState.UpdatingFirmware(scout))?.outage)
         assertEquals(ScoutWifiStatus("NS-5CFA", null), status(ScoutState.Connecting(scout)))
         assertNull(status(ScoutState.Connected(scout, null, 36, 74, true, false))?.outage)

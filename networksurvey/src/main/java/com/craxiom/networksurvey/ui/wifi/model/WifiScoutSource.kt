@@ -7,7 +7,7 @@ import com.craxiom.networksurvey.scout.model.WifiSource
  * What stops Wi-Fi from the NS Scout from reaching the Wi-Fi screens, in the order the list
  * reports it. Each has one fix: [ALLOW_NEARBY] asks for the Nearby devices permission,
  * [BLUETOOTH_OFF] opens Bluetooth settings, [FIRMWARE_UPDATE] opens the firmware update, the other
- * update cases and [OUT_OF_RANGE] open the Scout page, and the rest (including [CANT_CONNECT],
+ * update cases, [TURNED_OFF] (its Connect button) and [OUT_OF_RANGE] open the Scout page, and the rest (including [CANT_CONNECT],
  * whose sentence says to unplug the Scout) offer phone Wi-Fi instead,
  * except while a survey records (the source is locked then, so they open the Scout page too).
  * Phone Wi-Fi being off is never one of them: the Scout does not use it.
@@ -19,6 +19,9 @@ enum class ScoutWifiBlock {
     APP_UPDATE,
     UPDATING_FIRMWARE,
     PAIRING_LOST,
+
+    /** The Scout turned itself off; the app waits for Connect on the Scout page instead of retrying. */
+    TURNED_OFF,
     CONNECTING,
     NOT_CONNECTED,
 
@@ -33,7 +36,7 @@ enum class ScoutWifiBlock {
         ALLOW_NEARBY -> ScoutWifiFix.ALLOW_NEARBY
         BLUETOOTH_OFF -> ScoutWifiFix.TURN_ON_BLUETOOTH
         FIRMWARE_UPDATE -> ScoutWifiFix.UPDATE_FIRMWARE
-        APP_UPDATE, UPDATING_FIRMWARE, OUT_OF_RANGE -> ScoutWifiFix.SCOUT_PAGE
+        APP_UPDATE, UPDATING_FIRMWARE, TURNED_OFF, OUT_OF_RANGE -> ScoutWifiFix.SCOUT_PAGE
         PAIRING_LOST, CONNECTING, NOT_CONNECTED, CANT_CONNECT -> if (recording) ScoutWifiFix.SCOUT_PAGE else ScoutWifiFix.USE_PHONE_WIFI
     }
 }
@@ -94,6 +97,7 @@ object WifiScoutSource {
         is ScoutState.AppUpdateNeeded -> ScoutWifiBlock.APP_UPDATE
         is ScoutState.UpdatingFirmware -> ScoutWifiBlock.UPDATING_FIRMWARE
         is ScoutState.PairingLost, is ScoutState.PairingRefused -> ScoutWifiBlock.PAIRING_LOST
+        is ScoutState.TurnedOff -> ScoutWifiBlock.TURNED_OFF
         is ScoutState.Connecting -> ScoutWifiBlock.CONNECTING
         is ScoutState.OutOfRange -> if (recording) ScoutWifiBlock.OUT_OF_RANGE else ScoutWifiBlock.NOT_CONNECTED
         is ScoutState.NotConnected -> ScoutWifiBlock.NOT_CONNECTED

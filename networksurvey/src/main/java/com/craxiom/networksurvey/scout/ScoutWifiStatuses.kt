@@ -45,6 +45,7 @@ object ScoutWifiStatuses {
     fun outage(state: ScoutState): ScoutOutage? = when (state) {
         is ScoutState.OutOfRange -> ScoutOutage.OUT_OF_RANGE
         is ScoutState.CantConnect -> ScoutOutage.CANT_CONNECT
+        is ScoutState.TurnedOff -> ScoutOutage.TURNED_OFF
         is ScoutState.BluetoothOff -> ScoutOutage.BLUETOOTH_OFF
         is ScoutState.PermissionMissing -> ScoutOutage.PERMISSION_MISSING
         is ScoutState.NeedsFirmwareUpdate -> ScoutOutage.NEEDS_FIRMWARE_UPDATE

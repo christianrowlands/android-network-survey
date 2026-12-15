@@ -135,6 +135,7 @@ object SurveyEventMessages {
         ScoutOutage.APP_UPDATE_NEEDED -> if (several) R.string.scout_item_app_update_types else R.string.scout_item_app_update
         ScoutOutage.PAIRING_LOST -> if (several) R.string.scout_item_pairing_lost_types else R.string.scout_item_pairing_lost
         ScoutOutage.CANT_CONNECT -> if (several) R.string.scout_item_cant_connect_types else R.string.scout_item_cant_connect
+        ScoutOutage.TURNED_OFF -> if (several) R.string.scout_item_turned_off_types else R.string.scout_item_turned_off
         ScoutOutage.UPDATING_FIRMWARE -> if (several) R.string.scout_item_updating_types else R.string.scout_item_updating
     }
 

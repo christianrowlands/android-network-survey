@@ -1524,6 +1524,7 @@
     <string name="scout_item_app_update">%1$s 需要更新版本的 Network Survey，因此未在记录 Wi-Fi</string>
     <string name="scout_item_pairing_lost">%1$s 需要重新配对，因此未在记录 Wi-Fi</string>
     <string name="scout_item_cant_connect">%1$s 无法完成连接，因此未在记录 Wi-Fi</string>
+    <string name="scout_item_turned_off">%1$s 已关机，因此未在记录 Wi-Fi</string>
     <string name="scout_item_updating">%1$s 正在更新固件，因此未在记录 Wi-Fi</string>
     <string name="scout_item_out_of_range_types">%1$s 超出范围，因此未在记录 %2$s</string>
     <!-- %1$s is the types, like "Wi-Fi from NS-ABCD, Wi-Fi clients, Raw frames and Bluetooth" -->
@@ -1533,6 +1534,7 @@
     <string name="scout_item_app_update_types">%1$s 需要更新版本的 Network Survey，因此未在记录 %2$s</string>
     <string name="scout_item_pairing_lost_types">%1$s 需要重新配对，因此未在记录 %2$s</string>
     <string name="scout_item_cant_connect_types">%1$s 无法完成连接，因此未在记录 %2$s</string>
+    <string name="scout_item_turned_off_types">%1$s 已关机，因此未在记录 %2$s</string>
     <string name="scout_item_updating_types">%1$s 正在更新固件，因此未在记录 %2$s</string>
     <!-- Survey notification title once the NS Scout has kept Wi-Fi out for 10 minutes or more -->
     <plurals name="scout_notification_no_wifi_title">
@@ -2260,6 +2262,7 @@
     <string name="scout_word_pairing_lost">配对丢失</string>
     <string name="scout_word_pairing_refused">配对被拒绝</string>
     <string name="scout_word_cant_connect">无法连接</string>
+    <string name="scout_word_turned_off">已关机</string>
     <string name="scout_detail_capture">信道 %1$d · 每秒收到 %2$s 帧</string>
     <string name="scout_detail_capture_starting">正在开始监听</string>
     <string name="scout_detail_data_missed">部分数据缺失</string>
@@ -2285,7 +2288,9 @@
     <string name="scout_detail_battery_empty">电池可能已耗尽</string>
     <string name="scout_detail_plug_in">请接通电源并靠近这台手机</string>
     <string name="scout_detail_hold_near">请靠近这台手机</string>
-    <string name="scout_detail_may_be_off">如果它的屏幕是黑的，可能已自动关机。按住电源键 (IO0) 直到屏幕亮起。</string>
+    <string name="scout_detail_may_be_off">%1$s 可能已关机。按住其 IO0 按钮 2 秒即可开机。</string>
+    <string name="scout_detail_turned_off_screen">按住其 IO0 按钮 2 秒即可开机</string>
+    <string name="scout_detail_turned_off">请重新开机后再使用</string>
     <string name="scout_detail_bluetooth_off">这台手机需要蓝牙才能连接到 Scout</string>
     <string name="scout_detail_permission">这台手机需要“附近的设备”权限才能连接到 Scout</string>
     <!-- %1$s is the firmware version, like 0.1.0 -->
@@ -2315,6 +2320,8 @@
     <string name="scout_plate_app_update_body">在更新 Network Survey 之前将不会记录 %1$s。</string>
     <string name="scout_plate_pairing_lost_body">在重新配对之前将不会记录 %1$s。</string>
     <string name="scout_plate_cant_connect_body">在连接成功之前将不会记录 %1$s。请拔下 Scout 电源 5 秒后重新插上。</string>
+    <string name="scout_plate_turned_off_body">在它开机之前将不会记录 %1$s。请按住其 IO0 按钮 2 秒，然后在 Scout 页面点按“连接”。</string>
+    <string name="scout_plate_turned_off_recording_body">请按住其 IO0 按钮 2 秒开机，然后在 Scout 页面点按“连接”。探测会继续记录其它内容。</string>
     <string name="scout_plate_updating_body">在更新完成之前将不会记录 %1$s。</string>
     <string name="scout_plate_out_of_range_body">Scout 会在有空间存储时继续监听，回到范围内后会发送它听到的内容。在繁忙区域，这些空间大约 10 分钟就可能用完，较小的板子更快；旧版 Scout 固件会在 5 分钟后停止。探测的其它部分继续进行。</string>
     <!-- Snackbars after the Wi-Fi source changes -->
@@ -2457,6 +2464,8 @@
     <string name="wifi_scout_pairing_lost_recording_body">请从 NS Scout 页面重新配对。探测会继续记录其它内容。</string>
     <string name="wifi_scout_out_of_range_title">%1$s 超出范围</string>
     <string name="wifi_scout_cant_connect_title">无法连接到 %1$s</string>
+    <string name="wifi_scout_turned_off_title">%1$s 已关机</string>
+    <string name="wifi_scout_turned_off_body">请按住其 IO0 按钮 2 秒开机，然后在 Scout 页面点按“连接”。</string>
     <string name="wifi_scout_recording_reconnect_body">%1$s 重新连接后，Wi-Fi 会显示在这里。探测会继续记录其它内容。</string>
     <string name="wifi_scout_connecting_title">正在连接到 %1$s</string>
     <string name="wifi_scout_connecting_body">请将其放在这台手机旁边。</string>

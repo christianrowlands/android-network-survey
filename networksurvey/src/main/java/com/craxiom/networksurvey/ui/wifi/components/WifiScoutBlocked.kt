@@ -66,6 +66,7 @@ fun scoutStripWord(block: ScoutWifiBlock): Int = when (block) {
     ScoutWifiBlock.BLUETOOTH_OFF -> R.string.scout_word_bluetooth_off
     ScoutWifiBlock.FIRMWARE_UPDATE, ScoutWifiBlock.APP_UPDATE, ScoutWifiBlock.UPDATING_FIRMWARE -> R.string.wifi_scout_strip_update
     ScoutWifiBlock.PAIRING_LOST -> R.string.scout_word_pairing_lost
+    ScoutWifiBlock.TURNED_OFF -> R.string.scout_word_turned_off
     ScoutWifiBlock.CONNECTING -> R.string.scout_word_connecting
     ScoutWifiBlock.NOT_CONNECTED -> R.string.scout_word_not_connected
     ScoutWifiBlock.OUT_OF_RANGE -> R.string.scout_word_out_of_range
@@ -93,6 +94,9 @@ private fun words(block: ScoutWifiBlock, recording: Boolean, mayBeOff: Boolean):
         R.string.wifi_scout_pairing_lost_title,
         if (recording) R.string.wifi_scout_pairing_lost_recording_body else R.string.wifi_scout_pairing_lost_body,
     )
+
+    ScoutWifiBlock.TURNED_OFF ->
+        BlockWords(R.drawable.ic_sensors_off, R.string.wifi_scout_turned_off_title, R.string.wifi_scout_turned_off_body)
 
     ScoutWifiBlock.CONNECTING -> BlockWords(
         R.drawable.ic_sensors,

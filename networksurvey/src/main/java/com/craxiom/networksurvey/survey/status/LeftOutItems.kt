@@ -48,6 +48,9 @@ enum class ScoutOutage {
     /** The Scout answers but won't finish connecting; unplugging it for 5 seconds is the fix. */
     CANT_CONNECT,
 
+    /** The Scout turned itself off (its power button, not used for a while, or an empty battery). */
+    TURNED_OFF,
+
     /** A firmware update holds the Scout; it records again once the update ends. */
     UPDATING_FIRMWARE,
 }

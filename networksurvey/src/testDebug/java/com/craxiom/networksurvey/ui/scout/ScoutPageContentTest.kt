@@ -87,6 +87,10 @@ class ScoutPageContentTest {
             calls += "dismiss"
         }
 
+        override fun onConnect() {
+            calls += "connect"
+        }
+
         override fun onDiscardHeld() {
             calls += "discard held"
         }
@@ -203,12 +207,22 @@ class ScoutPageContentTest {
     }
 
     @Test
+    fun aScoutThatTurnedItselfOff_saysHowToTurnItOn_andOffersConnect() {
+        val display = SCOUT.copy(boardModel = BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5_VALUE)
+        show(paired(ScoutState.TurnedOff(display), recording = true, details = ScoutLinkDetails()))
+        compose.onNodeWithText(string(R.string.scout_word_turned_off)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.scout_detail_turned_off_screen)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.survey_action_connect)).performClick()
+        assertEquals(listOf("connect"), calls)
+    }
+
+    @Test
     fun aScoutWithAScreen_thatIsNotConnected_getsTheScreenTip_once() {
         val display = SCOUT.copy(boardModel = BoardModel.BOARD_MODEL_LILYGO_T_DISPLAY_C5_VALUE)
         show(paired(ScoutState.OutOfRange(display, batteryMayBeEmpty = false, mayBeOff = true), details = ScoutLinkDetails()))
         compose.onNodeWithText(string(R.string.scout_out_hint_screen)).assertIsDisplayed()
         // The tip says how to turn it on, so the line under the name does not repeat it
-        assertEquals(0, compose.onAllNodesWithText(string(R.string.scout_detail_may_be_off)).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(string(R.string.scout_detail_may_be_off, display.name)).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText(string(R.string.scout_out_hint)).fetchSemanticsNodes().size)
     }
 

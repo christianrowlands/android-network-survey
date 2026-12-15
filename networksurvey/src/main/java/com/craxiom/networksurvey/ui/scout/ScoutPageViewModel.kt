@@ -146,6 +146,9 @@ class ScoutPageViewModel(application: Application) : AndroidViewModel(applicatio
     /** Skips what a Finishing Scout still has to send, so the stopping survey closes now. */
     fun skipFinish() = manager.skipFinishing()
 
+    /** Connect: tries a Scout that turned itself off again, once the user turned it back on. */
+    fun connect() = manager.reconnect()
+
     /** Discards what the Scout holds for the next survey; refused while one records (it saves them). */
     fun discardHeld() {
         if (!isRecordingNow()) manager.discardHeldRecords()

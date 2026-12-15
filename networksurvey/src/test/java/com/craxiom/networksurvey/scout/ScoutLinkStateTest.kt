@@ -37,6 +37,37 @@ class ScoutLinkStateTest {
     private val events = state.events(onEvent = {}, listeners = emptyList(), scoutId = { null })
 
     @Test
+    fun anOffStatus_marksTheScoutTurnedOffOnce_untilTheNextLinkOrConnect() {
+        val heard = mutableListOf<ScoutLinkState.Event>()
+        val offState = ScoutLinkState(clock)
+        val offEvents = offState.events(onEvent = { heard += it }, listeners = emptyList(), scoutId = { null })
+        offEvents.onPhase(ScoutLinkPhase.CONNECTING)
+        offEvents.onReady(ScoutLinkInfo(BoardInfo.getDefaultInstance(), 517, null, ScoutCompatibility.COMPATIBLE))
+        offEvents.onPhase(ScoutLinkPhase.READY)
+        offEvents.onStatus(BoardStatus.newBuilder().setState(BoardState.BOARD_STATE_IDLE).build())
+        assertFalse(offState.turnedOff)
+
+        val off = BoardStatus.newBuilder().setState(BoardState.BOARD_STATE_OFF).build()
+        offEvents.onStatus(off)
+        offEvents.onStatus(off)
+        assertTrue(offState.turnedOff)
+        assertTrue(offState.inputs(null, WifiSource.SCOUT, true, true, false).turnedOff)
+        assertEquals(1, heard.count { it == ScoutLinkState.Event.TurnedOff })
+
+        // The link drops and the app lets go: it stays off
+        offEvents.onLinkLost(ScoutLinkFailure.LINK_LOST)
+        offEvents.onPhase(ScoutLinkPhase.IDLE)
+        assertTrue(offState.turnedOff)
+
+        // Connect, or the next link that comes up, ends it
+        offState.clearTurnedOff()
+        assertFalse(offState.turnedOff)
+        offEvents.onStatus(off)
+        offEvents.onReady(ScoutLinkInfo(BoardInfo.getDefaultInstance(), 517, null, ScoutCompatibility.COMPATIBLE))
+        assertFalse(offState.turnedOff)
+    }
+
+    @Test
     fun aLinkTheAppClosed_dropsItsMtuAndStatus_butKeepsTheBoardInfo() {
         val info = BoardInfo.newBuilder().setFirmwareVersion("0.1.0").build()
         events.onPhase(ScoutLinkPhase.CONNECTING)

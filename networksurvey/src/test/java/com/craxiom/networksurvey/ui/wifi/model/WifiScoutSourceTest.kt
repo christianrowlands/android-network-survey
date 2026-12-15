@@ -40,6 +40,8 @@ class WifiScoutSourceTest {
             ScoutState.UpdatingFirmware(scout) to (ScoutWifiBlock.UPDATING_FIRMWARE to ScoutWifiFix.SCOUT_PAGE),
             ScoutState.PairingLost(scout) to (ScoutWifiBlock.PAIRING_LOST to ScoutWifiFix.USE_PHONE_WIFI),
             ScoutState.PairingRefused(scout) to (ScoutWifiBlock.PAIRING_LOST to ScoutWifiFix.USE_PHONE_WIFI),
+            // Connect is on the Scout page: the app does not retry a Scout that turned itself off
+            ScoutState.TurnedOff(scout) to (ScoutWifiBlock.TURNED_OFF to ScoutWifiFix.SCOUT_PAGE),
             ScoutState.Connecting(scout) to (ScoutWifiBlock.CONNECTING to ScoutWifiFix.USE_PHONE_WIFI),
             ScoutState.OutOfRange(scout, batteryMayBeEmpty = false) to (ScoutWifiBlock.NOT_CONNECTED to ScoutWifiFix.USE_PHONE_WIFI),
             ScoutState.NotConnected(scout) to (ScoutWifiBlock.NOT_CONNECTED to ScoutWifiFix.USE_PHONE_WIFI),

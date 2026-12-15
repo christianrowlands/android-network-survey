@@ -130,12 +130,16 @@ internal class ScoutLinkController(
         return info
     }
 
-    /** Stops the board if it is capturing, closes the link and stops reconnecting. */
-    fun disconnect() {
+    /**
+     * Stops the board if it is capturing, closes the link and stops reconnecting. [stopBoard] false
+     * closes at once without the Stop and the last ack, for a board that is turning itself off and
+     * would only let them time out.
+     */
+    fun disconnect(stopBoard: Boolean = true) {
         val current = loop ?: return
         loop = null
         address = null
-        closing = scope.launch { stopAndJoin(current) }
+        closing = scope.launch { stopAndJoin(current, stopBoard) }
     }
 
     /**
@@ -327,17 +331,17 @@ internal class ScoutLinkController(
         linkLost?.complete(failure)
     }
 
-    /** Sends Stop if the board is capturing, then cancels [job], which closes the link. */
-    private suspend fun stopAndJoin(job: Job) {
+    /** Sends Stop if the board is capturing (unless not [stopBoard]), then cancels [job], which closes the link. */
+    private suspend fun stopAndJoin(job: Job, stopBoard: Boolean = true) {
         withContext(NonCancellable) {
             commands.withLock {
                 val current = session
                 if (current?.activeCapture != null) {
-                    withTimeoutOrNull(STOP_TIMEOUT_MS) { runCatching { current.applyCapture(null) } }
+                    if (stopBoard) withTimeoutOrNull(STOP_TIMEOUT_MS) { runCatching { current.applyCapture(null) } }
                     events.onCaptureChanged(null, null)
                 }
                 // So the board frees what the survey consumed instead of sending it again next time
-                current?.let { withTimeoutOrNull(STOP_TIMEOUT_MS) { it.flushAcks() } }
+                if (stopBoard) current?.let { withTimeoutOrNull(STOP_TIMEOUT_MS) { it.flushAcks() } }
             }
             job.cancel()
             session?.let { endSession(it) }

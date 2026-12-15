@@ -79,6 +79,7 @@ fun ScoutScreen(onBack: () -> Unit, onOpenFirmware: () -> Unit = {}, viewModel: 
             override fun onSetSource(source: WifiSource) = viewModel.setSource(source)
             override fun onStopSurvey() = viewModel.stopSurvey()
             override fun onSkipFinish() = viewModel.skipFinish()
+            override fun onConnect() = viewModel.connect()
             override fun onDiscardHeld() = viewModel.discardHeld()
             override fun onRemove() = viewModel.remove()
             override fun onErase() = viewModel.erasePairings()

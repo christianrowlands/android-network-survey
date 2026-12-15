@@ -62,6 +62,20 @@ class ScoutStateMapperTest {
     }
 
     @Test
+    fun aScoutThatTurnedItselfOff_readsTurnedOff_afterThePhonesOwnProblems_andNeverOutOfRange() {
+        val off = ready.copy(turnedOff = true, phase = ScoutLinkPhase.IDLE)
+        assertEquals(ScoutState.TurnedOff(scout), map(off))
+        // Its last Status arrives on a live link, and no grace turns it into Out of range
+        assertEquals(ScoutState.TurnedOff(scout), map(off.copy(phase = ScoutLinkPhase.READY)))
+        assertEquals(ScoutState.TurnedOff(scout), map(off.copy(phase = ScoutLinkPhase.CONNECTING, connectingSinceMs = 0, nowMs = 3_600_000)))
+        // The phone's own problems come first, and the phone as the source hides the Scout
+        assertTrue(map(off.copy(bluetoothOn = false)) is ScoutState.BluetoothOff)
+        assertTrue(map(off.copy(hasPermission = false)) is ScoutState.PermissionMissing)
+        assertTrue(map(off.copy(source = WifiSource.PHONE)) is ScoutState.NotInUse)
+        assertNull(ScoutStateMapper.nextChangeAtMs(off))
+    }
+
+    @Test
     fun idle_isNotConnected() {
         assertEquals(ScoutState.NotConnected(scout), map(ready.copy(phase = ScoutLinkPhase.IDLE)))
     }

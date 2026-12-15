@@ -53,6 +53,9 @@ interface ScoutPairedActions : ScoutFixActions {
     /** Skips what a Finishing Scout still has to send, so the stopping survey closes now. */
     fun onSkipFinish() {}
 
+    /** Tries a Scout that turned itself off again, after the user turned it back on. */
+    fun onConnect() {}
+
     /** Discards what the Scout holds for the next survey (the page confirms first). */
     fun onDiscardHeld() {}
     fun onPairAgain() {}
@@ -207,6 +210,8 @@ private fun StatusAction(state: ScoutState, nearbyAccess: PermissionAccess, acti
         is ScoutState.PairingLost, is ScoutState.PairingRefused -> stringResource(R.string.scout_action_pair_again) to actions::onPairAgain
         is ScoutState.NeedsFirmwareUpdate -> stringResource(R.string.scout_fw_title) to actions::onUpdateFirmware
         is ScoutState.Finishing -> stringResource(R.string.scout_action_skip_finish) to actions::onSkipFinish
+        // The app stopped trying when it turned itself off; once the user turns it on, this reconnects
+        is ScoutState.TurnedOff -> stringResource(R.string.survey_action_connect) to actions::onConnect
         else -> return
     }
     Button(onClick = onClick, modifier = Modifier.padding(top = NsTheme.spacing.s)) { Text(label) }
