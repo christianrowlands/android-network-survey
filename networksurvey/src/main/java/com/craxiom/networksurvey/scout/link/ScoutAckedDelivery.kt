@@ -12,7 +12,7 @@ data class ScoutStreamUpdate(
     val streamId: Int,
     /** Records the ring overwrote before the phone received them, newly counted. */
     val lostRecords: Long,
-    /** The board started a new stream: what the old one still held is lost, number unknown. */
+    /** The board started a new stream: the phone's position in the old one no longer applies. */
     val restarted: Boolean,
     /** Backlog records of this connection not yet received or counted as lost. */
     val backlogRemaining: Long,
@@ -30,6 +30,12 @@ data class ScoutStreamUpdate(
      * so the board still holds them for the next survey ([ScoutAckedDelivery.unconsumed]).
      */
     val withheld: Boolean = false,
+    /**
+     * The board [restarted] while it held records the phone still needed (unconsumed records, or a
+     * capture storing more), so those are lost, number unknown. A restart of a board the phone had
+     * emptied, such as one that turned itself off after a drained survey, loses nothing.
+     */
+    val restartLostRecords: Boolean = false,
 )
 
 /**
@@ -90,7 +96,7 @@ class ScoutAckedDelivery(
         Timber.i(
             "Scout acked delivery: stream %08x resume %d first %d next %d through %d, lost %d%s",
             stream.streamId, unsigned(hello.resumeRseq), unsigned(hello.firstAvailableRseq), unsigned(hello.nextRseq),
-            stream.through, change.lostRecords, if (change.restarted) ", the board restarted" else "",
+            stream.through, change.lostRecords, restartNote(change),
         )
         return update(change, backlogBytes = null)
     }
@@ -133,7 +139,7 @@ class ScoutAckedDelivery(
         drained = status.state == BoardState.BOARD_STATE_IDLE && status.backlogBytes == 0 && nextRseq != 0L &&
             stream.through >= nextRseq - 1
         if (change.lostRecords > 0 || change.restarted) {
-            Timber.i("Scout lost %d records%s", change.lostRecords, if (change.restarted) " and restarted" else "")
+            Timber.i("Scout lost %d records%s", change.lostRecords, restartNote(change))
         }
         return update(change, unsigned(status.backlogBytes))
     }
@@ -198,6 +204,12 @@ class ScoutAckedDelivery(
         drained = false
     }
 
+    private fun restartNote(change: ScoutStreamChange): String = when {
+        change.restartLostRecords -> ", the board restarted and lost the records it held"
+        change.restarted -> ", the board restarted holding nothing the phone needed"
+        else -> ""
+    }
+
     private fun update(change: ScoutStreamChange, backlogBytes: Long?) = ScoutStreamUpdate(
         streamId = stream.streamId,
         lostRecords = change.lostRecords,
@@ -207,6 +219,7 @@ class ScoutAckedDelivery(
         through = stream.through,
         drained = drained,
         withheld = unconsumed,
+        restartLostRecords = change.restartLostRecords,
     )
 
     companion object {

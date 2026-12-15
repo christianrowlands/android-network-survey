@@ -21,12 +21,16 @@ data class ScoutDrops(
      * [ScoutDropTracker.onNotification]. A stray lost notification is counted but not flagged.
      */
     val linkLossSignificant: Boolean = false,
-    /** The Scout restarted during the capture, so whatever it had not sent yet is lost, uncounted. */
+    /**
+     * The Scout restarted while it held records the phone still needed (during the capture, or
+     * with a stopped survey's records still unacknowledged on it), so those are lost, uncounted.
+     */
     val boardRestarted: Boolean = false,
 ) {
     /**
      * "Some data missed": the board dropped records or raw frames, the link lost a significant
-     * share of notifications, or the Scout restarted, since the capture started.
+     * share of notifications, or the Scout restarted holding records the phone needed, since the
+     * capture started. The counts stay with the last capture until the next one starts.
      */
     val dataMissed: Boolean get() = records > 0 || rawFrames > 0 || linkLossSignificant || boardRestarted
 }
@@ -57,9 +61,6 @@ class ScoutDropTracker {
     /** True while the link uses acked delivery. */
     var ackedDelivery = false
 
-    /** The record stream seen during this capture, 0 before one; a different one means a restart. */
-    private var streamId = 0
-
     /** One entry per received notification in the window: when, and how many were lost before it. */
     private val window = ArrayDeque<LongArray>()
     private var windowLost = 0L
@@ -70,7 +71,6 @@ class ScoutDropTracker {
     /** Starts counting from zero, for a new capture. */
     fun reset() {
         baseline = null
-        streamId = 0
         drops = ScoutDrops()
         window.clear()
         windowLost = 0
@@ -104,15 +104,15 @@ class ScoutDropTracker {
     }
 
     /**
-     * Notes the board's record stream. A different stream during the same capture means the board
-     * restarted, so what it had not sent is lost. @return True when that is new.
+     * The board restarted while it held records the phone still needed (acked delivery decides
+     * that from the record stream, `ScoutStreamUpdate.restartLostRecords`), so what it had not
+     * sent is lost. A restart of a board the phone had emptied is never passed in.
+     * @return True when that is new.
      */
-    fun onStream(id: Int): Boolean {
-        if (id == 0) return false
-        val restarted = streamId != 0 && id != streamId && !drops.boardRestarted
-        streamId = id
-        if (restarted) drops = drops.copy(boardRestarted = true)
-        return restarted
+    fun onBoardRestarted(): Boolean {
+        if (drops.boardRestarted) return false
+        drops = drops.copy(boardRestarted = true)
+        return true
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.craxiom.networksurvey.scout.link
 
+import com.craxiom.networksurvey.board.v1.BoardState
 import com.craxiom.networksurvey.board.v1.BoardStatus
 import com.craxiom.networksurvey.board.v1.HelloResult
 
@@ -25,6 +26,12 @@ data class ScoutStreamChange(
     val lostRecords: Long,
     /** The board started a new stream (it restarted): whatever the old one still held is gone, uncounted. */
     val restarted: Boolean,
+    /**
+     * The restart lost records the phone still needed: the board, when last heard, stored records
+     * of the old stream the phone had not consumed, skipped or counted as lost, or was capturing
+     * more. False for a restart of a board the phone had emptied, which loses nothing.
+     */
+    val restartLostRecords: Boolean = false,
 )
 
 /**
@@ -54,9 +61,20 @@ class ScoutRecordStream(saved: ScoutStreamPosition? = null) {
     /** Received ranges above `through + 1`, each `[start, end]`, sorted and disjoint. */
     private val ranges = ArrayList<LongArray>()
 
+    /**
+     * The board's `next_rseq` as last heard for this stream, 0 when not heard in this process. A
+     * saved position does not keep it, so after an app restart it is known only from the ranges
+     * consumed above `through` (the board stored the records below them).
+     */
+    private var boardNext = 0L
+
+    /** The board was capturing when last heard (Status `SURVEYING`), so it kept storing records. */
+    private var boardSurveying = false
+
     init {
         saved?.consumed?.forEach { if (it.first <= it.last && it.first > through) addRange(it.first, it.last) }
         absorb()
+        ranges.lastOrNull()?.let { boardNext = it[1] + 1 }
     }
 
     /** @return The position to save, null before the phone has seen a stream. */
@@ -71,6 +89,14 @@ class ScoutRecordStream(saved: ScoutStreamPosition? = null) {
         get() = (backlogEnd - through).coerceAtLeast(0L) - receivedIn(through + 1, backlogEnd)
 
     /**
+     * True when the board, as last heard, held records of this stream the phone still needs:
+     * stored above `through` (not consumed, skipped or counted as lost yet), or a capture storing
+     * more. A restart loses those, and only those (protocol.md section 8, "Resuming").
+     */
+    val boardHoldsRecords: Boolean
+        get() = boardSurveying || boardNext - 1 > through
+
+    /**
      * Applies a HelloResult that turned acked delivery on: notes a new stream, the backlog of this
      * connection and the records lost before it.
      *
@@ -79,18 +105,25 @@ class ScoutRecordStream(saved: ScoutStreamPosition? = null) {
      */
     fun onHello(hello: HelloResult): ScoutStreamChange {
         val firstAvailable = unsigned(hello.firstAvailableRseq)
+        val held = boardHoldsRecords
         val restarted = adoptStream(hello.streamId, firstAvailable)
         backlogEnd = (unsigned(hello.nextRseq) - 1).coerceAtLeast(0L)
-        return ScoutStreamChange(advanceTo(firstAvailable), restarted)
+        // HelloResult does not say whether the board captures; the next Status does
+        boardNext = unsigned(hello.nextRseq)
+        return ScoutStreamChange(advanceTo(firstAvailable), restarted, restartLostRecords = restarted && held)
     }
 
     /** Applies a Status on an acked connection: a new stream, and records lost since the last one. */
     fun onStatus(status: BoardStatus): ScoutStreamChange {
         if (status.streamId == 0) return NO_CHANGE
         val firstAvailable = unsigned(status.firstAvailableRseq)
+        val held = boardHoldsRecords
         val restarted = adoptStream(status.streamId, firstAvailable)
         if (restarted) backlogEnd = 0L
-        return ScoutStreamChange(if (firstAvailable == 0L) 0L else advanceTo(firstAvailable), restarted)
+        boardNext = unsigned(status.nextRseq)
+        boardSurveying = status.state == BoardState.BOARD_STATE_SURVEYING
+        val lost = if (firstAvailable == 0L) 0L else advanceTo(firstAvailable)
+        return ScoutStreamChange(lost, restarted, restartLostRecords = restarted && held)
     }
 
     /**
@@ -133,6 +166,8 @@ class ScoutRecordStream(saved: ScoutStreamPosition? = null) {
         streamId = boardStream
         ranges.clear()
         through = if (restarted) 0L else (firstAvailable - 1).coerceAtLeast(0L)
+        boardNext = 0L
+        boardSurveying = false
         return restarted
     }
 
