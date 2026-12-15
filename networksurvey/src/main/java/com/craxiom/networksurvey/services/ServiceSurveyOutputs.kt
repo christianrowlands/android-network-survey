@@ -65,6 +65,8 @@ class ServiceSurveyOutputs(private val service: NetworkSurveyService) : SurveyOu
 
     override fun mqttSendsWithoutRecordTypes(): Boolean = service.mqttSendsWithoutRecordTypes()
 
+    override fun holdRecords(): AutoCloseable = service.holdRecordProcessing()
+
     override fun setFileLoggingEnabled(type: RecordType, enabled: Boolean): Boolean {
         val result: Boolean? = when (type) {
             RecordType.CELLULAR -> service.toggleCellularLogging(enabled)
