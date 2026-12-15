@@ -2819,6 +2819,18 @@
     <string name="scout_now_doing_capture">All %1$d channels · now %2$d</string>
     <string name="scout_now_doing_waiting">Waiting for a survey or a Wi-Fi screen</string>
     <string name="scout_now_doing_nothing">Nothing</string>
+    <!-- Why the Scout's last survey ended when the Scout ended it itself (BoardStatus.stop_reason): on the Scout page's "Doing" row and in the alert -->
+    <string name="scout_stopped_orphan_timeout">Stopped on its own after 5 minutes without a phone</string>
+    <string name="scout_stopped_location_window">Stopped on its own: away too long for the phone to place what it heard</string>
+    <string name="scout_stopped_storage_full">Stopped on its own: its storage was full</string>
+    <string name="scout_stopped_orphan_limit">Stopped on its own after its longest time without a phone</string>
+    <string name="scout_stopped_ota">Stopped for a firmware update</string>
+    <string name="scout_alert_channel_name">NS Scout alerts</string>
+    <string name="scout_alert_channel_description">When an NS Scout stops listening on its own or its battery runs low during a survey</string>
+    <!-- %1$s is the Scout's name, like NS-91AA -->
+    <string name="scout_alert_stopped_title">%1$s stopped listening</string>
+    <!-- %1$s is one of the scout_stopped_ reasons -->
+    <string name="scout_alert_stopped_text">%1$s. Wi-Fi from while it was stopped is missing from this survey.</string>
     <string name="scout_now_hearing">Hearing</string>
     <string name="scout_now_hearing_value">%1$s frames/s</string>
     <string name="scout_now_hearing_none">Not listening</string>

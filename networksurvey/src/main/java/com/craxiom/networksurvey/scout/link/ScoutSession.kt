@@ -11,6 +11,8 @@ import com.craxiom.networksurvey.board.v1.ResultCode
 import com.craxiom.networksurvey.scout.model.ScoutId
 import com.google.protobuf.InvalidProtocolBufferException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import kotlin.random.Random
 
@@ -57,6 +59,9 @@ interface ScoutClock {
         val SYSTEM: ScoutClock = SystemScoutClock
     }
 }
+
+/** How long the first Start on a link waits for the board's first Status (it comes within a second of Hello). */
+private const val FIRST_STATUS_WAIT_MS = 1_500L
 
 /** [ScoutClock] on the system clocks. */
 private object SystemScoutClock : ScoutClock {
@@ -113,6 +118,9 @@ class ScoutSession(
      * keeps surveying, and its orphan limit no longer applies once a phone is back.
      */
     private var knownStopped = false
+
+    /** Completes with this link's first Status. */
+    private val firstStatus = CompletableDeferred<Unit>()
 
     private val transportListener = object : ScoutTransportListener {
         override fun onNotification(characteristic: ScoutCharacteristic, value: ByteArray, receivedAtMs: Long) {
@@ -191,6 +199,7 @@ class ScoutSession(
             setRawSubscribed(false)
             return
         }
+        if (activeCapture == null) awaitFirstStatus()
         setRawSubscribed(capture.rawFrames)
         val response = control.sendExpectingOk(capture.toConfigureRequest())
         configureResult = if (response.hasConfigure()) response.configure else null
@@ -198,6 +207,18 @@ class ScoutSession(
         if (activeCapture == null) control.sendExpectingOk(ScoutProtocol.start())
         activeCapture = capture
         knownStopped = false
+    }
+
+    /**
+     * Before the first Start on a link to a 1.1 board, waits for its first Status (sent within a
+     * second of Hello), so the app hears whether the board stopped a survey on its own while it had
+     * no phone (`stop_reason`): Start clears that, and an idle board never says it otherwise.
+     */
+    private suspend fun awaitFirstStatus() {
+        if ((linkInfo?.hello?.protocolMinor ?: 0) < 1 || firstStatus.isCompleted) return
+        if (withTimeoutOrNull(FIRST_STATUS_WAIT_MS) { firstStatus.await() } == null) {
+            Timber.i("No Status from the Scout within %d ms; starting anyway", FIRST_STATUS_WAIT_MS)
+        }
     }
 
     /**
@@ -324,6 +345,7 @@ class ScoutSession(
                         linkAcks?.onStatus(status)
                         listener.onStatus(status)
                     }
+                    firstStatus.complete(Unit)
                     linkAcks?.afterNotification(closed)
                 }
 

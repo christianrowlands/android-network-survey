@@ -1,7 +1,10 @@
 package com.craxiom.networksurvey.ui.scout
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import com.craxiom.networksurvey.R
+import com.craxiom.networksurvey.board.v1.BoardState
+import com.craxiom.networksurvey.board.v1.StopReason
 import com.craxiom.networksurvey.scout.ScoutDrops
 import com.craxiom.networksurvey.scout.firmware.FirmwareReleaseStatus
 import com.craxiom.networksurvey.scout.model.ScoutBattery
@@ -15,7 +18,10 @@ import com.craxiom.networksurvey.ui.common.CountFormat
  */
 object ScoutPageText {
 
-    /** "All 41 channels · now 36", "Waiting for a survey or a Wi-Fi screen" or "Nothing". */
+    /**
+     * "All 41 channels · now 36", "Waiting for a survey or a Wi-Fi screen" or "Nothing". An idle
+     * Scout whose last survey it stopped itself says why ("Stopped on its own: its storage was full").
+     */
     @JvmStatic
     fun doing(resources: Resources, state: ScoutState, details: ScoutLinkDetails): String {
         val capturing = when (state) {
@@ -23,7 +29,11 @@ object ScoutPageText {
             is ScoutState.CatchingUp -> true
             else -> return resources.getString(R.string.scout_now_doing_nothing)
         }
-        if (!capturing) return resources.getString(R.string.scout_now_doing_waiting)
+        if (!capturing) {
+            val status = details.status
+            val stopped = status?.takeIf { it.state == BoardState.BOARD_STATE_IDLE }?.let { stoppedRes(it.stopReason) }
+            return resources.getString(stopped ?: R.string.scout_now_doing_waiting)
+        }
         val channels = details.configured?.channelsCount ?: 0
         val channel = details.status?.currentChannel ?: 0
         return if (channels > 0 && channel > 0) {
@@ -31,6 +41,21 @@ object ScoutPageText {
         } else {
             resources.getString(R.string.scout_detail_capture_starting)
         }
+    }
+
+    /**
+     * @return Why the Scout stopped a survey on its own, in plain words, or null for the phone's
+     * Stop, no stop, or a reason this app does not know.
+     */
+    @StringRes
+    @JvmStatic
+    fun stoppedRes(reason: StopReason): Int? = when (reason) {
+        StopReason.STOP_REASON_ORPHAN_TIMEOUT -> R.string.scout_stopped_orphan_timeout
+        StopReason.STOP_REASON_LOCATION_WINDOW -> R.string.scout_stopped_location_window
+        StopReason.STOP_REASON_STORAGE_FULL -> R.string.scout_stopped_storage_full
+        StopReason.STOP_REASON_ORPHAN_LIMIT -> R.string.scout_stopped_orphan_limit
+        StopReason.STOP_REASON_OTA -> R.string.scout_stopped_ota
+        else -> null
     }
 
     /** "74 frames/s" while the Scout captures, else "Not listening". */

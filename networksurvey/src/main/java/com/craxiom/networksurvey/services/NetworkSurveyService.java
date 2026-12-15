@@ -107,6 +107,7 @@ import com.craxiom.networksurvey.privacy.PrivacyZoneGate;
 import com.craxiom.networksurvey.survey.engine.DestinationRuntime;
 import com.craxiom.networksurvey.survey.status.DestinationStatusRules;
 import com.craxiom.networksurvey.survey.status.LeftOutItems;
+import com.craxiom.networksurvey.scout.ScoutAlertNotification;
 import com.craxiom.networksurvey.scout.ScoutManager;
 import com.craxiom.networksurvey.scout.ScoutPolicy;
 import com.craxiom.networksurvey.scout.model.WifiSource;
@@ -400,7 +401,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
         wifiClientsController = new WifiClientsController(this, wifiController);
         wifiRawController = new WifiRawController(this);
         scoutStatusMonitor = new ScoutSurveyStatusMonitor(ScoutManager.getInstance(context), serviceHandler,
-                wifiController::getWifiSource, missionSessionTracker::sessionStartTimeMs, this::updateServiceNotification);
+                wifiController::getWifiSource, missionSessionTracker::sessionStartTimeMs, this::updateServiceNotification,
+                alert -> ScoutAlertNotification.INSTANCE.show(getApplicationContext(), alert));
         bluetoothController = new BluetoothController(this, executorService, serviceLooper, serviceHandler, surveyRecordProcessor, uiThreadHandler);
         gnssController = new GnssController(this, executorService, serviceLooper, serviceHandler, surveyRecordProcessor);
 

@@ -1,6 +1,8 @@
 package com.craxiom.networksurvey.scout
 
 import com.craxiom.networksurvey.board.v1.BoardInfo
+import com.craxiom.networksurvey.board.v1.BoardState
+import com.craxiom.networksurvey.board.v1.BoardStatus
 import com.craxiom.networksurvey.board.v1.ConfigureResult
 import com.craxiom.networksurvey.board.v1.ControlRequest
 import com.craxiom.networksurvey.board.v1.ControlRequest.CommandCase
@@ -246,6 +248,36 @@ class ScoutLinkControllerTest {
     }
 
     @Test
+    fun aNewLinkToA11Board_waitsForItsFirstStatusBeforeStarting_soItsStopReasonIsHeard() = runTest {
+        val link = Link(this)
+        link.helloMinor = 1
+        link.controller.setCapture(ScoutCapture())
+        link.controller.connect(ADDRESS)
+        runCurrent()
+        assertEquals(SETUP, link.commands)
+
+        // The board's first Status, within a second of Hello: it stopped on its own while away
+        advanceTimeBy(800L)
+        link.lastTransport.status(BoardStatus.newBuilder().setState(BoardState.BOARD_STATE_IDLE).build())
+        runCurrent()
+        assertEquals(SETUP + CommandCase.CONFIGURE + CommandCase.START, link.commands)
+    }
+
+    @Test
+    fun aNewLinkToA11BoardThatSendsNoStatus_startsAnyway() = runTest {
+        val link = Link(this)
+        link.helloMinor = 1
+        link.controller.setCapture(ScoutCapture())
+        link.controller.connect(ADDRESS)
+        advanceTimeBy(1_499L)
+        runCurrent()
+        assertEquals(SETUP, link.commands)
+        advanceTimeBy(2L)
+        runCurrent()
+        assertEquals(SETUP + CommandCase.CONFIGURE + CommandCase.START, link.commands)
+    }
+
+    @Test
     fun aLinkTheBoardDropped_reconnectsAtOnce() = runTest {
         val link = Link(this)
         link.controller.connect(ADDRESS)
@@ -268,6 +300,9 @@ class ScoutLinkControllerTest {
 
         /** How the next connect attempts fail, in order; empty means they succeed. */
         val openFailures = ArrayDeque<ScoutLinkFailure>()
+
+        /** The protocol minor the board answers Hello with: 1 for a 1.1 board. */
+        var helloMinor = 0
 
         /** Loses the link right after answering this command, once. */
         var loseLinkAfter: CommandCase? = null
@@ -317,7 +352,9 @@ class ScoutLinkControllerTest {
                 if (silent) return
                 val response = ControlResponse.newBuilder().setRequestId(parsed.requestId).setResult(answer(parsed.commandCase))
                 if (parsed.hasHello()) {
-                    response.setHello(HelloResult.newBuilder().setProtocolMajor(ScoutProtocol.APP_PROTOCOL_MAJOR).setCompatible(true))
+                    response.setHello(
+                        HelloResult.newBuilder().setProtocolMajor(ScoutProtocol.APP_PROTOCOL_MAJOR).setProtocolMinor(helloMinor).setCompatible(true),
+                    )
                 }
                 if (parsed.hasConfigure()) response.setConfigure(ConfigureResult.getDefaultInstance())
                 val frame = ScoutFraming.encode(sequence++, listOf(response.build().toByteArray()))
@@ -326,6 +363,14 @@ class ScoutLinkControllerTest {
                     loseLinkAfter = null
                     loseLink(ScoutLinkFailure.LINK_LOST)
                 }
+            }
+
+            private var statusSequence = 0
+
+            /** Sends a Status notification. */
+            fun status(status: BoardStatus) {
+                val frame = ScoutFraming.encode(statusSequence++, listOf(status.toByteArray()))
+                listener?.onNotification(ScoutCharacteristic.STATUS, frame, clock.wallMs())
             }
 
             /** Ends the link from the board's side. */

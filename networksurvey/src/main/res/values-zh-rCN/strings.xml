@@ -2366,6 +2366,15 @@
     <string name="scout_now_doing_capture">全部 %1$d 个信道 · 当前 %2$d</string>
     <string name="scout_now_doing_waiting">等待探测或 Wi-Fi 页面</string>
     <string name="scout_now_doing_nothing">无</string>
+    <string name="scout_stopped_orphan_timeout">与手机断开 5 分钟后已自行停止</string>
+    <string name="scout_stopped_location_window">已自行停止：离开太久，手机无法定位它收到的内容</string>
+    <string name="scout_stopped_storage_full">已自行停止：存储空间已满</string>
+    <string name="scout_stopped_orphan_limit">在无手机连接的最长时间后已自行停止</string>
+    <string name="scout_stopped_ota">因固件更新而停止</string>
+    <string name="scout_alert_channel_name">NS Scout 提醒</string>
+    <string name="scout_alert_channel_description">探测期间 NS Scout 自行停止监听或电量不足时通知</string>
+    <string name="scout_alert_stopped_title">%1$s 已停止监听</string>
+    <string name="scout_alert_stopped_text">%1$s。停止期间的 Wi-Fi 未记录在本次探测中。</string>
     <string name="scout_now_hearing">接收</string>
     <string name="scout_now_hearing_value">%1$s 帧/秒</string>
     <string name="scout_now_hearing_none">未在监听</string>

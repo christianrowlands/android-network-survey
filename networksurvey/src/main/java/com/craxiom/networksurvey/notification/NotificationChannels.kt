@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants
+import com.craxiom.networksurvey.scout.ScoutAlertNotification
 import com.craxiom.networksurvey.services.watchlist.WatchlistNotificationHelper
 import com.craxiom.networksurvey.ui.activesurvey.NewTowerNotificationHelper
 import com.craxiom.networksurvey.ui.nsanalytics.NsAnalyticsNotificationHelper
@@ -33,6 +34,7 @@ object NotificationChannels {
         NsAnalyticsNotificationHelper.createNotificationChannel(context)
         NewTowerNotificationHelper.createNotificationChannel(context)
         WatchlistNotificationHelper.createNotificationChannel(context)
+        ScoutAlertNotification.createNotificationChannel(context)
 
         notificationManager.deleteNotificationChannel(NetworkSurveyConstants.LEGACY_UPLOAD_WORKER_CHANNEL_ID)
     }
