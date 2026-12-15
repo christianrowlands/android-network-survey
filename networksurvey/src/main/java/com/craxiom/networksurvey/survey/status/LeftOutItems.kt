@@ -15,13 +15,15 @@ sealed interface LeftOutItem {
      * The record types the NS Scout [scoutName] gives ([types]: Wi-Fi, Wi-Fi clients and Raw
      * frames, those the survey runs, in that order) aren't being recorded because of [outage].
      * They stay in the survey and record again as soon as the Scout is back. [alsoBluetooth] when
-     * Bluetooth being off also leaves out Bluetooth: one item says all of them.
+     * Bluetooth being off also leaves out Bluetooth: one item says all of them. [keepsOnlyRecent]
+     * for an out of range Scout that keeps only what it heard last ([ScoutWifiStatus]).
      */
     data class Scout(
         val scoutName: String,
         val outage: ScoutOutage,
         val alsoBluetooth: Boolean = false,
         val types: List<RecordType> = listOf(RecordType.WIFI),
+        val keepsOnlyRecent: Boolean = false,
     ) : LeftOutItem
 }
 
@@ -61,8 +63,10 @@ enum class ScoutOutage {
  * @property scoutName The Scout's name, "NS-ABCD".
  * @property outage Why Wi-Fi from it isn't being recorded, null while it is (or while the
  * survey's 30 second connect grace runs).
+ * @property keepsOnlyRecent Out of range, the Scout keeps only what fits in its memory, newest
+ * first, because its last link used 1.0 delivery (older firmware, or a board without PSRAM).
  */
-data class ScoutWifiStatus(val scoutName: String, val outage: ScoutOutage?)
+data class ScoutWifiStatus(val scoutName: String, val outage: ScoutOutage?, val keepsOnlyRecent: Boolean = false)
 
 /**
  * What the running survey asked for and isn't getting, whoever started it (the Survey screen, a
@@ -102,7 +106,7 @@ object LeftOutItems {
         // either left out at the start or running with its radio turned off since.
         val bluetoothOff = types.firstOrNull { it.type == RecordType.BLUETOOTH && it.reason == SkipReason.RADIO_OFF }
         val merge = outage == ScoutOutage.BLUETOOTH_OFF && (bluetoothOff != null || RecordType.BLUETOOTH in runningTypes)
-        val scoutItem = outage?.let { LeftOutItem.Scout(scout.scoutName, it, alsoBluetooth = merge, types = scoutTypes) }
+        val scoutItem = outage?.let { LeftOutItem.Scout(scout.scoutName, it, alsoBluetooth = merge, types = scoutTypes, keepsOnlyRecent = scout.keepsOnlyRecent) }
         return listOfNotNull(phoneWifi, scoutItem) + types.filter { !merge || it != bluetoothOff } + destinations
     }
 

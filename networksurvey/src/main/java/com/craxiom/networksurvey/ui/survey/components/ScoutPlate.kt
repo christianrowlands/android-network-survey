@@ -103,7 +103,8 @@ private fun readyBody(item: AttentionItemUi.Scout): String {
  */
 @Composable
 private fun recordingBody(item: AttentionItemUi.Scout): String? = when (item.outage) {
-    ScoutOutage.OUT_OF_RANGE -> stringResource(R.string.scout_plate_out_of_range_body)
+    ScoutOutage.OUT_OF_RANGE ->
+        stringResource(if (item.keepsOnlyRecent) R.string.scout_plate_out_of_range_recent_body else R.string.scout_plate_out_of_range_body)
     ScoutOutage.CANT_CONNECT -> stringResource(R.string.scout_detail_cant_connect, item.scoutName)
     ScoutOutage.TURNED_OFF -> stringResource(R.string.scout_plate_turned_off_recording_body)
     else -> null

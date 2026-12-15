@@ -11,8 +11,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.craxiom.networksurvey.R
+import com.craxiom.networksurvey.scout.ScoutWifiStatuses
 import com.craxiom.networksurvey.scout.model.PairedScout
 import com.craxiom.networksurvey.scout.model.ScoutState
+import com.craxiom.networksurvey.scout.model.WifiSource
 import com.craxiom.networksurvey.survey.engine.DestinationRuntime
 import com.craxiom.networksurvey.survey.engine.SurveyRuntimeState
 import com.craxiom.networksurvey.survey.model.Destination
@@ -193,6 +195,17 @@ class SurveyScoutContentTest {
         // The source is locked while recording
         assertEquals(0, compose.onAllNodesWithText(string(R.string.wifi_scout_action_use_phone)).fetchSemanticsNodes().size)
         compose.onNodeWithText(string(R.string.scout_word_out_of_range)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun recording_outOfRange_aScoutWithoutAckedDelivery_saysItSendsOnlyTheLastOfWhatItHeard() {
+        val out = ScoutState.OutOfRange(SCOUT, batteryMayBeEmpty = false, keepsOnlyRecent = true)
+        val scoutWifi = ScoutWifiStatuses.of(out, WifiSource.SCOUT, surveyStartMs = 0, nowMs = 60_000)
+        assertEquals(ScoutWifiStatus(NAME, ScoutOutage.OUT_OF_RANGE, keepsOnlyRecent = true), scoutWifi)
+
+        show(state(out, recording = true, scoutWifi = scoutWifi))
+        compose.onNodeWithText(string(R.string.scout_plate_out_of_range_recent_body)).assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithText(string(R.string.scout_plate_out_of_range_body)).fetchSemanticsNodes().size)
     }
 
     @Test

@@ -30,7 +30,7 @@ object ScoutWifiStatuses {
         if (source != WifiSource.SCOUT) return null
         val scout = state.scout ?: return null
         val inGrace = surveyStartMs != null && nowMs - surveyStartMs < START_GRACE_MS
-        return ScoutWifiStatus(scout.name, outage(state).takeUnless { inGrace })
+        return ScoutWifiStatus(scout.name, outage(state).takeUnless { inGrace }, keepsOnlyRecent(state))
     }
 
     /** @return When the start grace ends, so the status can be refreshed then; null when it already has. */
@@ -39,6 +39,10 @@ object ScoutWifiStatuses {
         val end = (surveyStartMs ?: return null) + START_GRACE_MS
         return end.takeIf { it > nowMs }
     }
+
+    /** @return True when [state] is out of range and the Scout keeps only what it heard last ([ScoutState.OutOfRange.keepsOnlyRecent]). */
+    @JvmStatic
+    fun keepsOnlyRecent(state: ScoutState): Boolean = (state as? ScoutState.OutOfRange)?.keepsOnlyRecent == true
 
     /** @return Why Wi-Fi from the Scout isn't recorded in [state], null when it is or will be shortly. */
     @JvmStatic

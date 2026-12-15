@@ -57,6 +57,8 @@ data class ScoutStateInputs(
     val captureRejected: Boolean = false,
     /** How long the Scout keeps surveying with no phone (last acked link), null for a 1.0 board. */
     val orphanMaxMs: Long? = null,
+    /** The last link used 1.0 delivery, so away from the phone the Scout keeps only its newest records. */
+    val keepsOnlyRecent: Boolean = false,
     /** A stopping survey waits for the Scout to send what it still stores. */
     val finishing: Boolean = false,
     /** What the Scout still has to send while [finishing], null before its first Status. */
@@ -150,6 +152,7 @@ object ScoutStateMapper {
                     batteryMayBeEmpty = battery != null && battery <= ScoutBattery.LOW_PERCENT,
                     storesForMs = inputs.orphanMaxMs,
                     mayBeOff = mayBeOff(scout, inputs),
+                    keepsOnlyRecent = inputs.keepsOnlyRecent,
                 )
             }
         }

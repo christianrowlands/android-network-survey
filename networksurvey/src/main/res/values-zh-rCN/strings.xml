@@ -2324,6 +2324,7 @@
     <string name="scout_plate_turned_off_recording_body">请按住其 IO0 按钮 2 秒开机，然后在 Scout 页面点按“连接”。探测会继续记录其它内容。</string>
     <string name="scout_plate_updating_body">在更新完成之前将不会记录 %1$s。</string>
     <string name="scout_plate_out_of_range_body">Scout 会在有空间存储时继续监听，回到范围内后会发送它听到的内容。在繁忙区域，这些空间大约 10 分钟就可能用完，较小的板子更快；旧版 Scout 固件会在 5 分钟后停止。探测的其它部分继续进行。</string>
+    <string name="scout_plate_out_of_range_recent_body">Scout 会继续监听 5 分钟，但只保留内存中放得下的内容，因此回到范围内后只会发送它最后听到的部分。在较小的板子上只有几秒钟。探测的其它部分继续进行。</string>
     <!-- Snackbars after the Wi-Fi source changes -->
     <string name="scout_snackbar_phone">Wi-Fi 现在来自这台手机。可从 Scout 一行切回。</string>
     <string name="scout_snackbar_scout">Wi-Fi 现在来自 %1$s。</string>

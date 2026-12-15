@@ -77,6 +77,14 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
      */
     private var orphanMaxMs: Long? = null
 
+    /**
+     * The last link used 1.0 delivery (1.0 firmware, or a board that declined acked delivery because
+     * its record ring is not in PSRAM): away from the phone it keeps only what fits in its ring,
+     * oldest dropped first, and stops after 5 minutes. False before the first link, when it is not
+     * known. Kept across links for the Out of range wording.
+     */
+    private var keepsOnlyRecent = false
+
     /** The board holds records on this link that no survey consumed ([ScoutStreamUpdate.withheld]). */
     private var withheld = false
 
@@ -130,6 +138,8 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
     fun forgetScout() {
         issue = null
         turnedOff = false
+        orphanMaxMs = null
+        keepsOnlyRecent = false
         compatibility = null
         lastBatteryPercent = null
         catchUp.reset()
@@ -165,6 +175,7 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
             failedAfterConnect = failedAfterConnect,
             captureRejected = captureRejected,
             orphanMaxMs = orphanMaxMs,
+            keepsOnlyRecent = keepsOnlyRecent,
             heldBytes = heldBytes(details.status),
             turnedOff = turnedOff,
         )
@@ -222,6 +233,7 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
             drops.ackedDelivery = info.ackedDelivery
             ackedDelivery = info.ackedDelivery
             orphanMaxMs = info.hello?.takeIf { info.ackedDelivery }?.let { it.orphanMaxS * MILLIS_PER_SECOND }
+            keepsOnlyRecent = !info.ackedDelivery
             compatibility = info.compatibility
             mutableDetails.value = mutableDetails.value.copy(info = info.info, firmwareVersion = info.firmwareVersion, mtu = info.mtu)
             onEvent(Event.Ready(info))

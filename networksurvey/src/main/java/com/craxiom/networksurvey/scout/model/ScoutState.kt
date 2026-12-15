@@ -61,13 +61,17 @@ sealed interface ScoutState {
      * storing with no phone, at most (protocol 1.1, `HelloResult.orphan_max_s`; it stops sooner
      * when its storage fills), null for older firmware, which stops after 5 minutes. [mayBeOff] for
      * a Scout that turns itself off ([PairedScout.hasScreen]): it may be off rather than away, as
-     * after a break, so the detail says how to turn it on.
+     * after a break, so the detail says how to turn it on. [keepsOnlyRecent] when the last link
+     * used 1.0 delivery (older firmware, or a board without PSRAM, which declines acked delivery):
+     * it keeps only what fits in its memory, newest first, so most of what it hears while away is
+     * lost; false when acked or not known yet.
      */
     data class OutOfRange(
         override val scout: PairedScout,
         val batteryMayBeEmpty: Boolean,
         val storesForMs: Long? = null,
         val mayBeOff: Boolean = false,
+        val keepsOnlyRecent: Boolean = false,
     ) : ScoutState
 
     /**

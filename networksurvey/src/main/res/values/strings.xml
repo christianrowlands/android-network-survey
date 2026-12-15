@@ -2776,6 +2776,8 @@
     <!-- %1$s is the types -->
     <string name="scout_plate_updating_body">%1$s won\'t be recorded until the update finishes.</string>
     <string name="scout_plate_out_of_range_body">The Scout keeps listening while it has room to store what it hears and sends it once it is back in range. In a busy area that room can run out in about 10 minutes, sooner on smaller boards; older Scout firmware stops after 5 minutes. The survey keeps going for everything else.</string>
+    <!-- scout_plate_out_of_range_body for a Scout that keeps only what fits in its memory while away: older firmware, or a board without PSRAM (ESP32-C3, C6) -->
+    <string name="scout_plate_out_of_range_recent_body">The Scout keeps listening for 5 minutes, but it keeps only what fits in its memory, so once it is back in range it sends just the last of what it heard. On smaller boards that is a few seconds. The survey keeps going for everything else.</string>
     <!-- Snackbars after the Wi-Fi source changes -->
     <string name="scout_snackbar_phone">Wi-Fi now comes from this phone. Switch back from the Scout row.</string>
     <string name="scout_snackbar_scout">Wi-Fi now comes from %1$s.</string>

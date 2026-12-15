@@ -324,6 +324,8 @@ sealed interface AttentionItemUi {
         val outage: ScoutOutage,
         val alsoBluetooth: Boolean,
         val types: List<RecordType> = listOf(RecordType.WIFI),
+        /** Out of range, the Scout keeps only what it heard last (see [LeftOutItem.Scout]). */
+        val keepsOnlyRecent: Boolean = false,
     ) : AttentionItemUi
 }
 
@@ -331,7 +333,7 @@ sealed interface AttentionItemUi {
 fun LeftOutItem.toAttentionItem(): AttentionItemUi = when (this) {
     is LeftOutItem.Type -> AttentionItemUi.Type(type, reason)
     is LeftOutItem.Dest -> AttentionItemUi.Dest(destination, reason)
-    is LeftOutItem.Scout -> AttentionItemUi.Scout(scoutName, outage, alsoBluetooth, types)
+    is LeftOutItem.Scout -> AttentionItemUi.Scout(scoutName, outage, alsoBluetooth, types, keepsOnlyRecent)
 }
 
 /** The compact Community upload row shown while an upload runs or waits to start ([running] false). */

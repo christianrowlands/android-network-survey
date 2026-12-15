@@ -188,6 +188,12 @@ class ScoutStateMapperTest {
     }
 
     @Test
+    fun outOfRange_saysAScoutWithout1_1AckedDeliveryKeepsOnlyItsNewestRecords() {
+        val out = ready.copy(phase = ScoutLinkPhase.CONNECTING, connectingSinceMs = 0, nowMs = 60_000, keepsOnlyRecent = true)
+        assertEquals(ScoutState.OutOfRange(scout, batteryMayBeEmpty = false, keepsOnlyRecent = true), map(out))
+    }
+
+    @Test
     fun heldRecords_withNoSurveyAreOfferedOnAConnectedScout_evenOverCatchUp() {
         val held = ready.copy(heldBytes = 30_720, catchUp = ScoutCatchUpTracker.Snapshot(backlogRecords = 10, ringFillPercent = 40))
         val state = map(held) as ScoutState.Connected

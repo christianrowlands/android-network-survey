@@ -37,6 +37,30 @@ class ScoutLinkStateTest {
     private val events = state.events(onEvent = {}, listeners = emptyList(), scoutId = { null })
 
     @Test
+    fun aLinkWithout1_1AckedDelivery_marksTheScoutAsKeepingOnlyItsNewestRecords_acrossLinks() {
+        fun inputs() = state.inputs(null, WifiSource.SCOUT, hasPermission = true, bluetoothOn = true, capturing = false)
+        // Not known before the first link
+        assertFalse(inputs().keepsOnlyRecent)
+
+        // A 1.1 board that declined acked delivery (its ring is not in PSRAM) answers like 1.0
+        val declined = HelloResult.newBuilder().setCompatible(true).setProtocolMinor(1).setRecordsAck(false).build()
+        events.onReady(ScoutLinkInfo(BoardInfo.getDefaultInstance(), 517, declined, ScoutCompatibility.COMPATIBLE))
+        events.onLinkLost(ScoutLinkFailure.LINK_LOST)
+        assertTrue(inputs().keepsOnlyRecent)
+        assertNull(inputs().orphanMaxMs)
+
+        val acked = HelloResult.newBuilder().setCompatible(true).setProtocolMinor(1).setRecordsAck(true).setOrphanMaxS(14_400).build()
+        events.onReady(ScoutLinkInfo(BoardInfo.getDefaultInstance(), 517, acked, ScoutCompatibility.COMPATIBLE))
+        events.onLinkLost(ScoutLinkFailure.LINK_LOST)
+        assertFalse(inputs().keepsOnlyRecent)
+        assertEquals(14_400_000L, inputs().orphanMaxMs)
+
+        events.onReady(ScoutLinkInfo(BoardInfo.getDefaultInstance(), 517, null, ScoutCompatibility.COMPATIBLE))
+        state.forgetScout()
+        assertFalse(inputs().keepsOnlyRecent)
+    }
+
+    @Test
     fun anOffStatus_marksTheScoutTurnedOffOnce_untilTheNextLinkOrConnect() {
         val heard = mutableListOf<ScoutLinkState.Event>()
         val offState = ScoutLinkState(clock)
