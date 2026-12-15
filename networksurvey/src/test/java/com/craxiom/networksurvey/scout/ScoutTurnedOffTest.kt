@@ -40,8 +40,8 @@ import org.robolectric.RuntimeEnvironment
 
 /**
  * A Scout that says it is turning itself off (Status `BOARD_STATE_OFF`) reads Turned off, not Out
- * of range, and the app stops reconnecting: the board stopped advertising. Connect, or a new
- * survey or Wi-Fi screen, tries again.
+ * of range. The board stopped advertising, so the app tries again only while a survey or Wi-Fi
+ * screen wants it, or on Connect or a new survey.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -65,7 +65,7 @@ class ScoutTurnedOffTest {
     }
 
     @Test
-    fun aScoutThatTurnsItselfOff_readsTurnedOff_andIsNotRetried_untilConnect() = runTest {
+    fun aScoutThatTurnsItselfOff_duringASurvey_readsTurnedOff_andComesBackByItself() = runTest {
         val manager = manager(this)
         val survey = Any()
         manager.requestCapture(survey, ScoutCapture())
@@ -75,7 +75,33 @@ class ScoutTurnedOffTest {
         turnOff()
         assertEquals(ScoutState.TurnedOff(manager.pairedScout.value!!), manager.state.value)
 
-        // No reconnect attempts while it is off, however long the survey runs
+        // The survey wants it, so the attempts go on with the backoff, and it still reads Turned off
+        advanceTimeBy(5 * 60_000L)
+        runCurrent()
+        assertTrue(opens.size > 1)
+        assertEquals(ScoutState.TurnedOff(manager.pairedScout.value!!), manager.state.value)
+
+        // The user turned it on: the next attempt connects without a tap
+        boardOn = true
+        advanceTimeBy(5 * 60_000L)
+        runCurrent()
+        assertTrue(manager.state.value.toString(), manager.state.value is ScoutState.Connected)
+        // Else the test would wait for the link, which never ends
+        parent.cancel()
+    }
+
+    @Test
+    fun aScoutThatTurnsItselfOff_withNoSurvey_isNotRetried_untilConnect() = runTest {
+        val manager = manager(this)
+        val page = Any()
+        manager.requestLink(page)
+        runCurrent()
+        assertTrue(manager.state.value.toString(), manager.state.value is ScoutState.Connected)
+
+        turnOff()
+        assertEquals(ScoutState.TurnedOff(manager.pairedScout.value!!), manager.state.value)
+
+        // Only the Scout page looks at it: no attempts while it is off
         advanceTimeBy(10 * 60_000L)
         runCurrent()
         assertEquals(1, opens.size)
@@ -97,21 +123,24 @@ class ScoutTurnedOffTest {
         runCurrent()
         turnOff()
         manager.release(first)
-        advanceTimeBy(60_000L)
         runCurrent()
-        assertEquals(1, opens.size)
+        // With the survey gone the attempts stop
+        val afterSurvey = opens.size
+        advanceTimeBy(10 * 60_000L)
+        runCurrent()
+        assertEquals(afterSurvey, opens.size)
         assertTrue(manager.state.value is ScoutState.TurnedOff)
 
         // It is still off when the next survey starts: Connecting, then the hint once 20 s pass
         manager.requestCapture(Any(), ScoutCapture())
         runCurrent()
-        assertEquals(2, opens.size)
+        assertEquals(afterSurvey + 1, opens.size)
         assertEquals(ScoutState.Connecting(manager.pairedScout.value!!, mayBeOff = false), manager.state.value)
         advanceTimeBy(ScoutStateMapper.OFF_HINT_MS)
         runCurrent()
         assertEquals(ScoutState.Connecting(manager.pairedScout.value!!, mayBeOff = true), manager.state.value)
         // The attempts go on with the backoff, as for any Scout that is not reached
-        assertTrue(opens.size > 2)
+        assertTrue(opens.size > afterSurvey + 1)
         // Else the test would wait for the reconnects, which never end
         parent.cancel()
     }

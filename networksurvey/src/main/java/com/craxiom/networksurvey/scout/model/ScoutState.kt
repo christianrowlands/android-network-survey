@@ -77,8 +77,8 @@ sealed interface ScoutState {
     /**
      * "NS-XXXX · Turned off": the Scout said it was turning itself off (`BoardStatus.state` OFF,
      * protocol 1.1: its power button, not used for a while, or an empty battery). It stopped
-     * advertising, so the app does not try to reconnect until the user asks (Connect) or a new
-     * survey or Wi-Fi screen needs it; the detail says how to turn it on. Never an error.
+     * advertising, so the app keeps trying only while a survey or Wi-Fi screen wants it, and
+     * otherwise waits for Connect or a new survey; the detail says how to turn it on. Never an error.
      */
     data class TurnedOff(override val scout: PairedScout) : ScoutState
 

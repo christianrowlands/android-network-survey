@@ -2772,7 +2772,7 @@
     <string name="scout_plate_cant_connect_body">%1$s won\'t be recorded until it connects. Unplug the Scout for 5 seconds and plug it back in.</string>
     <!-- %1$s lists the record types, like "Wi-Fi and Wi-Fi clients" -->
     <string name="scout_plate_turned_off_body">%1$s won\'t be recorded until it is on. Hold its IO0 button for 2 seconds, then tap Connect on the Scout page.</string>
-    <string name="scout_plate_turned_off_recording_body">Hold its IO0 button for 2 seconds to turn it on, then tap Connect on the Scout page. The survey keeps going for everything else.</string>
+    <string name="scout_plate_turned_off_recording_body">Hold its IO0 button for 2 seconds to turn it on, and it reconnects by itself. The survey keeps going for everything else.</string>
     <!-- %1$s is the types -->
     <string name="scout_plate_updating_body">%1$s won\'t be recorded until the update finishes.</string>
     <string name="scout_plate_out_of_range_body">The Scout keeps listening while it has room to store what it hears and sends it once it is back in range. In a busy area that room can run out in about 10 minutes, sooner on smaller boards; older Scout firmware stops after 5 minutes. The survey keeps going for everything else.</string>
@@ -2945,7 +2945,7 @@
     <string name="wifi_scout_out_of_range_title">%1$s is out of range</string>
     <string name="wifi_scout_cant_connect_title">Can\'t connect to %1$s</string>
     <string name="wifi_scout_turned_off_title">%1$s turned off</string>
-    <string name="wifi_scout_turned_off_body">Hold its IO0 button for 2 seconds to turn it on, then tap Connect on the Scout page.</string>
+    <string name="wifi_scout_turned_off_body">Hold its IO0 button for 2 seconds to turn it on, and it reconnects by itself.</string>
     <string name="wifi_scout_recording_reconnect_body">Wi-Fi shows up here once %1$s reconnects. The survey keeps recording everything else.</string>
     <string name="wifi_scout_connecting_title">Connecting to %1$s</string>
     <string name="wifi_scout_connecting_body">Hold it near this phone.</string>

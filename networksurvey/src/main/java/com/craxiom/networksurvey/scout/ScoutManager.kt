@@ -337,9 +337,11 @@ class ScoutManager internal constructor(
     private fun reconcile() {
         if (pairingJob == null) {
             val scout = mutablePairedScout.value
-            // A Scout that turned itself off stopped advertising: reconnecting would only spend battery
+            // A Scout that turned itself off stopped advertising. While a survey or Wi-Fi screen wants
+            // it, the attempts go on with the backoff, as for one out of range, so it comes back by
+            // itself once turned on; otherwise only Connect or a new survey tries again
             val reachable = scout != null && environment.isBluetoothOn() && environment.hasConnectPermission() &&
-                linkState.issue == null && !linkState.turnedOff
+                linkState.issue == null && (!linkState.turnedOff || scoutCaptureWanted())
             val owned = statusOwners.isNotEmpty() || scoutCaptureWanted() || updatingFirmware
             val capture = scoutCaptureWanted() && !updatingFirmware && !finish.holdsBoardStopped
             controller.setCapture(if (capture) captureOwners.values.reduce(ScoutCapture::merge) else null)

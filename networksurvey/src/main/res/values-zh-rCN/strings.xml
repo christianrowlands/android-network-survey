@@ -2321,7 +2321,7 @@
     <string name="scout_plate_pairing_lost_body">在重新配对之前将不会记录 %1$s。</string>
     <string name="scout_plate_cant_connect_body">在连接成功之前将不会记录 %1$s。请拔下 Scout 电源 5 秒后重新插上。</string>
     <string name="scout_plate_turned_off_body">在它开机之前将不会记录 %1$s。请按住其 IO0 按钮 2 秒，然后在 Scout 页面点按“连接”。</string>
-    <string name="scout_plate_turned_off_recording_body">请按住其 IO0 按钮 2 秒开机，然后在 Scout 页面点按“连接”。探测会继续记录其它内容。</string>
+    <string name="scout_plate_turned_off_recording_body">请按住其 IO0 按钮 2 秒开机，它会自动重新连接。探测会继续记录其它内容。</string>
     <string name="scout_plate_updating_body">在更新完成之前将不会记录 %1$s。</string>
     <string name="scout_plate_out_of_range_body">Scout 会在有空间存储时继续监听，回到范围内后会发送它听到的内容。在繁忙区域，这些空间大约 10 分钟就可能用完，较小的板子更快；旧版 Scout 固件会在 5 分钟后停止。探测的其它部分继续进行。</string>
     <string name="scout_plate_out_of_range_recent_body">Scout 会继续监听 5 分钟，但只保留内存中放得下的内容，因此回到范围内后只会发送它最后听到的部分。在较小的板子上只有几秒钟。探测的其它部分继续进行。</string>
@@ -2478,7 +2478,7 @@
     <string name="wifi_scout_out_of_range_title">%1$s 超出范围</string>
     <string name="wifi_scout_cant_connect_title">无法连接到 %1$s</string>
     <string name="wifi_scout_turned_off_title">%1$s 已关机</string>
-    <string name="wifi_scout_turned_off_body">请按住其 IO0 按钮 2 秒开机，然后在 Scout 页面点按“连接”。</string>
+    <string name="wifi_scout_turned_off_body">请按住其 IO0 按钮 2 秒开机，它会自动重新连接。</string>
     <string name="wifi_scout_recording_reconnect_body">%1$s 重新连接后，Wi-Fi 会显示在这里。探测会继续记录其它内容。</string>
     <string name="wifi_scout_connecting_title">正在连接到 %1$s</string>
     <string name="wifi_scout_connecting_body">请将其放在这台手机旁边。</string>
