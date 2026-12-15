@@ -4,10 +4,23 @@
 
 **WHAT'S NEW**
 * More > Help and about has a Discord row that opens the Network Survey community server, for questions, ideas and polls.
+* NS Scout keeps what it hears through Bluetooth dropouts. With Scout firmware 0.2.0, the app confirms each record and the Scout keeps each one until it is confirmed, so a dropout no longer loses what it heard: out of range, the Scout stores what it hears while it has room, and once back in range it sends it and the records are placed where they were heard using the phone's location history. Stopping a survey shows Finishing while the Scout sends the rest (Skip discards it), and records a Scout still holds with no survey running are offered for the next survey, with Save to a survey and Discard. Older Scout firmware, and boards without PSRAM (ESP32-C3, ESP32-C6 and an ESP32-S3 without PSRAM), keep working as before: they listen for 5 minutes without the phone and send only what still fits in their memory, and the Survey screen says so.
+* NS Scout turned-off handling: a Scout that turns itself off (its power button, 30 minutes unused, or an empty battery) shows Turned off instead of Out of range, and the app stops trying to reconnect until you tap Connect on the Scout page, start a survey or open a Wi-Fi screen that uses it. A Scout with a screen that is not found shows that it is probably off and how to turn it on. A survey is never ended by this; it keeps recording everything else.
+* NS Scout alerts during a survey: a notification on the new NS Scout alerts channel says when the Scout stopped listening on its own (too long without the phone, storage full, or a firmware update) and that Wi-Fi from that time is missing, and warns once at 20% and once at 10% battery. The Scout page also says why an idle Scout stopped its last survey.
+* The NS Scout's battery shows its fuel gauge charge on boards that have one (the LILYGO T-Display C5), so it matches the Scout's screen. Other boards keep the voltage estimate.
 * 5G cells can show their gNB ID and sector, the way LTE cells show their eNB ID and sector. Operators choose how many of the NCI's 36 bits are the gNB ID and phones are not told, so the app suggests the length for 19 network codes where public tower data shows it, and you can set your own for any network in Settings > 5G gNB ID lengths. Your own length always wins, and suggestions can be turned off. The Cellular screen, the Map card, survey points, the tower details and New towers show the gNB ID and sector; detail screens mark a suggested length as Suggested. On the Cellular screen, tap the gNB ID (or Set length) to see where the length comes from or to change it. The settings page and that sheet link to a Discord forum about gNB ID lengths. Other networks still show the NCI. ([#173](https://github.com/christianrowlands/android-network-survey/issues/173))
 
 **CHANGES TO KNOW ABOUT**
 * The Cellular screen labels a 5G cell's ID as NCI instead of CID.
+* NS Scout firmware updates must now carry an ML-DSA-87 signature as well as the Ed25519 one, and the app refuses a firmware release without both as an invalid signature.
+* A phone whose NS Analytics registration was removed (the phone or its workspace was deleted, or a newer registration replaced it) now treats that as the end of the registration and stops checking in with the old token, the way uploads already did.
+
+**BUG FIXES**
+* Stopping a survey with NS Scout Wi-Fi clients no longer leaves "Holding records for your next survey" on the Scout: the clients capture now stops with the survey.
+* The Survey screen's record counts include the NS Scout's last Wi-Fi and Wi-Fi clients records before Stop.
+* Every survey destination, NS Analytics included, gets a survey's first Phone state and Bluetooth records, which used to reach only Log files.
+* An NS Scout that restarted or was turned off between surveys no longer shows "Some data missed" when it held nothing the phone still needed.
+* GPS no longer stays on while scanning is paused because the MQTT queue is full, and a location fix from before a pause is no longer stamped on the first records after it.
 
 ## [2.1](https://github.com/christianrowlands/android-network-survey/releases/tag/v2.1) - 2026-11-25
 
