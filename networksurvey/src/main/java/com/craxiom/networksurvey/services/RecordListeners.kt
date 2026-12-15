@@ -35,6 +35,15 @@ class RecordListeners<L : Any>(private val isHolding: BooleanSupplier) : Iterabl
 
     override fun iterator(): Iterator<L> = listeners.iterator()
 
+    /** @return True if a sink is registered: a listener that is neither a live screen nor exempt. */
+    fun hasSinks(): Boolean = listeners.any { !reachesWhileHeld(it) }
+
+    /**
+     * @return True if [listener] is a sink and no other sink is registered: when it leaves, nothing
+     * is left to take (and count) a window it gets early.
+     */
+    fun isOnlySink(listener: L): Boolean = !reachesWhileHeld(listener) && listeners.none { it != listener && !reachesWhileHeld(it) }
+
     /**
      * Gives a record to every listener, or while records are held, only to those that may see them
      * ([reachesWhileHeld]). A listener that throws is logged and the rest still get the record.

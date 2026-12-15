@@ -1,5 +1,6 @@
 package com.craxiom.networksurvey.services.controller
 
+import androidx.annotation.VisibleForTesting
 import com.craxiom.messaging.WifiClientRecord
 import com.craxiom.messaging.WifiProbeRequestRecord
 import com.craxiom.networksurvey.board.v1.ClientObservation
@@ -152,20 +153,33 @@ class WifiClientsController @JvmOverloads constructor(
 
     /** Removes [listener], giving it what the open window holds so far first. */
     fun unregisterListener(listener: IWifiClientSurveyRecordListener) {
-        if (listener in sinks) {
-            source.peekPending(
-                { clients ->
-                    buildClients(clients, peek = true).takeIf { it.isNotEmpty() }
-                        ?.let { sinks.deliverTo(listener, LISTENER_NAME) { l -> l.onWifiClientRecords(it) } }
-                },
-                { probes ->
-                    buildProbes(probes, peek = true).takeIf { it.isNotEmpty() }
-                        ?.let { sinks.deliverTo(listener, LISTENER_NAME) { l -> l.onWifiProbeRequestRecords(it) } }
-                },
-            )
-        }
+        if (listener in sinks) source.peekPending({ handOverClients(listener, it) }, { handOverProbes(listener, it) })
         sinks.remove(listener)
         updateSource(stopAtOnce = true)
+    }
+
+    /**
+     * Gives a leaving [listener] the clients the open window holds so far. Counted only when it is
+     * the last sink: while others stay, the window is counted when it closes for them, but after
+     * the last one leaves (a Stop) it closes with no sink, so this is its one count.
+     */
+    @VisibleForTesting
+    internal fun handOverClients(listener: IWifiClientSurveyRecordListener, clients: List<ScoutHeard<ClientObservation>>) {
+        val records = buildClients(clients, peek = true).takeIf { it.isNotEmpty() } ?: return
+        val last = sinks.isOnlySink(listener)
+        if (sinks.deliverTo(listener, LISTENER_NAME) { it.onWifiClientRecords(records) } && last) {
+            service.onRecordsProcessed(RecordType.WIFI_CLIENTS, records.size)
+        }
+    }
+
+    /** The probes of the open window for a leaving [listener], counted as [handOverClients] says. */
+    @VisibleForTesting
+    internal fun handOverProbes(listener: IWifiClientSurveyRecordListener, probes: List<ScoutHeard<ProbeObservation>>) {
+        val records = buildProbes(probes, peek = true).takeIf { it.isNotEmpty() } ?: return
+        val last = sinks.isOnlySink(listener)
+        if (sinks.deliverTo(listener, LISTENER_NAME) { it.onWifiProbeRequestRecords(records) } && last) {
+            service.onRecordsProcessed(RecordType.WIFI_CLIENTS, records.size)
+        }
     }
 
     fun registerLiveListener(listener: IWifiClientLiveListener) {

@@ -652,9 +652,12 @@ public class SurveyRecordProcessor
 
     /**
      * Gives one listener that is about to leave a part of the NS Scout's open window, on the calling
-     * thread so the listener still takes it before it closes. Not counted: the whole window is
-     * counted when it closes for the listeners that stay. Each record takes the number it keeps
+     * thread so the listener still takes it before it closes. Each record takes the number it keeps
      * when the window closes, so the leaving and the staying sinks agree and no number is skipped.
+     * <p>
+     * Counted only when the listener is the last sink: while others stay, the whole window is
+     * counted when it closes for them. When the last one leaves (a Stop), the window closes with no
+     * sink to take it, so this is its one count, made while the survey's session is still open.
      *
      * @param listener The leaving listener.
      * @param beacons  What the Scout has heard so far in one open window.
@@ -663,10 +666,15 @@ public class SurveyRecordProcessor
     {
         final List<WifiRecordWrapper> all = scoutBeacons.peeked(beacons);
         if (all.isEmpty()) return;
-        final List<WifiRecordWrapper> records = listener.wantsExcludedRecords()
-                ? all : withoutRecordsHeardInZone(all.stream().filter(record -> !record.isExcluded()).collect(Collectors.toList()));
+        final List<WifiRecordWrapper> sinkRecords =
+                withoutRecordsHeardInZone(all.stream().filter(record -> !record.isExcluded()).collect(Collectors.toList()));
+        final List<WifiRecordWrapper> records = listener.wantsExcludedRecords() ? all : sinkRecords;
         if (records.isEmpty()) return;
-        wifiSurveyRecordListeners.deliverTo(listener, WIFI_LISTENER, l -> l.onWifiBeaconSurveyRecords(records));
+        final boolean lastSink = wifiSurveyRecordListeners.isOnlySink(listener);
+        if (wifiSurveyRecordListeners.deliverTo(listener, WIFI_LISTENER, l -> l.onWifiBeaconSurveyRecords(records)) && lastSink)
+        {
+            countRecords(RecordType.WIFI, sinkRecords.size());
+        }
     }
 
     /**
@@ -3256,8 +3264,12 @@ public class SurveyRecordProcessor
             }
         });
 
-        // Count only what the sinks got
-        if (reachedSinks) countRecords(RecordType.WIFI, sinkRecords.size());
+        // Count only what the sinks got. An NS Scout window that closes after the last sink left
+        // (the drain at Stop) reaches none; that sink's early copy already counted it.
+        if (reachedSinks && (includeLiveViews || wifiSurveyRecordListeners.hasSinks()))
+        {
+            countRecords(RecordType.WIFI, sinkRecords.size());
+        }
 
         // Passive listeners (the Watchlist detector) always get all records, including excluded
         // SSIDs, so the user can be alerted on a network even when it is excluded from logging.
