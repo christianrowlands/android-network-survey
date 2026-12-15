@@ -22,6 +22,10 @@ object ScoutAlertNotification {
     const val CHANNEL_ID = "scout_alerts"
 
     private const val STOPPED_ID = 31_001
+    private const val BATTERY_ID = 31_002
+
+    /** At or below this the battery alert says the Scout turns itself off soon. */
+    private const val CRITICAL_PERCENT = 10
 
     /** What an alert says. */
     data class Content(val title: String, val text: String)
@@ -45,20 +49,26 @@ object ScoutAlertNotification {
                 resources.getString(R.string.scout_alert_stopped_text, resources.getString(why)),
             )
         }
+
+        is ScoutAlert.BatteryLow -> Content(
+            resources.getString(R.string.scout_alert_battery_title, alert.scoutName, alert.percent),
+            resources.getString(if (alert.threshold <= CRITICAL_PERCENT) R.string.scout_alert_battery_critical_text else R.string.scout_alert_battery_low_text),
+        )
     }
 
     /** Posts [alert]. Without the notification permission it is only logged. */
     fun show(context: Context, alert: ScoutAlert) {
         val content = content(context.resources, alert) ?: return
         createNotificationChannel(context)
-        val id = when (alert) {
-            is ScoutAlert.StoppedOnItsOwn -> STOPPED_ID
+        val (id, icon) = when (alert) {
+            is ScoutAlert.StoppedOnItsOwn -> STOPPED_ID to R.drawable.ic_sensors_off
+            is ScoutAlert.BatteryLow -> BATTERY_ID to R.drawable.ic_battery_alert
         }
         val open = Intent(context, NetworkSurveyActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_sensors_off)
+            .setSmallIcon(icon)
             .setContentTitle(content.title)
             .setContentText(content.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(content.text))

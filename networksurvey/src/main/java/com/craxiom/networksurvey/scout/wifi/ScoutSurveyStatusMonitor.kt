@@ -29,7 +29,8 @@ import java.util.function.Supplier
  * from the Scout stops or starts being recorded (nothing else in the service changes at that
  * moment) and when a survey's 30 second start grace ends, and the stall watchdog learns that a
  * quiet record counter during a Scout outage is expected. It also tells the user, once per survey,
- * what [ScoutSurveyAlerts] picks out of the Scout's Status: a survey the Scout stopped on its own.
+ * what [ScoutSurveyAlerts] picks out of the Scout's Status: a survey the Scout stopped on its own,
+ * and its battery at 20% and at 10%.
  *
  * @param wifiSource Where Wi-Fi comes from right now.
  * @param surveyStartMs When the survey session started, null when none runs.

@@ -2831,6 +2831,10 @@
     <string name="scout_alert_stopped_title">%1$s stopped listening</string>
     <!-- %1$s is one of the scout_stopped_ reasons -->
     <string name="scout_alert_stopped_text">%1$s. Wi-Fi from while it was stopped is missing from this survey.</string>
+    <!-- %1$s is the Scout's name, like NS-91AA; %2$d is its battery charge in percent -->
+    <string name="scout_alert_battery_title">%1$s battery at %2$d%%</string>
+    <string name="scout_alert_battery_low_text">Charge it soon. Once it runs out, this survey stops getting Wi-Fi from it.</string>
+    <string name="scout_alert_battery_critical_text">It turns itself off soon. Plug it in to keep Wi-Fi from it in this survey.</string>
     <string name="scout_now_hearing">Hearing</string>
     <string name="scout_now_hearing_value">%1$s frames/s</string>
     <string name="scout_now_hearing_none">Not listening</string>

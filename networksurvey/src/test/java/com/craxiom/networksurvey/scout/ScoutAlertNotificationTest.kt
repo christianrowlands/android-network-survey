@@ -43,6 +43,16 @@ class ScoutAlertNotificationTest {
     }
 
     @Test
+    fun theBatteryAlert_saysTheCharge_andMoreUrgentlyAt10() {
+        val low = ScoutAlertNotification.content(resources, ScoutAlert.BatteryLow("NS-91AA", 19, 20))
+        assertEquals("NS-91AA battery at 19%", low?.title)
+        assertEquals("Charge it soon. Once it runs out, this survey stops getting Wi-Fi from it.", low?.text)
+        val critical = ScoutAlertNotification.content(resources, ScoutAlert.BatteryLow("NS-91AA", 9, 10))
+        assertEquals("NS-91AA battery at 9%", critical?.title)
+        assertEquals("It turns itself off soon. Plug it in to keep Wi-Fi from it in this survey.", critical?.text)
+    }
+
+    @Test
     fun theScoutPage_saysWhyAnIdleScoutStoppedItsLastSurvey() {
         val idle = ScoutState.Connected(scout, batteryPercent = 50, channel = 0, framesPerSecond = 0, capturing = false, dataMissed = false)
         fun doing(reason: StopReason) = ScoutPageText.doing(

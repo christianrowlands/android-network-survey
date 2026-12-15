@@ -2375,6 +2375,9 @@
     <string name="scout_alert_channel_description">探测期间 NS Scout 自行停止监听或电量不足时通知</string>
     <string name="scout_alert_stopped_title">%1$s 已停止监听</string>
     <string name="scout_alert_stopped_text">%1$s。停止期间的 Wi-Fi 未记录在本次探测中。</string>
+    <string name="scout_alert_battery_title">%1$s 电量 %2$d%%</string>
+    <string name="scout_alert_battery_low_text">请尽快充电。电量耗尽后，本次探测将不再记录来自它的 Wi-Fi。</string>
+    <string name="scout_alert_battery_critical_text">它即将自动关机。请接通电源，以便本次探测继续记录来自它的 Wi-Fi。</string>
     <string name="scout_now_hearing">接收</string>
     <string name="scout_now_hearing_value">%1$s 帧/秒</string>
     <string name="scout_now_hearing_none">未在监听</string>
