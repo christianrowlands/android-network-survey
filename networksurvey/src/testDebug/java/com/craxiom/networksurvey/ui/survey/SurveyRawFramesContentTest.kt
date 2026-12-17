@@ -5,7 +5,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,7 +28,6 @@ import com.craxiom.networksurvey.ui.survey.model.SurveyUiStateMapper
 import com.craxiom.networksurvey.ui.survey.sheets.ChangeSetupSheet
 import com.craxiom.networksurvey.ui.theme.NsTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,9 +36,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Raw frames on the Survey screen: the privacy question at every place it gets turned on (its tile,
- * the Change sheet, a saved setup), the tile's "Turn on Log files" hint, and the Records panel's
- * own raw line with its storage-full state.
+ * Raw frames on the Survey screen: it turns on at once wherever it is turned on (its tile, the
+ * Change sheet, a saved setup), the tile's "Turn on Log files" hint, and the Records panel's own raw
+ * line with its storage-full state.
  */
 @RunWith(RobolectricTestRunner::class)
 // Espresso reflects on InputManager.getInstance(), which API 37 removed; see SurveyScreenContentTest.
@@ -65,31 +63,13 @@ class SurveyRawFramesContentTest {
         }
     }
 
-    private val title get() = string(R.string.survey_raw_confirm_title)
-    private val confirm get() = string(R.string.survey_raw_confirm_action)
     private val rawName get() = string(R.string.survey_type_wifi_raw)
 
     @Test
-    fun tile_asksFirst_andCancelLeavesItOff() {
+    fun tile_turnsRawFramesOnAndOff_withoutAQuestion() {
         show(state())
         compose.onNodeWithText(rawName).performScrollTo().performClick()
-        compose.onNodeWithText(title).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.survey_raw_confirm_body)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.cancel)).performClick()
-        assertTrue(calls.isEmpty())
-        assertEquals(0, compose.onAllNodesWithText(title).fetchSemanticsNodes().size)
-
-        compose.onNodeWithText(rawName).performScrollTo().performClick()
-        compose.onNodeWithText(confirm).performClick()
         assertEquals(listOf("toggle:WIFI_RAW"), calls)
-    }
-
-    @Test
-    fun tile_turningRawFramesOff_asksNothing() {
-        show(state(types = setOf(RecordType.WIFI, RecordType.WIFI_RAW)))
-        compose.onNodeWithText(rawName).performScrollTo().performClick()
-        assertEquals(listOf("toggle:WIFI_RAW"), calls)
-        assertEquals(0, compose.onAllNodesWithText(title).fetchSemanticsNodes().size)
     }
 
     @Test
@@ -105,24 +85,16 @@ class SurveyRawFramesContentTest {
     }
 
     @Test
-    fun savedSetup_withRawFrames_asksFirst_andOneWithoutPicksAtOnce() {
+    fun savedSetup_withRawFrames_picksAtOnce() {
         val raw = SurveySetup("raw", "Raw walk", setOf(RecordType.WIFI, RecordType.WIFI_RAW), setOf(Destination.LOG_FILES))
-        val plain = SurveySetup("plain", "Plain walk", setOf(RecordType.CELLULAR), setOf(Destination.LOG_FILES))
-        show(state(saved = listOf(raw, plain)))
-
+        show(state(saved = listOf(raw)))
         compose.onNodeWithContentDescription(string(R.string.survey_setups_heading)).performClick()
         compose.onNodeWithText("Raw walk").performClick()
-        compose.onNodeWithText(title).assertIsDisplayed()
-        compose.onNodeWithText(confirm).performClick()
         assertEquals(listOf("pick:raw"), calls)
-
-        compose.onNodeWithContentDescription(string(R.string.survey_setups_heading)).performClick()
-        compose.onNodeWithText("Plain walk").performClick()
-        assertEquals(listOf("pick:raw", "pick:plain"), calls)
     }
 
     @Test
-    fun changeSheet_asksBeforeTheDraftHoldsRawFrames() {
+    fun changeSheet_addsRawFramesToTheDraft_withoutAQuestion() {
         val start = SurveySetup.custom(setOf(RecordType.WIFI), setOf(Destination.LOG_FILES))
         compose.setContent {
             NsTheme(darkTheme = false) {
@@ -136,11 +108,6 @@ class SurveyRawFramesContentTest {
             }
         }
         compose.onNodeWithText(rawName).performScrollTo().performClick()
-        // The sheet has a Cancel of its own; the dialog's is the newest
-        compose.onAllNodesWithText(string(R.string.cancel)).onLast().performClick()
-        assertEquals(0, compose.onAllNodesWithText(title).fetchSemanticsNodes().size)
-        compose.onNodeWithText(rawName).performScrollTo().performClick()
-        compose.onNodeWithText(confirm).performClick()
         compose.onNodeWithText(string(R.string.survey_apply_now)).performClick()
         assertEquals(listOf("apply:${listOf(RecordType.WIFI, RecordType.WIFI_RAW)}"), calls)
     }

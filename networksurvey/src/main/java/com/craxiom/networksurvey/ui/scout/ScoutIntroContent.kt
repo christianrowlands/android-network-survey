@@ -37,11 +37,11 @@ import com.craxiom.networksurvey.ui.theme.NsTheme
 
 /**
  * The NS Scout page before a Scout is paired: what the Scout is and adds over the phone, what to
- * buy, and the one-time install from a computer (with a link to share to that computer). Add a
- * Scout sits in the page's bottom bar. Every claim here is checked against the firmware's README.
+ * buy, and the one-time install from a computer (with a link to share to that computer). Get a
+ * Scout and Add a Scout sit in the page's bottom bar. Every claim here is checked against the firmware's README.
  */
 @Composable
-fun ColumnScope.ScoutIntroContent(onShareInstallLink: () -> Unit, onOpenScoutSite: () -> Unit) {
+fun ColumnScope.ScoutIntroContent(onShareInstallLink: () -> Unit) {
     NsPanel {
         Column(verticalArrangement = Arrangement.spacedBy(NsTheme.spacing.m)) {
             Row(horizontalArrangement = Arrangement.spacedBy(NsTheme.spacing.m), verticalAlignment = Alignment.CenterVertically) {
@@ -59,10 +59,10 @@ fun ColumnScope.ScoutIntroContent(onShareInstallLink: () -> Unit, onOpenScoutSit
                     )
                 }
             }
+            // What the phone can't do comes first; the scan limit is the Android-only reason next
+            Benefit(R.drawable.ic_devices, R.string.scout_intro_clients)
             Benefit(R.drawable.ic_speed, R.string.scout_intro_no_limit)
             Benefit(R.drawable.ic_wifi, R.string.scout_intro_bands)
-            Benefit(R.drawable.ic_shield, R.string.scout_intro_details)
-            Benefit(R.drawable.ic_devices, R.string.scout_intro_clients)
             Benefit(R.drawable.ic_hearing, R.string.scout_intro_listens)
         }
     }
@@ -87,7 +87,6 @@ fun ColumnScope.ScoutIntroContent(onShareInstallLink: () -> Unit, onOpenScoutSit
         val inset = ButtonDefaults.TextButtonContentPadding.calculateStartPadding(LocalLayoutDirection.current)
         NsActionRow(Modifier.offset(x = -inset)) {
             IconTextAction(R.drawable.ic_share, R.string.scout_install_share, onShareInstallLink)
-            IconTextAction(R.drawable.ic_open_in_new, R.string.scout_where_to_buy, onOpenScoutSite)
         }
     }
 }
@@ -100,7 +99,7 @@ private fun Benefit(@DrawableRes icon: Int, @StringRes text: Int) {
     }
 }
 
-/** A 48dp text action with a leading glyph ("Share link", "Where to buy"). */
+/** A 48dp text action with a leading glyph ("Share link"). */
 @Composable
 internal fun IconTextAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.heightIn(min = NsTheme.spacing.touchTarget)) {

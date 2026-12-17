@@ -126,7 +126,7 @@ class OnboardingSmokeTest {
     }
 
     private companion object {
-        const val INTRO_TITLE = "Walk around. It records what the radios see."
+        const val INTRO_TITLE = "Walk around. It collects what the radios see"
         const val PERMISSIONS_TITLE = "Permissions, and why"
         const val CONTINUE = "Continue"
         const val FILES = "Files on this phone"

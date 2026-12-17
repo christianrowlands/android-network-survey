@@ -2,6 +2,8 @@ package com.craxiom.networksurvey.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -15,7 +17,8 @@ import com.craxiom.networksurvey.ui.common.NsRow
 import com.craxiom.networksurvey.ui.theme.NsTheme
 
 /**
- * The five scan intervals in one form: a number field each, with what the interval does under it.
+ * The five scan intervals in one form: the battery cost once at the top, then a number field each,
+ * with what the interval does under it.
  * An interval the organization set shows as a locked row instead of a field. Save stores every
  * changed interval (Bluetooth is raised to its minimum by the view model).
  *
@@ -49,6 +52,11 @@ fun ScanRatesSheet(
         onDismiss = onDismiss,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(NsTheme.spacing.s)) {
+            Text(
+                text = stringResource(R.string.settings_scan_rates_battery),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             ScanRate.entries.forEach { rate ->
                 val setting = rates.getValue(rate)
                 if (setting.locked) {

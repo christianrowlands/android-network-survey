@@ -20,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.semantics
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.survey.model.Destination
@@ -69,7 +72,7 @@ fun UpgradeWelcomeContent(setup: UpgradeWelcomeSetup, onDone: () -> Unit, modifi
                     CardTitle(stringResource(R.string.upgrade_welcome_title))
                     CardBody(stringResource(R.string.upgrade_welcome_body))
                     YourSetup(setup)
-                    CardBody(stringResource(R.string.upgrade_welcome_tabs))
+                    TabList()
                 }
             }
             NsPrimaryCta(
@@ -83,6 +86,32 @@ fun UpgradeWelcomeContent(setup: UpgradeWelcomeSetup, onDone: () -> Unit, modifi
         }
     }
 }
+
+/** The three tabs as a short list, each tab name in bold before what it has. */
+@Composable
+private fun TabList() {
+    Column(verticalArrangement = Arrangement.spacedBy(NsTheme.spacing.xs)) {
+        TABS.forEach { (name, what) ->
+            val tab = stringResource(name)
+            val line = stringResource(R.string.upgrade_welcome_tab_line, tab, stringResource(what))
+            val start = line.indexOf(tab)
+            Text(
+                text = buildAnnotatedString {
+                    append(line)
+                    if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface), start, start + tab.length)
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private val TABS = listOf(
+    R.string.nav_signals to R.string.upgrade_welcome_tab_signals,
+    R.string.nav_map to R.string.upgrade_welcome_tab_map,
+    R.string.nav_more to R.string.upgrade_welcome_tab_more,
+)
 
 /**
  * "Your survey": the setup as one sentence, whether it starts on its own, and how to use a saved

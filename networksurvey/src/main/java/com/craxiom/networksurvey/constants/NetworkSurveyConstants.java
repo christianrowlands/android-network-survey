@@ -261,6 +261,8 @@ public class NetworkSurveyConstants
     public static final String PROPERTY_MQTT_START_ON_BOOT = "mqtt_start_on_boot";
 
     public static final String PROPERTY_SHOW_CONFIG_UPLOAD_DIALOG = "show_configuration_upload_dialog";
+    /** Set once the user has seen the explanation shown before the Community databases are first turned on. */
+    public static final String PROPERTY_COMMUNITY_INTRO_SEEN = "community_intro_seen";
     public static final String PROPERTY_UPLOAD_TO_OPENCELLID = "upload_to_opencellid";
     public static final String PROPERTY_ANONYMOUS_OPENCELLID_UPLOAD = "anonymous_opencellid_upload";
     public static final String PROPERTY_UPLOAD_TO_BEACONDB = "upload_to_beacondb";

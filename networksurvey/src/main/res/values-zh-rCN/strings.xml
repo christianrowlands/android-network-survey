@@ -693,7 +693,6 @@
     <string name="uploader_no_internet_message">由于没有互联网连接，无法上传。</string>
     <string name="cancel">取消</string>
     <string name="upload">上传</string>
-    <string name="preferences">偏好设置</string>
     <string name="show_upload_dialog_pref_title">每次上传前询问</string>
     <string name="uploader_enqueued">上传失败，稍后将重试。</string>
     <string name="uploader_waiting_to_start">手机具备运行条件后将立即开始上传。</string>
@@ -843,7 +842,6 @@
     <string name="onboarding_permissions_footnote">开启蓝牙和通话记录功能时，会分别申请各自的权限。</string>
     <string name="onboarding_location_off">本机位置已关闭。</string>
     <string name="onboarding_destination_body">先选一个起点。您随时可以在探测页更改。</string>
-    <string name="onboarding_choice_ns_analytics">我团队的 NS Analytics 工作区</string>
     <string name="onboarding_choice_ns_analytics_summary">上传到您的工作区。接下来将连接本机。</string>
     <string name="onboarding_choice_files">本机文件</string>
     <string name="onboarding_choice_files_summary">可分享或从手机复制出去的 CSV 日志文件。</string>
@@ -855,10 +853,8 @@
     <string name="upgrade_welcome_auto_start">手机开机或应用打开时，它会自动开始。</string>
     <string name="upgrade_welcome_device_status_sentence">将仅向 %1$s 发送设备状态。</string>
     <string name="upgrade_welcome_mqtt_saved">您的 MQTT 代理服务器已保存。开启 %1$s 即可使用；它接收的记录类型与探测中的其他内容相同。</string>
-    <string name="upgrade_welcome_tabs">信号页提供蜂窝网络、Wi-Fi、蓝牙和 GNSS 的实时视图。地图页显示基站和您的探测点。更多页包含目标端、关注列表等工具以及设置。</string>
     <string name="upgrade_welcome_done">知道了</string>
     <!-- NS Analytics Deep Link - Already Registered -->
-    <string name="ns_analytics_qr_detected_title">NS Analytics 二维码</string>
     <string name="ns_analytics_already_registered_message">您当前已注册到“%1$s”工作区。</string>
     <string name="ns_analytics_new_workspace_detected">检测到新工作区：%1$s</string>
     <!-- NS Analytics Upload Status -->
@@ -2340,7 +2336,6 @@
     <string name="scout_intro_tagline">为本应用监听 Wi-Fi 的小型扩展板</string>
     <string name="scout_intro_no_limit">在探测期间或 Wi-Fi 页面上持续监听，不受 Android 扫描限制。</string>
     <string name="scout_intro_bands">可监听 2.4 GHz；ESP32-C5 开发板还支持 5 GHz。</string>
-    <string name="scout_intro_details">补充安全详情、噪声，以及每个接入点的繁忙程度。</string>
     <string name="scout_intro_listens">它只监听，从不发射 Wi-Fi 信号，并通过蓝牙与这台手机通信。</string>
     <string name="scout_need_heading">您需要准备</string>
     <!-- %1$s is the recommended board, ESP32-C5-DevKitC-1, shown in bold -->
@@ -2350,7 +2345,6 @@
     <string name="scout_install_body">请用装有 Chrome 或 Edge 的电脑操作一次。用 USB 数据线连接开发板并打开 %1$s。之后的更新可通过本应用经蓝牙安装。</string>
     <string name="scout_install_share">分享链接</string>
     <string name="scout_install_share_text">请用装有 Chrome 或 Edge 的电脑安装 NS Scout 软件：%1$s</string>
-    <string name="scout_where_to_buy">购买渠道</string>
     <string name="scout_add">添加 Scout</string>
     <!-- The NS Scout page with a Scout paired. %1$s is the Scout's name -->
     <string name="scout_not_in_use_body">已与这台手机配对。在您切回之前，Wi-Fi 来自这台手机。</string>
@@ -2674,9 +2668,6 @@
     <string name="scout_fw_error_unexpected">%1$s 重启后运行的是固件 %2$s，而不是 %3$s。</string>
     <string name="scout_fw_error_canceled">更新已取消。%1$s 保留当前固件。</string>
     <!-- NS Scout: Raw frames -->
-    <string name="survey_raw_confirm_title">保存原始 Wi-Fi 帧？</string>
-    <string name="survey_raw_confirm_body">原始帧包含附近设备的地址与网络名称，其中也包括他人的设备。它们只会保存到这台手机的日志文件，绝不会发送到任何地方。</string>
-    <string name="survey_raw_confirm_action">保存原始帧</string>
     <string name="survey_records_raw_saved">%1$s 已保存 · %2$s</string>
     <string name="survey_records_raw_storage_full_word">存储空间已满</string>
     <string name="survey_records_raw_failed_word">已停止</string>

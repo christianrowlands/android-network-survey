@@ -183,6 +183,11 @@ private fun dialogActions(
         camera.request()
     }
 
+    override fun onScanNewCode() {
+        viewModel.dismissRegistrationError()
+        camera.request()
+    }
+
     override fun onConfirmDisconnect() {
         closeDialog()
         viewModel.unregisterDevice()

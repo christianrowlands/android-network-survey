@@ -17,7 +17,6 @@ import com.craxiom.networksurvey.survey.model.SurveySetup
 import com.craxiom.networksurvey.survey.status.LeftOutItem
 import com.craxiom.networksurvey.survey.status.LeftOutItems
 import com.craxiom.networksurvey.ui.survey.model.DestinationInfo
-import com.craxiom.networksurvey.ui.survey.model.ItemLock
 import com.craxiom.networksurvey.ui.survey.model.LocationStatus
 import com.craxiom.networksurvey.ui.survey.model.SurveyInputs
 import com.craxiom.networksurvey.ui.survey.model.SurveyUiStateMapper
@@ -30,7 +29,7 @@ import org.junit.Test
 /**
  * The Raw frames record type on the Survey screen: hidden without a paired Scout, "Needs NS-A1B2"
  * with the phone as the source, the no-destination look (never a file) without Log files, its own
- * Records line instead of a bar segment, and when the privacy question is asked.
+ * Records line instead of a bar segment.
  */
 class SurveyRawFramesGatingTest {
     private val scout = ScoutWifiTestData.scout
@@ -128,22 +127,6 @@ class SurveyRawFramesGatingTest {
             ),
         )
         assertTrue(LeftOutItems.of(runtime, wifiOff = false).none { it is LeftOutItem.Type })
-    }
-
-    @Test
-    fun `the privacy question is asked only when raw frames are newly turned on and offered`() {
-        val tiles = SurveyUiStateMapper.map(inputs(types = setOf(RecordType.WIFI))).tiles
-        val withRaw = setOf(RecordType.WIFI, RecordType.WIFI_RAW)
-        assertTrue(RawFramesConfirmation.isNeeded(setOf(RecordType.WIFI), withRaw, tiles))
-        assertFalse(RawFramesConfirmation.isNeeded(withRaw, withRaw, tiles))
-        assertFalse(RawFramesConfirmation.isNeeded(withRaw, setOf(RecordType.WIFI), tiles))
-        // No tile without a Scout: nothing to ask
-        val noScout = SurveyUiStateMapper.map(inputs(ScoutState.NotPaired, types = setOf(RecordType.WIFI))).tiles
-        assertFalse(RawFramesConfirmation.isNeeded(setOf(RecordType.WIFI), withRaw, noScout))
-        // The organization turned them on: the tile isn't the user's to change
-        val orgOn = SurveyUiStateMapper.map(inputs(restrictions = mapOf(SurveyMdmKeys.SURVEY_WIFI_RAW to SurveyMdmKeys.VALUE_ON))).tiles
-        assertEquals(ItemLock.ORGANIZATION, orgOn.single { it.type == RecordType.WIFI_RAW }.lock)
-        assertFalse(RawFramesConfirmation.isNeeded(setOf(RecordType.WIFI), withRaw, orgOn))
     }
 
     private companion object {

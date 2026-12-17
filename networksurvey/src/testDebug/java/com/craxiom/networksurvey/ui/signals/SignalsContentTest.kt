@@ -111,7 +111,7 @@ class SignalsContentTest {
         val state = scanStripState(SignalsSubTab.CELLULAR, recordingCellular, 5, mint)
         assertEquals(ScanStripState(StripState.RECORDING, 5, mint), state)
         compose.showPage { ScanStrip(state) }
-        compose.onNodeWithContentDescription("SIM 1, Mint. Recording, scans every 5 seconds").assertIsDisplayed()
+        compose.onNodeWithContentDescription("SIM 1, Mint. Surveying, scans every 5 seconds").assertIsDisplayed()
     }
 
     @Test
@@ -161,7 +161,7 @@ class SignalsContentTest {
         val longCarrier = mint.copy(carrier = "A Very Long Mobile Virtual Network Operator Name")
         compose.showPage(largeFont = true) { ScanStrip(scanStripState(SignalsSubTab.CELLULAR, recordingCellular, 10, longCarrier)) }
         compose.onNodeWithContentDescription(
-            "SIM 1, A Very Long Mobile Virtual Network Operator Name. Recording, scans every 10 seconds"
+            "SIM 1, A Very Long Mobile Virtual Network Operator Name. Surveying, scans every 10 seconds"
         ).assertIsDisplayed()
     }
 }

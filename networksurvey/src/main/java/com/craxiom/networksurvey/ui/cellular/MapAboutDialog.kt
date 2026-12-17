@@ -12,7 +12,11 @@ import com.craxiom.networksurvey.ui.common.dialogs.NsMessageDialog
 fun MapAboutDialog(onDismiss: () -> Unit) {
     NsMessageDialog(
         title = stringResource(R.string.map_about_title),
-        message = stringResource(R.string.map_about_towers) + "\n\n" + stringResource(R.string.survey_points_info),
+        message = stringResource(R.string.map_about_towers) + "\n\n" + stringResource(
+            R.string.survey_points_info,
+            stringResource(R.string.map_action_layers),
+            stringResource(R.string.survey_points_layer_title),
+        ),
         onDismiss = onDismiss,
         icon = Icons.Outlined.Info,
     )

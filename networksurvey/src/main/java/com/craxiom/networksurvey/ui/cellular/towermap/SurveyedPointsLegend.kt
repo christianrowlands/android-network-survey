@@ -115,20 +115,21 @@ fun SurveyedPointsOptionsSheet(
  */
 @Composable
 fun SurveyPointsAboutDialog(onDismiss: () -> Unit) {
+    // What a dot is comes first; where points come from and how long they stay follow
     val message = listOf(
-        stringResource(R.string.survey_points_about_sources),
-        stringResource(R.string.survey_points_about_filters),
+        stringResource(R.string.survey_points_about_reading),
         stringResource(
             R.string.survey_points_about_spacing,
             SurveyedPointGate.WALKING_THRESHOLD_METERS,
             DbUploadStore.DISTANCE_MOVED_THRESHOLD_METERS,
             DbUploadStore.ACCURACY_THRESHOLD_METERS,
         ),
+        stringResource(R.string.survey_points_about_sources),
+        stringResource(R.string.survey_points_about_filters),
         stringResource(
             R.string.survey_points_about_storage,
             CountFormat.format(SurveyedPointStore.MAX_ROWS)
         ),
-        stringResource(R.string.survey_points_about_reading),
     ).joinToString("\n\n")
 
     NsMessageDialog(

@@ -54,8 +54,8 @@ class PrivacyZonesContentTest {
     fun theInfoCard_namesTheExceptions_andLeadsToTheSsidList() {
         show(PrivacyZonesUiState())
 
-        compose.onNodeWithText("watchlist alerts still go off", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("device status is still saved and sent, without a location", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("except watchlist alerts", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("device status, without a location", substring = true).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.ssid_exclusion_list_title)).performScrollTo().performClick()
 
         assertEquals(listOf("ssids"), calls)
@@ -110,8 +110,8 @@ class PrivacyZonesContentTest {
 
         compose.onNodeWithText(string(R.string.privacy_zones_how_title)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("accurate to 500m or better", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("recording stays paused until it gets one", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("a little wider than the circle", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("it stays paused until it gets one", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("the area checked is a little wider", substring = true).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.privacy_zones_info_queues)).performScrollTo().assertIsDisplayed()
     }
 

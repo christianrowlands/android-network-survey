@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import timber.log.Timber
 
 /** Where the last first run card sends the data. */
-enum class OnboardingChoice { NS_ANALYTICS, LOG_FILES, DECIDE_LATER }
+enum class OnboardingChoice { NS_ANALYTICS, COMMUNITY, LOG_FILES, DECIDE_LATER }
 
 /**
  * The upgraded user's own setup, for the welcome: what it records, where it goes, and whether it
@@ -108,6 +108,7 @@ class OnboardingViewModel @JvmOverloads constructor(
         val setup = store.getCurrentSetup()
         when (choice) {
             OnboardingChoice.NS_ANALYTICS -> store.setCurrentSetup(SurveySetup.custom(setup.recordTypes, setOf(Destination.NS_ANALYTICS)))
+            OnboardingChoice.COMMUNITY -> store.setCurrentSetup(SurveySetup.custom(setup.recordTypes, setOf(Destination.COMMUNITY)))
             OnboardingChoice.LOG_FILES -> store.setCurrentSetup(SurveySetup.custom(setup.recordTypes, setOf(Destination.LOG_FILES)))
             OnboardingChoice.DECIDE_LATER, null -> Unit
         }

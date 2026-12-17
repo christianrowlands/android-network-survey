@@ -74,7 +74,7 @@ private const val COUNT_SEPARATOR = " · "
  * @param counts Joined on one line, for example "Scan #12" and "21 APs", or "12 devices".
  * @param warning What stops the scan or pauses the survey ("Bluetooth is off", "Survey paused"),
  *                or null when all is well.
- * @param spokenStatus The state as TalkBack reads it ("Live view", "Recording", "Updates paused").
+ * @param spokenStatus The state as TalkBack reads it ("Live view", "Surveying", "Updates paused").
  * @param sweepKey Changes with each update shown, which plays the sweep.
  * @param sortLabel The current sort option, or null for a list with one fixed order (no sort pill).
  * @param actions Icon buttons after the sort pill: the filter (badged while it is on), and on Wi-Fi

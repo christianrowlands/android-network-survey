@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.craxiom.networksurvey.AppPermissions
+import com.craxiom.networksurvey.ui.community.CommunityIntro
+import com.craxiom.networksurvey.ui.community.CommunityIntroDialog
 import com.craxiom.networksurvey.ui.common.openLocationSettings
 
 /**
@@ -44,6 +46,9 @@ fun OnboardingScreen(viewModel: OnboardingViewModel, onFinished: (OnboardingChoi
         step = OnboardingStep.DESTINATION
     }
 
+    // Choosing the Community databases explains them first, once
+    var explainCommunity by rememberSaveable { mutableStateOf(false) }
+
     BackHandler(enabled = step != OnboardingStep.INTRO) { step = step.previous() }
 
     val actions = object : OnboardingActions {
@@ -60,9 +65,15 @@ fun OnboardingScreen(viewModel: OnboardingViewModel, onFinished: (OnboardingChoi
 
         override fun onTurnOnLocation() = openLocationSettings(context)
 
-        override fun onChoose(choice: OnboardingChoice) = finish(choice)
+        override fun onChoose(choice: OnboardingChoice) {
+            if (choice == OnboardingChoice.COMMUNITY && CommunityIntro.isNeeded(context)) {
+                explainCommunity = true
+            } else {
+                finish(choice)
+            }
+        }
 
-        private fun finish(choice: OnboardingChoice?) {
+        fun finish(choice: OnboardingChoice?) {
             viewModel.finish(choice)
             onFinished(choice)
         }
@@ -75,6 +86,16 @@ fun OnboardingScreen(viewModel: OnboardingViewModel, onFinished: (OnboardingChoi
         locationOff = locationOff,
         actions = actions,
     )
+
+    if (explainCommunity) {
+        CommunityIntroDialog(
+            onTurnOn = {
+                explainCommunity = false
+                actions.finish(OnboardingChoice.COMMUNITY)
+            },
+            onDismiss = { explainCommunity = false },
+        )
+    }
 }
 
 private fun isLocationEnabled(context: Context): Boolean {

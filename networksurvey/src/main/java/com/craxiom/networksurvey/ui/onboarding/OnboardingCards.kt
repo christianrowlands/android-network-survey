@@ -122,9 +122,15 @@ private class ChoiceRow(val choice: OnboardingChoice, val title: Int, val summar
 private val CHOICES = listOf(
     ChoiceRow(
         OnboardingChoice.NS_ANALYTICS,
-        R.string.onboarding_choice_ns_analytics,
+        R.string.survey_dest_ns_analytics,
         R.string.onboarding_choice_ns_analytics_summary,
         R.drawable.ic_cloud_done,
+    ),
+    ChoiceRow(
+        OnboardingChoice.COMMUNITY,
+        R.string.survey_dest_community,
+        R.string.onboarding_choice_community_summary,
+        R.drawable.ic_public,
     ),
     ChoiceRow(
         OnboardingChoice.LOG_FILES,

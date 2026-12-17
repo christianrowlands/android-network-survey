@@ -77,7 +77,7 @@ fun UploadConfirmationDialog(
             onUpload(uploadToOcid, anonymously, uploadToBeaconDb, retry, dontShowAgain)
         },
         onDismiss = onDismiss,
-        neutralText = stringResource(R.string.preferences),
+        neutralText = stringResource(R.string.community_upload_settings),
         onNeutral = onNavigateToUploadSettings,
         body = {
             Text(

@@ -650,7 +650,6 @@
     <string name="uploader_no_internet_message">មិនអាចផ្ទុកឡើងបានទេ ដោយសារគ្មានការភ្ជាប់អ៊ីនធឺណិត។</string>
     <string name="cancel">បោះបង់</string>
     <string name="upload">ផ្ទុកឡើង</string>
-    <string name="preferences">ចំណូលចិត្ត</string>
     <string name="show_upload_dialog_pref_title">សួរមុនពេលផ្ទុកឡើងម្ដងៗ</string>
     <string name="uploader_enqueued">ការផ្ទុកឡើងបានបរាជ័យ។ វានឹងព្យាយាមម្ដងទៀតនៅពេលក្រោយ។</string>
     <string name="uploader_waiting_to_start">ការផ្ទុកឡើងនឹងចាប់ផ្ដើមភ្លាម នៅពេលទូរស័ព្ទអាចដំណើរការបាន។</string>
@@ -836,7 +835,6 @@
     <string name="onboarding_permissions_footnote">Bluetooth និងកំណត់ត្រាការហៅនឹងស្នើសុំសិទ្ធិអនុញ្ញាតផ្ទាល់ខ្លួននៅពេលអ្នកបើកវា។</string>
     <string name="onboarding_location_off">ទីតាំងត្រូវបានបិទនៅលើទូរស័ព្ទនេះ។</string>
     <string name="onboarding_destination_body">ជ្រើសរើសចំណុចចាប់ផ្ដើមមួយ។ អ្នកអាចផ្លាស់ប្ដូរវាបានគ្រប់ពេលនៅលើអេក្រង់ការស្ទង់មតិ។</string>
-    <string name="onboarding_choice_ns_analytics">កន្លែងធ្វើការ NS Analytics របស់ក្រុមខ្ញុំ</string>
     <string name="onboarding_choice_ns_analytics_summary">ផ្ទុកឡើងទៅកន្លែងធ្វើការរបស់អ្នក។ អ្នកនឹងភ្ជាប់ទូរស័ព្ទនេះនៅជំហានបន្ទាប់។</string>
     <string name="onboarding_choice_files">ឯកសារនៅលើទូរស័ព្ទនេះ</string>
     <string name="onboarding_choice_files_summary">ឯកសារកំណត់ហេតុ CSV ដែលអ្នកអាចចែករំលែក ឬចម្លងចេញពីទូរស័ព្ទ។</string>
@@ -848,9 +846,7 @@
     <string name="upgrade_welcome_auto_start">វាចាប់ផ្ដើមដោយស្វ័យប្រវត្តិនៅពេលទូរស័ព្ទបើកដំណើរការ ឬពេលបើកកម្មវិធី។</string>
     <string name="upgrade_welcome_device_status_sentence">នឹងផ្ញើតែស្ថានភាពឧបករណ៍ទៅកាន់ %1$s ប៉ុណ្ណោះ។</string>
     <string name="upgrade_welcome_mqtt_saved">ប្រូកឺ MQTT របស់អ្នកត្រូវបានរក្សាទុកហើយ។ បើក %1$s ដើម្បីប្រើវា; វានឹងទទួលបានប្រភេទកំណត់ត្រាដូចគ្នានឹងផ្នែកផ្សេងទៀតនៃការស្ទង់មតិ។</string>
-    <string name="upgrade_welcome_tabs">ផ្ទាំងសញ្ញាមានទិដ្ឋភាពផ្ទាល់នៃបណ្ដាញទូរស័ព្ទ Wi-Fi Bluetooth និង GNSS។ ផ្ទាំងផែនទីបង្ហាញបង្គោល និងចំណុចស្ទង់មតិរបស់អ្នក។ ផ្ទាំងបន្ថែមមានគោលដៅ ឧបករណ៍ដូចជាបញ្ជីតាមដាន និងការកំណត់។</string>
     <string name="upgrade_welcome_done">យល់ហើយ</string>
-    <string name="ns_analytics_qr_detected_title">កូដ QR របស់ NS Analytics</string>
     <string name="ns_analytics_already_registered_message">បច្ចុប្បន្នអ្នកបានចុះឈ្មោះនៅក្នុងកន្លែងធ្វើការ \"%1$s\"។</string>
     <string name="ns_analytics_new_workspace_detected">បានរកឃើញកន្លែងធ្វើការថ្មី៖ %1$s</string>
     <string name="ns_analytics_upload_status_no_records">គ្មានកំណត់ត្រាសម្រាប់ផ្ទុកឡើងទេ</string>
@@ -2294,7 +2290,6 @@
     <string name="scout_intro_tagline">បន្ទះបន្ថែមតូចមួយដែលស្ដាប់សញ្ញា Wi-Fi សម្រាប់កម្មវិធីនេះ</string>
     <string name="scout_intro_no_limit">ស្ដាប់ជាបន្តបន្ទាប់អំឡុងពេលស្ទង់មតិ ឬពេលបើកអេក្រង់ Wi-Fi ដោយគ្មានដែនកំណត់ស្កេនរបស់ Android ទេ។</string>
     <string name="scout_intro_bands">អាចចាប់សញ្ញា 2.4 GHz និង 5 GHz នៅលើបន្ទះ ESP32-C5។</string>
-    <string name="scout_intro_details">បន្ថែមព័ត៌មានលម្អិតអំពីសុវត្ថិភាព សំឡេងរំខាន និងកម្រិតមមាញឹកនៃចំណុចភ្ជាប់នីមួយៗ។</string>
     <string name="scout_intro_listens">វាគ្រាន់តែស្ដាប់ប៉ុណ្ណោះ។ វាមិនបញ្ជូនសញ្ញា Wi-Fi ទេ ហើយទាក់ទងជាមួយទូរស័ព្ទនេះតាម Bluetooth។</string>
     <string name="scout_need_heading">អ្វីដែលអ្នកត្រូវការ</string>
     <string name="scout_need_body">យើងណែនាំឱ្យប្រើ Espressif %1$s ព្រោះ ESP32-C5 គឺជាបន្ទះឈីបតែមួយគត់ដែលអាចចាប់សញ្ញា 5 GHz បាន។ បន្ទះ ESP32-C6, S3 និង C3 គាំទ្រតែ 2.4 GHz ប៉ុណ្ណោះ។ ផ្ដល់ថាមពលឱ្យវាតាម USB ឬថ្មសាកចល័ត។</string>
@@ -2302,7 +2297,6 @@
     <string name="scout_install_body">ធ្វើបែបនេះតែម្ដងគត់ពីកុំព្យូទ័រដែលមាន Chrome ឬ Edge។ ដោតបន្ទះដោយខ្សែទិន្នន័យ USB ហើយបើក %1$s។ ការធ្វើបច្ចុប្បន្នភាពលើកក្រោយនឹងដំឡើងពីកម្មវិធីនេះតាម Bluetooth។</string>
     <string name="scout_install_share">ចែករំលែកតំណ</string>
     <string name="scout_install_share_text">ដំឡើងកម្មវិធី NS Scout ពីកុំព្យូទ័រដែលមាន Chrome ឬ Edge៖ %1$s</string>
-    <string name="scout_where_to_buy">កន្លែងទិញ</string>
     <string name="scout_add">បន្ថែម Scout</string>
     <string name="scout_not_in_use_body">បានភ្ជាប់គូជាមួយទូរស័ព្ទនេះហើយ។ Wi-Fi ត្រូវបានទទួលពីទូរស័ព្ទនេះរហូតដល់អ្នកប្ដូរត្រឡប់វិញ។</string>
     <string name="scout_out_hint">ពិនិត្យមើលថាវាបានដោតភ្លើងហើយ (ភ្លើងរបស់វាលោតភ្លឹបភ្លែត) និងស្ថិតនៅចម្ងាយប៉ុន្មានម៉ែត្រ។ ប្រសិនបើវាធ្លាប់ប្រើជាមួយទូរស័ព្ទផ្សេង សូមចុចប៊ូតុង BOOT របស់វាឱ្យជាប់ប្រហែល 3 វិនាទី។</string>
@@ -2589,9 +2583,6 @@
     <string name="scout_fw_error_not_confirmed">%1$s បានចាប់ផ្ដើមឡើងវិញជាមួយហ្វឺមវែរ %2$s ប៉ុន្តែមិនបានបញ្ជាក់រូបភាពថ្មីទេ ដូច្នេះវាអាចត្រឡប់ទៅកំណែមុនវិញ។ សូមពិនិត្យ Scout ហើយដំឡើងម្ដងទៀតប្រសិនបើចាំបាច់។</string>
     <string name="scout_fw_error_unexpected">%1$s បានចាប់ផ្ដើមឡើងវិញជាមួយហ្វឺមវែរ %2$s ជំនួសឱ្យ %3$s។</string>
     <string name="scout_fw_error_canceled">ការធ្វើបច្ចុប្បន្នភាពត្រូវបានបោះបង់។ %1$s រក្សាទុកហ្វឺមវែរបច្ចុប្បន្នរបស់វា។</string>
-    <string name="survey_raw_confirm_title">រក្សាទុកហ្វ្រេមដើម Wi-Fi?</string>
-    <string name="survey_raw_confirm_body">ហ្វ្រេមដើមរួមបញ្ចូលអាសយដ្ឋាន និងឈ្មោះបណ្ដាញនៃឧបករណ៍នៅជិត រួមទាំងឧបករណ៍របស់អ្នកដទៃផងដែរ។ វាត្រូវបានរក្សាទុកតែក្នុងឯកសារកំណត់ហេតុនៅលើទូរស័ព្ទនេះប៉ុណ្ណោះ ហើយមិនដែលផ្ញើទៅកន្លែងណាឡើយ។</string>
-    <string name="survey_raw_confirm_action">រក្សាទុកហ្វ្រេមដើម</string>
     <string name="survey_records_raw_saved">បានរក្សាទុក %1$s · %2$s</string>
     <string name="survey_records_raw_storage_full_word">ទំហំផ្ទុកពេញ</string>
     <string name="survey_records_raw_failed_word">បានឈប់</string>

@@ -230,6 +230,14 @@ object SurveyUiStateMapper {
     private const val MINUTES_PER_DAY = MINUTES_PER_HOUR * HOURS_PER_DAY
 }
 
+/**
+ * The order the Survey screen lists destinations in: the two most people pick first, gRPC, which
+ * few use, last. Display only; the survey starts destinations in [Destination] order.
+ */
+internal val DESTINATION_ORDER = listOf(
+    Destination.NS_ANALYTICS, Destination.COMMUNITY, Destination.LOG_FILES, Destination.MQTT, Destination.GRPC,
+)
+
 /** The facts about the setup that both the Ready form and the Recording layout derive from. */
 internal class FormFacts(inputs: SurveyInputs) {
     val policy: SurveyPolicyState = inputs.runtime.policy
@@ -241,7 +249,7 @@ internal class FormFacts(inputs: SurveyInputs) {
     ).filterTo(linkedSetOf()) { RecordTypeAvailability.isCandidate(it, inputs.scoutPaired) }
     val phoneStateIncluded: Boolean = inputs.autoIncludePhoneState && !policy.phoneStateForcedOff &&
         RecordType.CELLULAR in effective.recordTypes
-    val availableDestinations: List<Destination> = Destination.entries.filter { policy.isDestinationAvailable(it) }
+    val availableDestinations: List<Destination> = DESTINATION_ORDER.filter { policy.isDestinationAvailable(it) }
     val visibleDestinations: List<Destination> =
         availableDestinations.filter { it !in inputs.hiddenDestinations || isOn(it) }
     val scoutPaired: Boolean = inputs.scoutPaired

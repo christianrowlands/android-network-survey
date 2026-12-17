@@ -23,8 +23,8 @@ object ExternalLinks {
     /** The Discord forum where users discuss 5G gNB ID lengths, through the same kind of redirect. */
     const val GNB_ID_LENGTHS_DISCORD = "https://networksurvey.app/discord/gnb-id-lengths"
 
-    /** The NS Scout page: what it is, which boards, where to buy them. */
-    const val NS_SCOUT = "https://networksurvey.app/scout"
+    /** The NS Scout page's board list: which boards work and where to buy them. */
+    const val NS_SCOUT = "https://networksurvey.app/scout#what-you-need"
 
     /** The NS Scout web installer's address, as the app shows it. */
     const val NS_SCOUT_INSTALLER_HOST = "install.networksurvey.app"

@@ -303,7 +303,7 @@ class WifiListContentTest {
         show(flat.copy(throttleWarning = ThrottleWarning(android9 = false, developerOptionsOn = false)))
 
         compose.onNodeWithText(string(R.string.android_10_throttling_information), substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Tap Build Number 7 times", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("tap Build number 7 times", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Open Settings").performClick()
         compose.onNodeWithText("Dismiss").performClick()
 
@@ -346,7 +346,7 @@ class WifiListContentTest {
         show(flat.copy(scout = WifiScoutUi("NS-A1B2", ScoutWifiBlock.OUT_OF_RANGE, recording = true)))
 
         compose.onNodeWithText("NS-A1B2 is out of range").assertIsDisplayed()
-        compose.onNodeWithText("Wi-Fi shows up here once NS-A1B2 reconnects. The survey keeps recording everything else.")
+        compose.onNodeWithText("Wi-Fi shows up here once NS-A1B2 reconnects. The survey keeps collecting everything else.")
             .assertIsDisplayed()
         compose.onAllNodesWithText("Use phone Wi-Fi instead").assertCountEquals(0)
         compose.onNodeWithText("Out of range", useUnmergedTree = true).assertIsDisplayed()

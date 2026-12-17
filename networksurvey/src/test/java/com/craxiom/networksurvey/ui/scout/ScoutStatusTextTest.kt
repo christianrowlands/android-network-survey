@@ -146,15 +146,15 @@ class ScoutStatusTextTest {
     }
 
     @Test
-    fun theTipUnderAScoutNotReached_checksItsScreen_orItsLightOnABoardWithoutOne() {
+    fun theTipUnderAScoutNotReached_checksItsScreen_orItsPowerOnABoardWithoutOne() {
         val screen = "Check that its screen is on and it is within a few meters. If the screen is dark, hold IO0 for 2 seconds " +
             "to turn it on. If it was used with another phone, hold its BOOT button for about 3 seconds."
-        val light = "Check that it is plugged in (its light blinks) and within a few meters. If it was used with another phone, " +
+        val power = "Check that it has power and is within a few meters. If it was used with another phone, " +
             "hold its BOOT button for about 3 seconds."
         assertEquals(screen, tip(ScoutState.OutOfRange(DISPLAY, batteryMayBeEmpty = false, mayBeOff = true), recording = false))
         assertEquals(screen, tip(ScoutState.Connecting(DISPLAY), recording = false))
-        assertEquals(light, tip(ScoutState.OutOfRange(SCOUT, batteryMayBeEmpty = false), recording = false))
-        assertEquals(light, tip(ScoutState.Connecting(SCOUT), recording = false))
+        assertEquals(power, tip(ScoutState.OutOfRange(SCOUT, batteryMayBeEmpty = false), recording = false))
+        assertEquals(power, tip(ScoutState.Connecting(SCOUT), recording = false))
         // While recording the row says what the Scout stores, and other states have their own fix
         assertEquals(null, ScoutStatusText.outHintRes(ScoutState.OutOfRange(DISPLAY, batteryMayBeEmpty = false), recording = true))
         assertEquals(null, ScoutStatusText.outHintRes(ScoutState.CantConnect(DISPLAY), recording = false))

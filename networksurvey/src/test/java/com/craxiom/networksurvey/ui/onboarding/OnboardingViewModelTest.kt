@@ -154,6 +154,14 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `the Community databases choice sends the record types there`() {
+        viewModel().finish(OnboardingChoice.COMMUNITY)
+        assertEquals(setOf(Destination.COMMUNITY), store.getCurrentSetup().destinations)
+        assertEquals(SurveyDefaults.RECORD_TYPES, store.getCurrentSetup().recordTypes)
+        assertFalse(store.onboardingPending)
+    }
+
+    @Test
     fun `NS Analytics keeps the record types and sends them to NS Analytics`() {
         store.setCurrentSetup(SurveyDefaults.freshInstallSetup().copy(destinations = setOf(Destination.LOG_FILES)))
         viewModel().finish(OnboardingChoice.NS_ANALYTICS)

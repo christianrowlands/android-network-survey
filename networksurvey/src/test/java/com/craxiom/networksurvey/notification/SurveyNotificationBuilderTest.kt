@@ -70,7 +70,7 @@ class SurveyNotificationBuilderTest {
         )
 
         assertEquals("No Wi-Fi for 10 min", title(n))
-        assertEquals("NS-ABCD is out of range, so Wi-Fi isn't being recorded", text(n))
+        assertEquals("NS-ABCD is out of range, so Wi-Fi isn't being collected", text(n))
     }
 
     @Test
@@ -83,8 +83,8 @@ class SurveyNotificationBuilderTest {
             )
         )
 
-        assertEquals("Recording", title(n))
-        assertEquals("Bluetooth is off, so Wi-Fi from NS-ABCD and Bluetooth aren't being recorded", text(n))
+        assertEquals("Surveying", title(n))
+        assertEquals("Bluetooth is off, so Wi-Fi from NS-ABCD and Bluetooth aren't being collected", text(n))
     }
 
     @Test
@@ -99,8 +99,8 @@ class SurveyNotificationBuilderTest {
             )
         )
 
-        assertEquals("NS-ABCD is out of range, so Wi-Fi, Wi-Fi clients and Raw frames aren't being recorded", text(n))
-        // Nothing of the Scout's types is being recorded, so Scanning lists Cellular alone
+        assertEquals("NS-ABCD is out of range, so Wi-Fi, Wi-Fi clients and Raw frames aren't being collected", text(n))
+        // Nothing of the Scout's types is being collected, so Scanning lists Cellular alone
         assertTrue(bigText(n)!!, bigText(n)!!.endsWith("Scanning: Cellular"))
     }
 
@@ -113,7 +113,7 @@ class SurveyNotificationBuilderTest {
             )
         )
 
-        assertEquals("NS-ABCD is out of range, so Wi-Fi clients aren't being recorded", text(n))
+        assertEquals("NS-ABCD is out of range, so Wi-Fi clients aren't being collected", text(n))
     }
 
     @Test
@@ -130,7 +130,7 @@ class SurveyNotificationBuilderTest {
             )
         )
 
-        assertEquals("Bluetooth is off, so Wi-Fi from NS-ABCD, Wi-Fi clients, Raw frames and Bluetooth aren't being recorded", text(n))
+        assertEquals("Bluetooth is off, so Wi-Fi from NS-ABCD, Wi-Fi clients, Raw frames and Bluetooth aren't being collected", text(n))
         assertFalse(bigText(n)!!, bigText(n)!!.contains("Scanning:"))
     }
 
@@ -154,7 +154,7 @@ class SurveyNotificationBuilderTest {
             )
         )
 
-        assertEquals("Recording", title(n))
+        assertEquals("Surveying", title(n))
         assertEquals("Log files", text(n))
         assertEquals("Log files\nScanning: Cellular, Phone state, Wi-Fi, GNSS", bigText(n))
         assertTrue(chronometer(n))
@@ -173,7 +173,7 @@ class SurveyNotificationBuilderTest {
 
         assertEquals("MQTT messages dropping", text(n))
         assertEquals(
-            "MQTT messages dropping\nWi-Fi is off, so Wi-Fi isn't being recorded\nMQTT stream\nScanning: Wi-Fi",
+            "MQTT messages dropping\nWi-Fi is off, so Wi-Fi isn't being collected\nMQTT stream\nScanning: Wi-Fi",
             bigText(n),
         )
     }
@@ -190,13 +190,13 @@ class SurveyNotificationBuilderTest {
 
         assertEquals(
             listOf(
-                "NS-ABCD is out of range, so Wi-Fi isn't being recorded",
+                "NS-ABCD is out of range, so Wi-Fi isn't being collected",
                 "MQTT messages dropping",
-                "Bluetooth is off, so Bluetooth isn't being recorded",
+                "Bluetooth is off, so Bluetooth isn't being collected",
             ),
             builder.healthLines(state),
         )
-        assertEquals("NS-ABCD is out of range, so Wi-Fi isn't being recorded", text(builder.build(state)))
+        assertEquals("NS-ABCD is out of range, so Wi-Fi isn't being collected", text(builder.build(state)))
     }
 
     @Test
@@ -211,7 +211,7 @@ class SurveyNotificationBuilderTest {
             )
         )
         val expanded = bigText(n)!!
-        assertTrue(expanded, expanded.contains("Bluetooth is off, so Bluetooth isn't being recorded"))
+        assertTrue(expanded, expanded.contains("Bluetooth is off, so Bluetooth isn't being collected"))
         assertTrue(expanded, expanded.contains("MQTT stream isn't set up"))
     }
 
@@ -221,7 +221,7 @@ class SurveyNotificationBuilderTest {
             SurveyNotificationState(mqttState = ConnectionState.CONNECTED, scanningCellular = true, sessionStartMs = sessionStart)
         )
 
-        assertEquals("Recording", title(n))
+        assertEquals("Surveying", title(n))
         assertEquals("MQTT stream", text(n))
         assertEquals("MQTT stream\nScanning: Cellular", bigText(n))
         assertTrue(chronometer(n))
@@ -239,7 +239,7 @@ class SurveyNotificationBuilderTest {
             )
         )
 
-        assertEquals("Recording", title(n))
+        assertEquals("Surveying", title(n))
         assertEquals("MQTT stream: Connecting", text(n))
         assertEquals("MQTT stream: Connecting\nLog files, MQTT stream\nScanning: Cellular", bigText(n))
     }
@@ -282,7 +282,7 @@ class SurveyNotificationBuilderTest {
             )
         )
 
-        assertEquals("Recording", title(n))
+        assertEquals("Surveying", title(n))
         assertEquals(context.getString(R.string.mqtt_drop_mode_title), text(n))
         assertEquals(
             context.getString(R.string.mqtt_drop_mode_title) + "\n" + context.getString(R.string.mqtt_drop_mode_subtitle) +
@@ -377,7 +377,7 @@ class SurveyNotificationBuilderTest {
             SurveyNotificationState(communitySurvey = true, scanningCellular = true, scanningWifi = true, sessionStartMs = sessionStart)
         )
 
-        assertEquals("Recording", title(n))
+        assertEquals("Surveying", title(n))
         assertEquals("Community databases", text(n))
         assertEquals("Community databases\nScanning: Cellular, Wi-Fi", bigText(n))
     }
@@ -388,7 +388,7 @@ class SurveyNotificationBuilderTest {
             SurveyNotificationState(nsAnalytics = true, scanningCellular = true, phoneStateActive = true, sessionStartMs = sessionStart)
         )
 
-        assertEquals("Recording", title(n))
+        assertEquals("Surveying", title(n))
         assertEquals("NS Analytics", text(n))
         assertEquals("NS Analytics\nScanning: Cellular, Phone state", bigText(n))
     }
@@ -411,7 +411,7 @@ class SurveyNotificationBuilderTest {
             )
         )
 
-        assertEquals("Recording", title(n))
+        assertEquals("Surveying", title(n))
         assertEquals("gRPC stream: Reconnecting", text(n))
     }
 

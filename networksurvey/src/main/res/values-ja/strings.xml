@@ -788,7 +788,6 @@
     <string name="uploader_no_internet_message">インターネットに接続されていないため、アップロードできません。</string>
     <string name="cancel">キャンセル</string>
     <string name="upload">アップロード</string>
-    <string name="preferences">設定</string>
     <string name="show_upload_dialog_pref_title">アップロードのたびに確認</string>
     <string name="uploader_enqueued">アップロードに失敗しました。後で再試行します。</string>
     <string name="uploader_waiting_to_start">スマートフォンが実行できる状態になり次第、アップロードを開始します。</string>
@@ -998,7 +997,6 @@
     <string name="onboarding_permissions_footnote">Bluetooth と通話記録は、オンにするときに個別の権限を求めます。</string>
     <string name="onboarding_location_off">このスマートフォンの位置情報はオフです。</string>
     <string name="onboarding_destination_body">開始時の送信先を選んでください。「調査」画面でいつでも変更できます。</string>
-    <string name="onboarding_choice_ns_analytics">チームの NS Analytics ワークスペース</string>
     <string name="onboarding_choice_ns_analytics_summary">ワークスペースにアップロードします。次にこのスマートフォンを接続します。</string>
     <string name="onboarding_choice_files">このスマートフォン上のファイル</string>
     <string name="onboarding_choice_files_summary">共有したり、スマートフォンから別の場所にコピーしたりできる CSV ログファイルです。</string>
@@ -1012,7 +1010,6 @@
     <string name="upgrade_welcome_device_status_sentence">%1$s にはデバイスの状態のみを送信します。</string>
     <!-- Shown when the upgraded phone has its own MQTT broker but MQTT is not in its survey. %1$s is the destination name (MQTT stream). -->
     <string name="upgrade_welcome_mqtt_saved">MQTT ブローカーは保存されています。使用するには %1$s をオンにしてください。調査のほかの送信先と同じレコードタイプが送られます。</string>
-    <string name="upgrade_welcome_tabs">「シグナル」にはセルラー、Wi-Fi、Bluetooth、GNSS のライブ表示があります。「マップ」には基地局と調査地点が表示されます。「その他」にはウォッチリストなどの機能やツール、設定があります。</string>
     <string name="upgrade_welcome_done">了解</string>
 
 
@@ -1020,7 +1017,6 @@
 
 
     <!-- NS Analytics Deep Link - Already Registered -->
-    <string name="ns_analytics_qr_detected_title">NS Analytics の QR コード</string>
     <string name="ns_analytics_already_registered_message">現在、ワークスペース \"%1$s\" に登録されています。</string>
     <string name="ns_analytics_new_workspace_detected">新しいワークスペースを検出しました：%1$s</string>
 
@@ -2592,7 +2588,6 @@
     <string name="scout_intro_tagline">このアプリのために Wi-Fi をリスニングする小型のアドオンボード</string>
     <string name="scout_intro_no_limit">調査中や Wi-Fi 画面の表示中、Android のスキャン制限を受けずに常時リスニングします。</string>
     <string name="scout_intro_bands">2.4 GHz を受信します。ESP32-C5 ボードでは 5 GHz も受信します。</string>
-    <string name="scout_intro_details">セキュリティの詳細、ノイズ、各アクセスポイントの混雑状況が加わります。</string>
     <string name="scout_intro_listens">リスニング専用です。Wi-Fi を送信することはなく、このスマートフォンとは Bluetooth で通信します。</string>
     <string name="scout_need_heading">必要なもの</string>
     <!-- %1$s is the recommended board, ESP32-C5-DevKitC-1, shown in bold -->
@@ -2602,7 +2597,6 @@
     <string name="scout_install_body">1 回だけ、Chrome または Edge を使えるパソコンで行います。USB データケーブルでボードを接続し、%1$s を開いてください。以降の更新は、このアプリから Bluetooth 経由でインストールされます。</string>
     <string name="scout_install_share">リンクを共有</string>
     <string name="scout_install_share_text">Chrome または Edge を使えるパソコンから、NS Scout のソフトウェアをインストールします: %1$s</string>
-    <string name="scout_where_to_buy">購入先</string>
     <string name="scout_add">Scout を追加</string>
     <!-- The NS Scout page with a Scout paired. %1$s is the Scout's name -->
     <string name="scout_not_in_use_body">このスマートフォンとペアリング済みです。元に戻すまで、Wi-Fi はこのスマートフォンから取得されます。</string>
@@ -2924,9 +2918,6 @@
     <string name="scout_fw_error_canceled">更新はキャンセルされました。%1$s は現在のファームウェアのままです。</string>
 
     <!-- NS Scout: Raw frames -->
-    <string name="survey_raw_confirm_title">生の Wi-Fi フレームを保存しますか？</string>
-    <string name="survey_raw_confirm_body">生フレームには、他人のものを含め、付近のデバイスのアドレスとネットワーク名が含まれます。このスマートフォン上のログファイルにのみ保存され、どこにも送信されません。</string>
-    <string name="survey_raw_confirm_action">生フレームを保存</string>
     <!-- The Records panel's raw frames line: %1$s is the number of frames, %2$s the size, "12,480 saved · 38 MB" -->
     <string name="survey_records_raw_saved">%1$s 保存済み · %2$s</string>
     <string name="survey_records_raw_storage_full_word">ストレージ満杯</string>

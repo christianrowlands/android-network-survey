@@ -304,7 +304,6 @@
     <string name="uploader_no_internet_message">Nahratie nie je možné kvôli chýbajúcemu pripojeniu k internetu.</string>
     <string name="cancel">Zrušiť</string>
     <string name="upload">Nahrať</string>
-    <string name="preferences">Nastavenia preferencií</string>
     <string name="show_upload_dialog_pref_title">Pýtať si súhlas pred každým nahrávaním</string>
     <string name="uploader_enqueued">Odovzdávanie zlyhalo. Skúsi sa to znova neskôr.</string>
     <string name="upload_saving_toggle_failed">Pri pokuse o spustenie ukladania záznamov na nahratie došlo k chybe</string>
@@ -405,7 +404,6 @@
     <string name="ns_analytics_survey_already_stopped">Prieskum spoločnosti NS Analytics už bol ukončený</string>
     <string name="ns_analytics_survey_toggle_failed">Nepodarilo sa spustiť ani ukončiť prieskum NS Analytics</string>
     <string name="ns_analytics_survey_no_protocols_enabled">Vyberte aspoň jeden typ záznamu pre prieskum NS Analytics</string>
-    <string name="ns_analytics_qr_detected_title">QR kód NS Analytics</string>
     <string name="ns_analytics_already_registered_message">V súčasnosti ste prihlásení do pracovného priestoru „%1$s“.</string>
     <string name="ns_analytics_new_workspace_detected">Zistený nový pracovný priestor: %1$s</string>
     <string name="ns_analytics_upload_status_no_records">Nie sú žiadne záznamy na nahratie</string>
@@ -1139,7 +1137,6 @@
     <string name="onboarding_permissions_footnote">Bluetooth a záznamy hovorov vyžadujú vlastné povolenia, keď ich zapnete.</string>
     <string name="onboarding_location_off">Poloha je v tomto telefóne vypnutá.</string>
     <string name="onboarding_destination_body">Vyberte východiskový bod. Kedykoľvek ho môžete zmeniť na obrazovke Prieskum.</string>
-    <string name="onboarding_choice_ns_analytics">Pracovný priestor NS Analytics môjho tímu</string>
     <string name="onboarding_choice_ns_analytics_summary">Nahrávanie do vášho pracovného priestoru. Tento telefón pripojíte v ďalšom kroku.</string>
     <string name="onboarding_choice_files">Súbory v tomto telefóne</string>
     <string name="onboarding_choice_files_summary">Súbory protokolov vo formáte CSV, ktoré môžete zdieľať alebo skopírovať z telefónu.</string>
@@ -1151,7 +1148,6 @@
     <string name="upgrade_welcome_auto_start">Spustí sa automaticky po zapnutí telefónu alebo otvorení aplikácie.</string>
     <string name="upgrade_welcome_device_status_sentence">Do %1$s sa odosielajú iba stavové informácie zariadenia.</string>
     <string name="upgrade_welcome_mqtt_saved">Váš MQTT broker je uložený. Ak ho chcete použiť, zapnite %1$s; bude prijímať rovnaké typy záznamov ako ostatné časti prieskumu.</string>
-    <string name="upgrade_welcome_tabs">Karta Signály obsahuje živé zobrazenia mobilných sietí, Wi‑Fi, Bluetooth a GNSS. Mapa zobrazuje základňové stanice a vaše body prieskumu. Viac obsahuje ciele odovzdávania, nástroje, ako je Zoznam sledovaných sietí, a Nastavenia.</string>
     <string name="upgrade_welcome_done">Rozumiem</string>
     <string name="ns_analytics_removed_notification_title">Už nie ste pripojení k NS Analytics</string>
     <string name="ns_analytics_removed_notification_text">NS Analytics už neprijíma záznamy z tohto telefónu, preto prieskum prestal odovzdávať záznamy na toto miesto. Záznamy už uložené v telefóne zostávajú zachované. Ťuknutím sa znova pripojíte.</string>

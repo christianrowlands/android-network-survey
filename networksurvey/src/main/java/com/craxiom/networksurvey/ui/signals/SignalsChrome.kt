@@ -134,7 +134,7 @@ fun stateWord(resources: Resources, state: StripState): String = resources.getSt
 fun warningWord(resources: Resources, state: StripState): String? =
     if (state == StripState.PAUSED) resources.getString(R.string.signals_state_paused) else null
 
-/** @return What TalkBack says for the right side: "Recording, scans every 5 seconds". */
+/** @return What TalkBack says for the right side: "Surveying, scans every 5 seconds". */
 fun stripSpoken(resources: Resources, state: ScanStripState): String {
     val word = stateWord(resources, state.state)
     return state.intervalSeconds?.let {

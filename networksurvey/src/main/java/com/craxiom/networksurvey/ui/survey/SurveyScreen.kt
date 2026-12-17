@@ -32,6 +32,8 @@ import com.craxiom.networksurvey.survey.model.RecordType
 import com.craxiom.networksurvey.ui.common.openAppSettings
 import com.craxiom.networksurvey.ui.common.openLocationSettings
 import com.craxiom.networksurvey.ui.common.openWifiSettings
+import com.craxiom.networksurvey.ui.community.CommunityIntro
+import com.craxiom.networksurvey.ui.community.CommunityIntroDialog
 import com.craxiom.networksurvey.ui.community.CommunityUploadLauncher
 import com.craxiom.networksurvey.ui.community.CommunityUploadRepository
 import com.craxiom.networksurvey.ui.community.UploadConfirmationDialog
@@ -69,11 +71,13 @@ fun SurveyScreen(
     SurveyScreenEffects(viewModel, sharedViewModel, snackbarHostState)
 
     var confirmCommunityUpload by rememberSaveable { mutableStateOf(false) }
+    var explainCommunity by rememberSaveable { mutableStateOf(false) }
     val currentOpenSettings = rememberUpdatedState(onOpenSettings)
     val actions = remember(viewModel, sharedViewModel, permissions) {
         ScreenActions(
             context, viewModel, sharedViewModel, permissions, currentState, { currentOpenSettings.value() },
             confirmCommunityUpload = { confirmCommunityUpload = true },
+            explainCommunity = { explainCommunity = true },
         ) {
             locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
@@ -88,6 +92,17 @@ fun SurveyScreen(
             onDismiss = { confirmCommunityUpload = false },
         )
     }
+
+    // Once, before the Community databases are first turned on; Turn on repeats the switch
+    if (explainCommunity) {
+        CommunityIntroDialog(
+            onTurnOn = {
+                explainCommunity = false
+                actions.onToggleDestination(Destination.COMMUNITY)
+            },
+            onDismiss = { explainCommunity = false },
+        )
+    }
 }
 
 /** Wires the screen's actions to the view model, navigation and system settings. */
@@ -99,6 +114,7 @@ private class ScreenActions(
     private val state: State<SurveyUiState>,
     private val openSettings: () -> Unit,
     private val confirmCommunityUpload: () -> Unit,
+    private val explainCommunity: () -> Unit,
     private val requestLocation: () -> Unit,
 ) : SurveyActions {
 
@@ -139,7 +155,9 @@ private class ScreenActions(
     }
 
     override fun onToggleDestination(destination: Destination) {
-        if (destination in destinationsOn()) {
+        if (destination == Destination.COMMUNITY && destination !in destinationsOn() && CommunityIntro.isNeeded(context)) {
+            explainCommunity()
+        } else if (destination in destinationsOn()) {
             viewModel.toggleDestination(destination)
         } else {
             permissions.ensureLocalNetwork(listOf(destination)) { viewModel.toggleDestination(destination) }

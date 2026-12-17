@@ -168,7 +168,7 @@ class SurveyScoutContentTest {
     @Test
     fun ready_bluetoothOff_mergesBluetoothIntoOnePlate_withTurnOn() {
         show(state(ScoutState.BluetoothOff(SCOUT), types = setOf(RecordType.WIFI, RecordType.BLUETOOTH)))
-        compose.onNodeWithText("Wi-Fi from $NAME and Bluetooth won't be recorded.").assertIsDisplayed()
+        compose.onNodeWithText("Wi-Fi from $NAME and Bluetooth won't be collected.").assertIsDisplayed()
         compose.onNodeWithText("Turn on Bluetooth").performClick()
         assertEquals(listOf("fix:BLUETOOTH_OFF"), calls)
     }
@@ -176,7 +176,7 @@ class SurveyScoutContentTest {
     @Test
     fun ready_bluetoothOff_namesTheScoutTypes_onThePlate() {
         show(state(ScoutState.BluetoothOff(SCOUT), types = setOf(RecordType.WIFI, RecordType.WIFI_CLIENTS, RecordType.WIFI_RAW)))
-        compose.onNodeWithText("Wi-Fi from $NAME, Wi-Fi clients and Raw frames won't be recorded.").assertIsDisplayed()
+        compose.onNodeWithText("Wi-Fi from $NAME, Wi-Fi clients and Raw frames won't be collected.").assertIsDisplayed()
     }
 
     @Test

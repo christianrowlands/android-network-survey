@@ -100,19 +100,20 @@ class OnboardingContentTest {
     }
 
     @Test
-    fun destination_atLargeFont_offersThreeChoices_withoutAFooter() {
+    fun destination_atLargeFont_offersFourChoices_withoutAFooter() {
         show(OnboardingStep.DESTINATION, largeFont = true)
 
         compose.onNodeWithText("Where should the data go?").assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithTextCount("Skip"))
-        listOf(NS_ANALYTICS, FILES, LATER).forEach {
+        listOf(NS_ANALYTICS, COMMUNITY, FILES, LATER).forEach {
             compose.onNodeWithText(it).performScrollTo().assertIsDisplayed()
             assertWhole(it)
         }
         compose.onNodeWithText(NS_ANALYTICS).performClick()
+        compose.onNodeWithText(COMMUNITY).performClick()
         compose.onNodeWithText(FILES).performClick()
         compose.onNodeWithText(LATER).performClick()
-        assertEquals(listOf("choose:NS_ANALYTICS", "choose:LOG_FILES", "choose:DECIDE_LATER"), actions.calls)
+        assertEquals(listOf("choose:NS_ANALYTICS", "choose:COMMUNITY", "choose:LOG_FILES", "choose:DECIDE_LATER"), actions.calls)
         compose.onNodeWithContentDescription("Step 3 of 3").assertIsDisplayed()
     }
 
@@ -134,8 +135,9 @@ class OnboardingContentTest {
     }
 
     private companion object {
-        const val INTRO_TITLE = "Walk around. It records what the radios see."
-        const val NS_ANALYTICS = "My team's NS Analytics workspace"
+        const val INTRO_TITLE = "Walk around. It collects what the radios see"
+        const val NS_ANALYTICS = "NS Analytics"
+        const val COMMUNITY = "Community databases"
         const val FILES = "Files on this phone"
         const val LATER = "I'll choose on the Survey screen"
         val TIRAMISU_PERMISSIONS = OnboardingPermission.forRequested(

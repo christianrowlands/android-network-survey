@@ -167,7 +167,7 @@ class OnboardingScreenTest {
     }
 
     private companion object {
-        const val INTRO_TITLE = "Walk around. It records what the radios see."
+        const val INTRO_TITLE = "Walk around. It collects what the radios see"
         const val TABS = "The tabs"
     }
 }

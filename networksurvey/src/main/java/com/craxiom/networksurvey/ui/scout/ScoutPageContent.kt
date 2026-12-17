@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.craxiom.networksurvey.R
@@ -17,6 +18,7 @@ import com.craxiom.networksurvey.ui.common.NsEmptyState
 import com.craxiom.networksurvey.ui.common.NsPageScaffold
 import com.craxiom.networksurvey.ui.common.NsPrimaryCta
 import com.craxiom.networksurvey.ui.common.NsRowGroup
+import com.craxiom.networksurvey.ui.common.NsTextAction
 import com.craxiom.networksurvey.ui.survey.sheets.StopManagedSurveyDialog
 
 /** Everything the NS Scout page can ask for. */
@@ -30,8 +32,8 @@ interface ScoutPageActions : ScoutPairedActions, ScoutPairingActions {
 enum class ScoutOverlay { NONE, PAIRING, REMOVE, ERASE, STOP, DISCARD_HELD }
 
 /**
- * The NS Scout page, stateless. Without a Scout it explains the Scout and offers Add a Scout; with
- * one it shows the Scout. Remove, Erase and a managed Stop ask first; a Remove or Erase while
+ * The NS Scout page, stateless. Without a Scout it explains the Scout and offers Add a Scout, with
+ * "Get a Scout" just above it for someone who has no board yet; with one it shows the Scout. Remove, Erase and a managed Stop ask first; a Remove or Erase while
  * recording, or an Erase without a link, goes straight to the view model, which says why not.
  */
 @Composable
@@ -56,6 +58,7 @@ fun ScoutPageContent(
         bottomBar = {
             if (state.allowed && !state.paired) {
                 NsCtaBar {
+                    NsTextAction(stringResource(R.string.scout_get_one), actions::onOpenScoutSite, Modifier.fillMaxWidth())
                     NsPrimaryCta(stringResource(R.string.scout_add), { overlay = ScoutOverlay.PAIRING }, icon = R.drawable.ic_add)
                 }
             }
@@ -64,7 +67,7 @@ fun ScoutPageContent(
         when {
             !state.allowed -> NsRowGroup { NsEmptyState(stringResource(R.string.scout_organization_off), R.drawable.ic_domain) }
             state.paired -> ScoutPairedContent(state, paired)
-            else -> ScoutIntroContent(actions::onShareInstallLink, actions::onOpenScoutSite)
+            else -> ScoutIntroContent(actions::onShareInstallLink)
         }
     }
 

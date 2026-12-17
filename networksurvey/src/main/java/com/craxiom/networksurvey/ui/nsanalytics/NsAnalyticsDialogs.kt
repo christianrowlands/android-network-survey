@@ -19,6 +19,7 @@ interface NsAnalyticsDialogActions {
     fun onDismissAlreadyRegistered() {}
     fun onDismissDeregistered() {}
     fun onScanAgain() {}
+    fun onScanNewCode() {}
     fun onDismissQuota() {}
     fun onOpenUrl(url: String) {}
     fun onConfirmDisconnect() {}
@@ -47,24 +48,10 @@ fun NsAnalyticsDialogs(state: NsAnalyticsConnectionUiState, dialog: NsAnalyticsD
             onDismiss = actions::onCancelRegistration,
         )
 
-        state.registrationError != null -> {
-            val error = state.registrationError
-            val message = if (error is RegistrationError.Other && !error.message.isNullOrBlank()) {
-                error.message
-            } else {
-                stringResource(error.messageRes)
-            }
-            NsConfirmationDialog(
-                title = stringResource(R.string.ns_analytics_error_title),
-                message = message,
-                confirmText = stringResource(R.string.ns_analytics_try_again),
-                onConfirm = actions::onRetryRegistration,
-                onDismiss = actions::onDismissRegistrationError,
-            )
-        }
+        state.registrationError != null -> RegistrationErrorDialog(state.registrationError, actions)
 
         pending != null && state.showAlreadyRegisteredDialog -> NsMessageDialog(
-            title = stringResource(R.string.ns_analytics_qr_detected_title),
+            title = stringResource(R.string.ns_analytics_already_connected_title),
             message = listOfNotNull(
                 stringResource(R.string.ns_analytics_already_registered_message, workspace),
                 pending.workspaceName?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.ns_analytics_new_workspace_detected, it) },
@@ -114,6 +101,45 @@ fun NsAnalyticsDialogs(state: NsAnalyticsConnectionUiState, dialog: NsAnalyticsD
             destructive = true,
             onConfirm = actions::onConfirmClearQueue,
             onDismiss = actions::onDismissDialog,
+        )
+    }
+}
+
+/**
+ * A failed connection, with the one way forward that can work: Try again for a problem that may pass
+ * (the network, the server), Scan a new code for a code that can't be used again, and only Close
+ * when the workspace owner has to act first (no room for another phone, an expired license).
+ */
+@Composable
+private fun RegistrationErrorDialog(error: RegistrationError, actions: NsAnalyticsDialogActions) {
+    val title = stringResource(R.string.ns_analytics_error_title)
+    val message = if (error is RegistrationError.Other && !error.message.isNullOrBlank()) {
+        error.message
+    } else {
+        stringResource(error.messageRes)
+    }
+    when (error) {
+        RegistrationError.DeviceLimit, RegistrationError.License -> NsMessageDialog(
+            title = title,
+            message = message,
+            onDismiss = actions::onDismissRegistrationError,
+            confirmText = stringResource(R.string.dialog_button_close),
+        )
+
+        RegistrationError.CodeRejected -> NsConfirmationDialog(
+            title = title,
+            message = message,
+            confirmText = stringResource(R.string.ns_analytics_scan_again),
+            onConfirm = actions::onScanNewCode,
+            onDismiss = actions::onDismissRegistrationError,
+        )
+
+        else -> NsConfirmationDialog(
+            title = title,
+            message = message,
+            confirmText = stringResource(R.string.ns_analytics_try_again),
+            onConfirm = actions::onRetryRegistration,
+            onDismiss = actions::onDismissRegistrationError,
         )
     }
 }

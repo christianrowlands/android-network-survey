@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -91,7 +92,7 @@ class NsAnalyticsPagesTest {
     }
 
     @Test
-    fun eachRegistrationError_hasItsOwnExplanation_andTryAgain() {
+    fun eachRegistrationError_hasItsOwnExplanation() {
         val cases = mapOf(
             RegistrationError.Network to "Couldn't reach NS Analytics. Check the connection and try again.",
             RegistrationError.CodeRejected to "This code has expired or was already used. Create a new one on the Devices page.",
@@ -106,8 +107,32 @@ class NsAnalyticsPagesTest {
             state.value = NsAnalyticsConnectionUiState(pendingQrData = qr, registrationError = error)
             compose.onNodeWithText(text).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun registrationErrors_offerOnlyAWayForwardThatCanWork() {
+        val state = androidx.compose.runtime.mutableStateOf(NsAnalyticsConnectionUiState())
+        compose.showPage { NsAnalyticsDialogs(state.value, NsAnalyticsDialog.NONE, actions()) }
+
+        // A used code can't work again, so the dialog offers a new one
+        state.value = NsAnalyticsConnectionUiState(pendingQrData = qr, registrationError = RegistrationError.CodeRejected)
+        assertEquals(0, compose.onAllNodesWithText("Try again").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Scan a new code").performClick()
+
+        // The workspace owner has to act first, so there is only Close
+        for (error in listOf(RegistrationError.DeviceLimit, RegistrationError.License)) {
+            state.value = NsAnalyticsConnectionUiState(pendingQrData = qr, registrationError = error)
+            assertEquals(0, compose.onAllNodesWithText("Try again").fetchSemanticsNodes().size)
+            compose.onNodeWithText("Close").performClick()
+        }
+
+        // A network problem may pass
+        state.value = NsAnalyticsConnectionUiState(pendingQrData = qr, registrationError = RegistrationError.Network)
         compose.onNodeWithText("Try again").performClick()
-        assertEquals("retry", calls.first())
+        // The dialog also dismisses after its button; the view model ignores that once the error is gone
+        assertEquals(listOf("scanNewCode", "retry"), calls.filter { it != "dismissError" })
+        assertEquals("retry", calls.filter { it != "dismissError" }.last())
+        assertEquals(true, calls.count { it == "dismissError" } >= 2)
     }
 
     @Test
@@ -203,6 +228,8 @@ class NsAnalyticsPagesTest {
     private fun actions() = object : NsAnalyticsDialogActions {
         override fun onConfirmRegistration() { calls += "confirm" }
         override fun onRetryRegistration() { calls += "retry" }
+        override fun onScanNewCode() { calls += "scanNewCode" }
+        override fun onDismissRegistrationError() { calls += "dismissError" }
         override fun onConfirmDisconnect() { calls += "disconnect" }
     }
 }

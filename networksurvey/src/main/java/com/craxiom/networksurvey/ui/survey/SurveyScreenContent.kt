@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -86,10 +85,6 @@ fun SurveyScreenContent(
     modifier: Modifier = Modifier,
 ) {
     var overlay by rememberSaveable { mutableStateOf(SurveyOverlay.NONE) }
-    // The Raw frames tile and a saved setup with raw frames ask first; what waits survives a rotation
-    var rawPending by rememberSaveable { mutableStateOf<String?>(null) }
-    val currentState = rememberUpdatedState(state)
-    val rawActions = remember(actions) { RawFramesConfirmingActions(actions, { currentState.value }) { rawPending = it } }
     val plateActions = remember(actions) { plateActions(actions) { overlay = SurveyOverlay.DISABLE_LIMIT } }
 
     // The bar slides away as the form scrolls, so a short (landscape) window has room for it
@@ -142,7 +137,7 @@ fun SurveyScreenContent(
                             label = "surveyState",
                         ) { recording ->
                             if (recording) RecordingBody(state, actions, onOverlay = { overlay = it })
-                            else ReadyBody(state, rawActions, onOverlay = { overlay = it })
+                            else ReadyBody(state, actions, onOverlay = { overlay = it })
                         }
                     }
                 }
@@ -163,10 +158,7 @@ fun SurveyScreenContent(
         }
     }
 
-    SurveyOverlays(overlay, state, rawActions, preview) { overlay = it }
-    rawPending?.let { pending ->
-        RawFramesDialog(onConfirm = { rawActions.confirm(pending) }, onDismiss = { rawPending = null })
-    }
+    SurveyOverlays(overlay, state, actions, preview) { overlay = it }
 }
 
 /**

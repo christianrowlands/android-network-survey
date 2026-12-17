@@ -349,6 +349,14 @@ class SurveyUiStateMapperTest {
         assertFalse(hiddenOff.editList.first { it.destination == Destination.GRPC }.shown)
     }
 
+    @Test
+    fun `destinations are listed NS Analytics, Community databases, Log files, MQTT, then gRPC`() {
+        assertEquals(
+            listOf(Destination.NS_ANALYTICS, Destination.COMMUNITY, Destination.LOG_FILES, Destination.MQTT, Destination.GRPC),
+            map().editList.map { it.destination },
+        )
+    }
+
     // Organization
 
     @Test
