@@ -139,7 +139,7 @@ object SurveyUiStateMapper {
             notSent = if (on && detail != DestinationDetail.ReceivesNothing) form.scoutOnlyNotTaken(received) else emptyList(),
             control = when {
                 ready -> DestinationControl.SWITCH
-                destination == Destination.NS_ANALYTICS -> DestinationControl.CONNECT
+                destination == Destination.NS_ANALYTICS -> DestinationControl.REGISTER
                 destination == Destination.MQTT && form.info.mqttBrokersSavedNoneSelected -> DestinationControl.CHOOSE
                 else -> DestinationControl.SET_UP
             },

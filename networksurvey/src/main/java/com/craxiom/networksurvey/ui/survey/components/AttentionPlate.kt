@@ -257,7 +257,7 @@ private fun attentionActionText(item: AttentionItemUi): String? = when (item) {
 
     is AttentionItemUi.Dest -> when (item.reason) {
         SkipReason.NOT_CONFIGURED -> stringResource(R.string.survey_action_set_up)
-        SkipReason.NOT_REGISTERED -> stringResource(R.string.survey_action_connect)
+        SkipReason.NOT_REGISTERED -> stringResource(R.string.survey_action_register)
         SkipReason.NO_UPLOAD_TARGET -> stringResource(R.string.survey_action_choose)
         else -> stringResource(R.string.survey_action_try_again)
     }

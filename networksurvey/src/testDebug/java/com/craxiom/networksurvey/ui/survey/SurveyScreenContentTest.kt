@@ -93,12 +93,12 @@ class SurveyScreenContentTest {
     }
 
     @Test
-    fun nsAnalyticsNotConnected_disablesStart_andOffersBothFixes() {
+    fun nsAnalyticsNotRegistered_disablesStart_andOffersBothFixes() {
         show(state(destinations = setOf(Destination.NS_ANALYTICS), info = ready.copy(nsAnalyticsRegistered = false)))
         compose.onNodeWithText("Start survey").assertIsNotEnabled()
-        compose.onNodeWithText("Connect NS Analytics or turn on Log files to start").assertIsDisplayed()
+        compose.onNodeWithText("Register with NS Analytics or turn on Log files to start").assertIsDisplayed()
         compose.onNodeWithText("Use Log files").performClick()
-        compose.onNodeWithText("Connect NS Analytics").performClick()
+        compose.onNodeWithText("Register with NS Analytics").performClick()
         assertEquals(listOf("useLogFiles", "connectNsAnalytics"), actions.calls)
     }
 

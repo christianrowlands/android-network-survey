@@ -137,14 +137,14 @@ data class RecordTypeTileUi(
 data class SectionCount(val on: Int, val total: Int, val allLocked: Boolean = false)
 
 /** What a destination row offers on its right edge. */
-enum class DestinationControl { SWITCH, SET_UP, CONNECT, CHOOSE }
+enum class DestinationControl { SWITCH, SET_UP, REGISTER, CHOOSE }
 
 /** The second line of a destination row. */
 sealed interface DestinationDetail {
     /** The destination's own description (workspace, broker, address). */
     data object Default : DestinationDetail
     data object NotSetUp : DestinationDetail
-    data object NotConnected : DestinationDetail
+    data object NotRegistered : DestinationDetail
 
     /** MQTT has saved brokers but none is selected. */
     data object ChooseBroker : DestinationDetail
@@ -155,10 +155,10 @@ sealed interface DestinationDetail {
     data object ReceivesNothing : DestinationDetail
 
     companion object {
-        /** @return Why [destination] cannot be used yet (not connected, choose a broker, not set up), or null when it can. */
+        /** @return Why [destination] cannot be used yet (not registered, choose a broker, not set up), or null when it can. */
         fun notReady(destination: Destination, info: DestinationInfo): DestinationDetail? = when {
             info.isReady(destination) -> null
-            destination == Destination.NS_ANALYTICS -> NotConnected
+            destination == Destination.NS_ANALYTICS -> NotRegistered
             destination == Destination.MQTT && info.mqttBrokersSavedNoneSelected -> ChooseBroker
             else -> NotSetUp
         }

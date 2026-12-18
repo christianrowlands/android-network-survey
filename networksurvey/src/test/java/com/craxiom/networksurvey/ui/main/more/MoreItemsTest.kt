@@ -62,7 +62,7 @@ class MoreItemsTest {
     fun theSubtitles_sayWhatEachDestinationNeeds() {
         val info = DestinationInfo(mqttBrokersSavedNoneSelected = true)
         val details = destinations(MoreItems.build(info, unmanaged, "1.0")).associate { it.destination to it.detail }
-        assertEquals(DestinationDetail.NotConnected, details[Destination.NS_ANALYTICS])
+        assertEquals(DestinationDetail.NotRegistered, details[Destination.NS_ANALYTICS])
         assertEquals(DestinationDetail.ChooseBroker, details[Destination.MQTT])
         assertEquals(DestinationDetail.NotSetUp, details[Destination.GRPC])
         assertEquals(DestinationDetail.NotSetUp, details[Destination.COMMUNITY])

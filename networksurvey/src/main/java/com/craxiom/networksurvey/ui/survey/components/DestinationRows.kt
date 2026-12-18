@@ -133,14 +133,14 @@ private fun RowControl(
     onLocked: (DestinationRowUi) -> Unit,
 ) {
     when (row.control) {
-        DestinationControl.SET_UP, DestinationControl.CONNECT, DestinationControl.CHOOSE -> OutlinedButton(
+        DestinationControl.SET_UP, DestinationControl.REGISTER, DestinationControl.CHOOSE -> OutlinedButton(
             onClick = { onOpen(row.destination) },
             modifier = Modifier.heightIn(min = NsTheme.spacing.touchTarget),
         ) {
             Text(
                 stringResource(
                     when (row.control) {
-                        DestinationControl.CONNECT -> R.string.survey_action_connect
+                        DestinationControl.REGISTER -> R.string.survey_action_register
                         DestinationControl.CHOOSE -> R.string.survey_action_choose
                         else -> R.string.survey_action_set_up
                     }
@@ -195,7 +195,7 @@ fun destinationDetail(destination: Destination, detail: DestinationDetail, info:
     return when (detail) {
         DestinationDetail.Default -> defaultDetail(destination, info) to normal
         DestinationDetail.NotSetUp -> stringResource(R.string.survey_dest_not_set_up) to normal
-        DestinationDetail.NotConnected -> stringResource(R.string.survey_dest_not_connected) to normal
+        DestinationDetail.NotRegistered -> stringResource(R.string.survey_dest_not_connected) to normal
         DestinationDetail.ChooseBroker -> stringResource(R.string.survey_dest_mqtt_choose) to normal
         DestinationDetail.TurnedOnByOrganization -> stringResource(R.string.survey_set_by_organization) to normal
         is DestinationDetail.CommunityRoutes -> communityRoutes(detail.openCelliD, detail.beaconDb) to normal

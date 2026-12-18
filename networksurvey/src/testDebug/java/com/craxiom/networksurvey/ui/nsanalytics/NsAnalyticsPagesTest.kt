@@ -50,7 +50,7 @@ class NsAnalyticsPagesTest {
     fun walkthrough_showsTheThreeStepsWithTheWorkspaceAddress() {
         showWalkthrough()
         compose.onNodeWithText(
-            "Go to analytics.networksurvey.app, open Devices and choose Register. No workspace yet? Create one there first."
+            "Go to analytics.networksurvey.app, open Devices and choose Register Device. No workspace yet? Create one there first."
         ).assertIsDisplayed()
         compose.onNodeWithText("Scan the QR code it shows").assertIsDisplayed()
         compose.onNodeWithText("Records upload about every 15 minutes while Upload automatically is on.").performScrollTo().assertIsDisplayed()
@@ -86,8 +86,8 @@ class NsAnalyticsPagesTest {
     @Test
     fun scannedCode_asksToConfirmTheWorkspace() {
         showDialogs(NsAnalyticsConnectionUiState(pendingQrData = qr, showRegistrationConfirmDialog = true))
-        compose.onNodeWithText("Connect this phone to Acme?").assertIsDisplayed()
-        compose.onNodeWithText("Connect").performClick()
+        compose.onNodeWithText("Register this phone with Acme?").assertIsDisplayed()
+        compose.onNodeWithText("Register").performClick()
         assertEquals("confirm", calls.first())
     }
 
@@ -148,11 +148,11 @@ class NsAnalyticsPagesTest {
                 )
             }
         }
-        compose.onNodeWithText("Connected to Acme").assertIsDisplayed()
+        compose.onNodeWithText("Registered with Acme").assertIsDisplayed()
         compose.onNodeWithText("198 records waiting").assertIsDisplayed()
         compose.onNodeWithText("Upload now").performClick()
         compose.onNodeWithText("Stop the survey first").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Disconnect this phone").performClick()
+        compose.onNodeWithText("Unregister this phone").performClick()
         assertEquals(listOf("upload", "disconnect"), calls)
     }
 
@@ -187,9 +187,9 @@ class NsAnalyticsPagesTest {
     fun disconnect_confirmsAndKeepsTheQueue() {
         showDialogs(NsAnalyticsConnectionUiState(isRegistered = true, workspaceName = "Acme"), NsAnalyticsDialog.DISCONNECT)
         compose.onNodeWithText(
-            "This phone stops uploading to Acme. Records waiting to upload stay on this phone and upload if you connect it again."
+            "This phone stops uploading to Acme. Records waiting to upload stay on this phone and upload if you register it again."
         ).assertIsDisplayed()
-        compose.onNodeWithText("Disconnect").performClick()
+        compose.onNodeWithText("Unregister").performClick()
         assertEquals("disconnect", calls.first())
     }
 

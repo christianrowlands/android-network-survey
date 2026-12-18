@@ -1100,7 +1100,7 @@
     <string name="onboarding_permissions_footnote">Bluetooth and call records ask for their own permissions when you turn them on.</string>
     <string name="onboarding_location_off">Location is off on this phone.</string>
     <string name="onboarding_destination_body">Pick a starting point. You can change it any time on the Survey screen.</string>
-    <string name="onboarding_choice_ns_analytics_summary">Uploads to your NS Analytics workspace. You connect this phone next.</string>
+    <string name="onboarding_choice_ns_analytics_summary">Uploads to your NS Analytics workspace. You register this phone next.</string>
     <string name="onboarding_choice_community_summary">Shares the cell towers and Wi-Fi networks you find with OpenCelliD and BeaconDB, two public databases.</string>
     <string name="onboarding_choice_files">Files on this phone</string>
     <string name="onboarding_choice_files_summary">CSV log files you can share or copy off the phone.</string>
@@ -1127,7 +1127,7 @@
 
 
     <!-- NS Analytics Deep Link - Already Registered -->
-    <string name="ns_analytics_already_registered_message">This phone is already connected to %1$s.</string>
+    <string name="ns_analytics_already_registered_message">This phone is already registered with %1$s.</string>
     <string name="ns_analytics_new_workspace_detected">The code you scanned is for %1$s.</string>
 
     <!-- NS Analytics Upload Status -->
@@ -1145,7 +1145,7 @@
     <string name="ns_analytics_upload_status_failed">Upload failed</string>
     <string name="ns_analytics_upload_status_failed_with_reason">Upload failed: %1$s</string>
     <string name="ns_analytics_upload_status_quota_exceeded">Failed: quota exceeded</string>
-    <string name="ns_analytics_upload_status_device_unregistered">Device unregistered</string>
+    <string name="ns_analytics_upload_status_device_unregistered">Unregistered</string>
     <string name="ns_analytics_upload_status_config_error">Settings error</string>
     <string name="ns_analytics_upload_status_registration_invalid">Registration expired</string>
     <string name="ns_analytics_upload_status_viewer_cannot_upload">Upload not permitted</string>
@@ -1164,9 +1164,9 @@
     <string name="ns_analytics_manage_subscription">Manage subscription</string>
     <string name="ns_analytics_paused_notification_title">NS Analytics uploads paused</string>
     <string name="ns_analytics_paused_notification_text">Workspace record quota reached. Tap to review and resume.</string>
-    <string name="ns_analytics_removed_notification_title">No longer connected to NS Analytics</string>
-    <string name="ns_analytics_removed_notification_text">NS Analytics no longer accepts records from this phone, so the survey stopped sending them there. Records already on the phone are kept. Tap to connect again.</string>
-    <string name="ns_analytics_removed_notification_text_stopped">NS Analytics no longer accepts records from this phone, and it was the survey\'s only destination, so the survey stopped. Records already on the phone are kept. Tap to connect again.</string>
+    <string name="ns_analytics_removed_notification_title">No longer registered with NS Analytics</string>
+    <string name="ns_analytics_removed_notification_text">NS Analytics no longer accepts records from this phone, so the survey stopped sending them there. Records already on the phone are kept. Tap to register again.</string>
+    <string name="ns_analytics_removed_notification_text_stopped">NS Analytics no longer accepts records from this phone, and it was the survey\'s only destination, so the survey stopped. Records already on the phone are kept. Tap to register again.</string>
 
     <!-- QR Code Error Messages -->
     <string name="qr_code_data_too_large_title">QR code error</string>
@@ -1628,7 +1628,7 @@
     <!-- The Log files row while the survey saves Raw frames (pcapng files) too -->
     <string name="survey_dest_log_files_detail_raw">CSV and pcapng on this phone</string>
     <string name="survey_dest_ns_analytics">NS Analytics</string>
-    <string name="survey_dest_ns_analytics_connected">Connected</string>
+    <string name="survey_dest_ns_analytics_connected">Registered</string>
     <string name="survey_dest_mqtt">MQTT stream</string>
     <string name="survey_dest_mqtt_organization">Provided by your organization</string>
     <string name="survey_dest_grpc">gRPC stream</string>
@@ -1637,12 +1637,14 @@
     <string name="survey_dest_community_opencellid">OpenCelliD</string>
     <string name="survey_dest_community_beacondb">BeaconDB</string>
     <string name="survey_dest_not_set_up">Not set up</string>
-    <string name="survey_dest_not_connected">Not connected on this phone</string>
+    <string name="survey_dest_not_connected">Not registered on this phone</string>
     <string name="survey_dest_route">%1$s to %2$s</string>
     <string name="survey_dest_receives_nothing">Won\'t receive anything from this survey</string>
     <string name="survey_dest_open">Open settings</string>
     <string name="survey_action_set_up">Set up</string>
     <string name="survey_action_connect">Connect</string>
+    <!-- Registers this phone with an NS Analytics workspace; Connect is for live links like a Scout -->
+    <string name="survey_action_register">Register</string>
     <string name="survey_edit_list">Edit list</string>
     <plurals name="survey_edit_list_hidden">
         <item quantity="one">Edit list · %d hidden</item>
@@ -1668,10 +1670,10 @@
     <string name="survey_block_no_types">Choose at least one thing to survey</string>
     <string name="survey_block_no_destinations">Turn on a place for the data to go</string>
     <string name="survey_block_organization_all_off">Your organization turned off every destination</string>
-    <string name="survey_block_ns_analytics">Connect NS Analytics or turn on Log files to start</string>
+    <string name="survey_block_ns_analytics">Register with NS Analytics or turn on Log files to start</string>
     <string name="survey_block_nothing_delivered">None of the places that are on can take what this survey collects</string>
     <string name="survey_action_use_log_files">Use Log files</string>
-    <string name="survey_action_connect_ns_analytics">Connect NS Analytics</string>
+    <string name="survey_action_connect_ns_analytics">Register with NS Analytics</string>
 
     <string name="survey_location_fixed">Location fixed · %1$d m accuracy</string>
     <string name="survey_location_finding">Finding location…</string>
@@ -1873,7 +1875,7 @@
     <string name="survey_item_permission">%1$s needs a permission</string>
     <string name="survey_item_failed">%1$s couldn\'t start</string>
     <string name="survey_item_not_set_up">%1$s isn\'t set up</string>
-    <string name="survey_item_not_connected">NS Analytics isn\'t connected</string>
+    <string name="survey_item_not_connected">This phone isn\'t registered with NS Analytics</string>
     <string name="survey_item_no_upload_target">Choose OpenCelliD or BeaconDB to upload to</string>
     <!-- NS Scout left-out items when only Wi-Fi comes from the Scout (%1$s is its name, like NS-ABCD) -->
     <string name="scout_item_out_of_range">%1$s is out of range, so Wi-Fi isn\'t being collected</string>
@@ -2118,18 +2120,18 @@
     <string name="grpc_connected_toast">Connected to the gRPC server</string>
     <string name="grpc_unreachable_toast">Couldn\'t reach the gRPC server</string>
 
-    <!-- NS Analytics connect walkthrough and connected page -->
-    <string name="ns_analytics_connect_title">Connect to NS Analytics</string>
-    <string name="ns_analytics_intro">NS Analytics is the web analytics companion for Network Survey data. Each connected phone uploads its records to your workspace.</string>
+    <!-- NS Analytics registration walkthrough and registered page -->
+    <string name="ns_analytics_connect_title">Register with NS Analytics</string>
+    <string name="ns_analytics_intro">NS Analytics is the web analytics companion for Network Survey data. Each registered phone uploads its records to your workspace.</string>
     <string name="ns_analytics_benefit_map">See your phone\'s surveys on one map</string>
     <string name="ns_analytics_benefit_analysis">An analysis page for each record type, and export when you need the raw records</string>
     <string name="ns_analytics_benefit_uploads">Records upload from the field, so nobody copies files off phones</string>
-    <string name="ns_analytics_how_to_connect">How to connect</string>
+    <string name="ns_analytics_how_to_connect">How to register</string>
     <string name="ns_analytics_learn_more">Learn more about NS Analytics</string>
     <string name="ns_analytics_step1_title">Open your workspace on a computer</string>
-    <string name="ns_analytics_step1_body">Go to %1$s, open Devices and choose Register. No workspace yet? Create one there first.</string>
+    <string name="ns_analytics_step1_body">Go to %1$s, open Devices and choose Register Device. No workspace yet? Create one there first.</string>
     <string name="ns_analytics_step2_title">Scan the QR code it shows</string>
-    <string name="ns_analytics_step2_body">That links this phone to the workspace. No password to type. Opened the Devices page on this phone? Tap the link on that page instead.</string>
+    <string name="ns_analytics_step2_body">That registers this phone with the workspace. No password to type. Opened the Devices page on this phone? Tap the link on that page instead.</string>
     <string name="ns_analytics_step3_title">Start surveying</string>
     <plurals name="ns_analytics_step3_body">
         <item quantity="one">Records upload about every %1$d minute while Upload automatically is on.</item>
@@ -2139,20 +2141,20 @@
     <string name="ns_analytics_scan_cta">Scan the QR code</string>
     <string name="ns_analytics_qr_invalid">This NS Analytics code can\'t be used. %1$s</string>
     <string name="ns_analytics_qr_not_nsa">This isn\'t an NS Analytics code. Use the one on the Devices page.</string>
-    <string name="ns_analytics_registering">Connecting this phone…</string>
+    <string name="ns_analytics_registering">Registering this phone…</string>
     <string name="ns_analytics_unknown_workspace">Unknown workspace</string>
-    <string name="ns_analytics_confirm_title">Connect this phone to %1$s?</string>
+    <string name="ns_analytics_confirm_title">Register this phone with %1$s?</string>
     <string name="ns_analytics_confirm_body">Records from surveys that send to NS Analytics will upload to this workspace.</string>
-    <string name="ns_analytics_confirm">Connect</string>
-    <string name="ns_analytics_error_title">Couldn\'t connect</string>
+    <string name="ns_analytics_confirm">Register</string>
+    <string name="ns_analytics_error_title">Couldn\'t register</string>
     <string name="ns_analytics_error_network">Couldn\'t reach NS Analytics. Check the connection and try again.</string>
     <string name="ns_analytics_error_code_rejected">This code has expired or was already used. Create a new one on the Devices page.</string>
     <string name="ns_analytics_error_device_limit">This workspace has no room for another phone. Ask the workspace owner.</string>
     <string name="ns_analytics_error_license">This workspace\'s license has expired. Ask the workspace owner.</string>
     <string name="ns_analytics_error_server">NS Analytics had a problem. Try again in a few minutes.</string>
-    <string name="ns_analytics_error_other">Something went wrong while connecting this phone.</string>
+    <string name="ns_analytics_error_other">Something went wrong while registering this phone.</string>
     <string name="ns_analytics_try_again">Try again</string>
-    <string name="ns_analytics_connected_to">Connected to %1$s</string>
+    <string name="ns_analytics_connected_to">Registered with %1$s</string>
     <string name="ns_analytics_upload_auto">Upload automatically</string>
     <plurals name="ns_analytics_upload_auto_detail">
         <item quantity="one">About every %1$d minute</item>
@@ -2170,24 +2172,24 @@
         <item quantity="other">Delete %s records waiting to upload? They won\'t be sent.</item>
     </plurals>
     <string name="ns_analytics_clear_queue_action">Delete</string>
-    <string name="ns_analytics_disconnect">Disconnect this phone</string>
+    <string name="ns_analytics_disconnect">Unregister this phone</string>
     <string name="ns_analytics_disconnect_stop_first">Stop the survey first</string>
-    <string name="ns_analytics_disconnect_title">Disconnect this phone?</string>
-    <string name="ns_analytics_disconnect_body">This phone stops uploading to %1$s. Records waiting to upload stay on this phone and upload if you connect it again.</string>
-    <string name="ns_analytics_disconnect_action">Disconnect</string>
-    <string name="ns_analytics_disconnected_title">This phone was disconnected</string>
-    <string name="ns_analytics_disconnected_body">It no longer uploads to %1$s. Scan a new QR code to connect it again.</string>
-    <string name="ns_analytics_disconnected_from_web">Someone disconnected this phone from the workspace on the NS Analytics website. Scan a new QR code to connect it again.</string>
+    <string name="ns_analytics_disconnect_title">Unregister this phone?</string>
+    <string name="ns_analytics_disconnect_body">This phone stops uploading to %1$s. Records waiting to upload stay on this phone and upload if you register it again.</string>
+    <string name="ns_analytics_disconnect_action">Unregister</string>
+    <string name="ns_analytics_disconnected_title">This phone was unregistered</string>
+    <string name="ns_analytics_disconnected_body">It no longer uploads to %1$s. Scan a new QR code to register it again.</string>
+    <string name="ns_analytics_disconnected_from_web">Someone unregistered this phone from the workspace on the NS Analytics website. Scan a new QR code to register it again.</string>
     <string name="ns_analytics_scan_again">Scan a new code</string>
-    <string name="ns_analytics_already_connected_hint">To connect to a different workspace, first choose Disconnect this phone on this page, then scan the code again.</string>
-    <string name="ns_analytics_already_connected_title">Already connected to a workspace</string>
+    <string name="ns_analytics_already_connected_hint">To register with a different workspace, first choose Unregister this phone on this page, then scan the code again.</string>
+    <string name="ns_analytics_already_connected_title">Already registered with a workspace</string>
     <string name="ns_analytics_quota_title">Record quota reached</string>
     <string name="ns_analytics_quota_body">Your workspace has reached its record limit. Delete records in NS Analytics or change the workspace\'s plan, then upload again.</string>
-    <string name="ns_analytics_message_deregistered">This phone was disconnected from the workspace. Scan a new QR code to connect it again.</string>
-    <string name="ns_analytics_message_registration_expired">This phone\'s connection to the workspace expired. Scan a new QR code to connect it again.</string>
-    <string name="ns_analytics_message_session_expired">This phone\'s session expired. Scan a new QR code to connect it again.</string>
+    <string name="ns_analytics_message_deregistered">This phone was unregistered from the workspace. Scan a new QR code to register it again.</string>
+    <string name="ns_analytics_message_registration_expired">This phone\'s registration with the workspace expired. Scan a new QR code to register it again.</string>
+    <string name="ns_analytics_message_session_expired">This phone\'s session expired. Scan a new QR code to register it again.</string>
     <string name="ns_analytics_message_viewer">Your role in this workspace can\'t upload data. Ask the workspace owner.</string>
-    <string name="ns_analytics_message_load_failed">Couldn\'t load the NS Analytics connection</string>
+    <string name="ns_analytics_message_load_failed">Couldn\'t load the NS Analytics registration</string>
     <string name="ns_analytics_message_auto_upload_on">Upload automatically is on</string>
     <string name="ns_analytics_message_auto_upload_off">Upload automatically is off</string>
     <string name="ns_analytics_message_auto_upload_failed">Couldn\'t change Upload automatically</string>
@@ -2196,9 +2198,9 @@
         <item quantity="other">Deleted %s records waiting to upload</item>
     </plurals>
     <string name="ns_analytics_message_clear_failed">Couldn\'t clear the upload queue</string>
-    <string name="ns_analytics_message_offline">Connect to the internet to disconnect this phone</string>
-    <string name="ns_analytics_message_disconnect_failed">Couldn\'t disconnect this phone: %1$s</string>
-    <string name="ns_analytics_message_disconnected">This phone is disconnected from the workspace</string>
+    <string name="ns_analytics_message_offline">Connect to the internet to unregister this phone</string>
+    <string name="ns_analytics_message_disconnect_failed">Couldn\'t unregister this phone: %1$s</string>
+    <string name="ns_analytics_message_disconnected">This phone is no longer registered with the workspace</string>
 
     <!-- Community databases page -->
     <string name="community_ocid_your_key">Cellular · your API key</string>
@@ -2383,7 +2385,7 @@
     <string name="settings_whole_number">Enter a whole number</string>
     <string name="settings_upload_title">OpenCelliD and BeaconDB uploads</string>
     <string name="settings_upload_summary">Configure data upload options including OpenCelliD API key</string>
-    <string name="settings_ns_analytics_summary">Manage NS Analytics connection and device registration</string>
+    <string name="settings_ns_analytics_summary">Manage this phone\'s NS Analytics registration</string>
     <string name="upload_retry_title">Retry failed uploads</string>
     <string name="upload_retry_summary">Automatically retry uploads on failure</string>
     <string name="upload_ocid_category">OpenCelliD.org</string>

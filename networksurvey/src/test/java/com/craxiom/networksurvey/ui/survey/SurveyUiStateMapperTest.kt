@@ -127,9 +127,9 @@ class SurveyUiStateMapperTest {
         val state = map(destinations = setOf(Destination.NS_ANALYTICS), info = allReady.copy(nsAnalyticsRegistered = false))
         assertEquals(StartBlockReason.NS_ANALYTICS_NOT_CONNECTED, state.startBlock)
         val row = state.destinations.first { it.destination == Destination.NS_ANALYTICS }
-        assertEquals(DestinationControl.CONNECT, row.control)
+        assertEquals(DestinationControl.REGISTER, row.control)
         assertFalse(row.on)
-        assertEquals(DestinationDetail.NotConnected, row.detail)
+        assertEquals(DestinationDetail.NotRegistered, row.detail)
     }
 
     @Test
