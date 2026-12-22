@@ -126,6 +126,7 @@ import com.craxiom.networksurvey.services.controller.CellularController;
 import com.craxiom.networksurvey.survey.model.RecordType;
 import com.craxiom.networksurvey.ui.activesurvey.NewTowerDetector;
 import com.craxiom.networksurvey.ui.activesurvey.NewTowerRegistry;
+import com.craxiom.networksurvey.util.BluetoothNameUtils;
 import com.craxiom.networksurvey.util.CellularBandwidthUtils;
 import com.craxiom.networksurvey.util.CellularUtils;
 import com.craxiom.networksurvey.util.LocationUtils;
@@ -133,7 +134,6 @@ import com.craxiom.networksurvey.util.NsUtils;
 import com.craxiom.networksurvey.util.ParserUtils;
 import com.craxiom.networksurvey.util.PreferenceUtils;
 import com.craxiom.networksurvey.util.WifiUtils;
-import com.google.common.base.Strings;
 import com.google.protobuf.BoolValue;
 import com.google.protobuf.FloatValue;
 import com.google.protobuf.GeneratedMessage;
@@ -2410,23 +2410,18 @@ public class SurveyRecordProcessor
         }
 
         final ScanRecord scanRecord = scanResult != null ? scanResult.getScanRecord() : null;
-        String scanRecordDeviceName = scanRecord != null ? scanRecord.getDeviceName() : "";
-
-        String otaDeviceName = "";
-        if (!Strings.isNullOrEmpty(scanRecordDeviceName))
-        {
-            otaDeviceName = scanRecordDeviceName;
-        } else
+        String otaDeviceName = scanRecord != null ? BluetoothNameUtils.clean(scanRecord.getDeviceName()) : "";
+        if (otaDeviceName.isEmpty())
         {
             if (hasBluetoothConnect)
             {
-                otaDeviceName = device.getName();
+                otaDeviceName = BluetoothNameUtils.clean(device.getName());
             } else
             {
                 Timber.e("Unable to get the device name, missing BLUETOOTH_CONNECT permission");
             }
         }
-        if (otaDeviceName != null) dataBuilder.setOtaDeviceName(otaDeviceName);
+        dataBuilder.setOtaDeviceName(otaDeviceName);
 
         // BluetoothLeScanner only ever reports LE advertisements, so a record built from a
         // ScanResult was definitively observed over LE. Note this is not gated on BLUETOOTH_CONNECT,
