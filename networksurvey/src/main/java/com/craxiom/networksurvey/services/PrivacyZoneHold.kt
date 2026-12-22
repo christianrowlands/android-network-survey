@@ -14,7 +14,9 @@ import com.craxiom.networksurvey.scout.wifi.PhoneFix
  *   [RecordListeners]).
  * - [holdsPlace]: for a record that carries its own capture-time fix instead of the phone's latest
  *   one (an NS Scout record, possibly heard minutes ago while out of range), its own place counts
- *   too, so a record heard inside a zone stays out even when it arrives after the phone left.
+ *   too, so a record heard inside a zone stays out even when it arrives after the phone left. A
+ *   late one whose place is not known (the app restarted and lost its location history, say) stays
+ *   out while any zone is in force: nothing shows it was heard outside.
  * - [withoutLocationInZone]: device status keeps going out inside a zone, with every location
  *   field cleared. Outside the hold each of its three locations (primary, GNSS, network) is still
  *   checked on its own, because the GNSS and network ones are each provider's last fix, kept
@@ -27,20 +29,31 @@ class PrivacyZoneHold(private val gate: PrivacyZoneGate) {
 
     /**
      * @param accuracyMeters The fix's accuracy; null or not positive when unknown.
+     * @param late True when the record was heard well before it arrived, so the phone's place now
+     * says nothing about where it was heard.
      * @return True while the phone is in a zone, or when the record's own fix is accurate enough to
-     * decide (500 m or better) and inside a zone in force.
+     * decide (500 m or better) and inside a zone in force. A [late] record fails closed: with a zone
+     * in force it is also held when it has no usable fix, or a coarse one that may be inside.
      */
-    fun holdsPlace(latitude: Double, longitude: Double, accuracyMeters: Float?): Boolean {
+    fun holdsPlace(latitude: Double, longitude: Double, accuracyMeters: Float?, late: Boolean): Boolean {
         if (isHolding()) return true
+        if (late) return holdsLatePlace(latitude, longitude, accuracyMeters)
         if (accuracyMeters == null || accuracyMeters <= 0f || accuracyMeters > PrivacyZoneRules.MAX_FIX_ACCURACY_METERS) return false
         if (isNoLocation(latitude, longitude)) return false
         val zones = gate.activeZones()
         return zones.isNotEmpty() && PrivacyZoneRules.zoneContaining(zones, latitude, longitude, accuracyMeters) != null
     }
 
+    private fun holdsLatePlace(latitude: Double, longitude: Double, accuracyMeters: Float?): Boolean {
+        val zones = gate.activeZones()
+        if (zones.isEmpty()) return false
+        if (accuracyMeters == null || accuracyMeters <= 0f || isNoLocation(latitude, longitude)) return true
+        return PrivacyZoneRules.zoneContaining(zones, latitude, longitude, accuracyMeters) != null
+    }
+
     /** @return [holdsPlace] for an NS Scout capture placed by [fix] (null when no fix was near it). */
-    fun holdsFix(fix: PhoneFix?): Boolean =
-        if (fix == null) isHolding() else holdsPlace(fix.latitude, fix.longitude, fix.accuracy)
+    fun holdsFix(fix: PhoneFix?, late: Boolean): Boolean =
+        holdsPlace(fix?.latitude ?: 0.0, fix?.longitude ?: 0.0, fix?.accuracy, late)
 
     /**
      * While holding, clears every location in [status]. Otherwise clears each location block

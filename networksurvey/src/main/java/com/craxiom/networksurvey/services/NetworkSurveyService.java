@@ -837,6 +837,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             case NetworkSurveyConstants.PROPERTY_MDM_OVERRIDE_KEY:
                 readMdmOverridePreference();
                 mdmOverrideController.onOverrideChanged(mdmOverride);
+                // The organization's batch interval stops or starts applying with the override
+                applyMqttBatchInterval();
                 // Turning the override on changes no running destination, so nothing else
                 // republishes the unlocked policy.
                 updateServiceNotification();
@@ -4418,13 +4420,17 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             if (batteryMonitor != null)
             {
                 batteryMonitor.unregister(this);
+                // Nothing reads the battery for this service any more, so end the monitor's pause here.
+                // While it stands, resumeScanningControllers() refuses to resume.
+                batteryMonitor.reevaluateThreshold();
 
                 // If we were paused, resume operations
-                if (batteryPauseState != null && batteryPauseState.hasActiveOperations())
+                if (batteryPauseState != null)
                 {
                     Timber.i("Battery management disabled, resuming operations");
                     resumePreviousOperations();
                 }
+                updateServiceNotification();
             }
         }
     }

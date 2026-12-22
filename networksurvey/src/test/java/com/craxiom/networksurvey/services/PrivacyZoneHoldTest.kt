@@ -30,32 +30,49 @@ class PrivacyZoneHoldTest {
     @Test
     fun `a record heard inside a zone is held while the phone is outside`() {
         zones.leave()
-        assertTrue(hold.holdsFix(fix(meters = 100.0, accuracy = 10f)))
-        assertFalse(hold.holdsFix(fix(meters = 1_000.0, accuracy = 10f)))
+        assertTrue(hold.holdsFix(fix(meters = 100.0, accuracy = 10f), late = false))
+        assertFalse(hold.holdsFix(fix(meters = 1_000.0, accuracy = 10f), late = false))
     }
 
     @Test
     fun `the record's accuracy widens the zone`() {
         zones.leave()
-        assertTrue(hold.holdsFix(fix(meters = 300.0, accuracy = 60f)))
+        assertTrue(hold.holdsFix(fix(meters = 300.0, accuracy = 60f), late = false))
     }
 
     @Test
     fun `a coarse or missing fix leaves it to the phone's decision`() {
         zones.leave()
-        assertFalse(hold.holdsFix(fix(meters = 0.0, accuracy = 800f)))
-        assertFalse(hold.holdsFix(fix(meters = 0.0, accuracy = null)))
-        assertFalse(hold.holdsFix(null))
+        assertFalse(hold.holdsFix(fix(meters = 0.0, accuracy = 800f), late = false))
+        assertFalse(hold.holdsFix(fix(meters = 0.0, accuracy = null), late = false))
+        assertFalse(hold.holdsFix(null, late = false))
 
         zones.enter()
-        assertTrue(hold.holdsFix(null))
-        assertTrue(hold.holdsFix(fix(meters = 5_000.0, accuracy = 10f)))
+        assertTrue(hold.holdsFix(null, late = false))
+        assertTrue(hold.holdsFix(fix(meters = 5_000.0, accuracy = 10f), late = false))
+    }
+
+    @Test
+    fun `a late record with no place to check is held while any zone is in force`() {
+        zones.leave()
+        assertTrue(hold.holdsFix(null, late = true))
+        assertTrue(hold.holdsFix(fix(meters = 5_000.0, accuracy = null), late = true))
+    }
+
+    @Test
+    fun `a late record with a fix is held only where that fix may be inside`() {
+        zones.leave()
+        assertTrue(hold.holdsFix(fix(meters = 100.0, accuracy = 10f), late = true))
+        assertTrue(hold.holdsFix(fix(meters = 1_000.0, accuracy = 900f), late = true))
+        assertFalse(hold.holdsFix(fix(meters = 1_000.0, accuracy = 10f), late = true))
+        assertFalse(hold.holdsFix(fix(meters = 5_000.0, accuracy = 900f), late = true))
     }
 
     @Test
     fun `no zones means nothing is held by place`() {
         zones.zones.value = emptyList()
-        assertFalse(hold.holdsFix(fix(meters = 0.0, accuracy = 10f)))
+        assertFalse(hold.holdsFix(null, late = true))
+        assertFalse(hold.holdsFix(fix(meters = 0.0, accuracy = 10f), late = false))
     }
 
     @Test

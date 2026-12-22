@@ -88,6 +88,9 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
     /** The board holds records on this link that no survey consumed ([ScoutStreamUpdate.withheld]). */
     private var withheld = false
 
+    /** Some of the [withheld] records are Wi-Fi clients or probe requests. */
+    private var withheldClients = false
+
     /** A Discard went out: the board's backlog in a Status sent before it is stale until the next one. */
     private var discardPending = false
 
@@ -177,6 +180,7 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
             orphanMaxMs = orphanMaxMs,
             keepsOnlyRecent = keepsOnlyRecent,
             heldBytes = heldBytes(details.status),
+            heldClients = withheld && withheldClients,
             turnedOff = turnedOff,
         )
     }
@@ -310,6 +314,7 @@ internal class ScoutLinkState(private val clock: ScoutClock) {
         override fun onRecordStream(update: ScoutStreamUpdate) {
             drops.ackedDelivery = true
             withheld = update.withheld
+            withheldClients = update.withheldClients
             var changed = drops.onRecordsLost(update.lostRecords)
             // Only a restart that lost records the phone still needed is data missed: one of an idle
             // board the last survey drained (it turned itself off, or was power cycled) loses nothing

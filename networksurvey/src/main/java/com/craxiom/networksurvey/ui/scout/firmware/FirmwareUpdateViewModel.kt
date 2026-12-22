@@ -80,7 +80,7 @@ class FirmwareUpdateViewModel(application: Application) : AndroidViewModel(appli
             installedVersion = details.firmwareVersion.ifEmpty { state.scout?.firmwareVersion.orEmpty() },
             stage = stage,
             blocker = blocker(state, details, recording, environment),
-            consents = (stage as? FirmwareStage.Offer)?.let { offerConsents(it.offer) } ?: emptyList(),
+            consents = (stage as? FirmwareStage.Offer)?.let { offerConsents(it.offer, holdsRecords(state)) } ?: emptyList(),
             accepted = accepted,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FirmwareUpdateUi())
@@ -160,6 +160,9 @@ class FirmwareUpdateViewModel(application: Application) : AndroidViewModel(appli
                 if (!accepted.value.containsAll(pkg.requiredConsents(info))) {
                     // The Scout's firmware changed since the offer: offer again, with what is needed now
                     check()
+                } else if (losesUnacceptedRecords()) {
+                    // The Scout started holding records during the download: the offer now asks about them
+                    localStage.value = FirmwareStage.Offer(offer)
                 } else if (resumed) {
                     startInstall(pkg)
                 } else {
@@ -205,6 +208,9 @@ class FirmwareUpdateViewModel(application: Application) : AndroidViewModel(appli
         if (updater.install(pkg)) FirmwareUpdateService.start(getApplication())
     }
 
+    private fun losesUnacceptedRecords(): Boolean =
+        holdsRecords(manager.state.value) && FirmwareConsent.LosesHeldRecords !in accepted.value
+
     private fun isRecordingNow(): Boolean = service.value?.surveyStateFlow?.value?.isRecording == true
 
     private fun stageOf(run: FirmwareUpdateRun, local: FirmwareStage): FirmwareStage = when (run) {
@@ -223,6 +229,9 @@ class FirmwareUpdateViewModel(application: Application) : AndroidViewModel(appli
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }
+
+/** @return True when the Scout holds records no survey saved, which the restart after an update loses. */
+internal fun holdsRecords(state: ScoutState): Boolean = state is ScoutState.Connected && state.holdsRecords
 
 /**
  * What stops an update from starting now, in the screen's order. The Scout state follows the radio

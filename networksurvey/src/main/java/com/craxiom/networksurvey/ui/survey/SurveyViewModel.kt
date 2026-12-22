@@ -236,10 +236,23 @@ class SurveyViewModel @JvmOverloads constructor(
     }
 
     /** Starts the working setup; [afterwards] runs on the main thread once the start is done. */
-    fun start(afterwards: () -> Unit = {}) = commands.run(afterwards) { gateway ->
+    fun start(afterwards: () -> Unit = {}) = commands.run(afterwards, ::startWorkingSetup)
+
+    private fun startWorkingSetup(gateway: SurveyServiceGateway): SurveyCommandRunner.Outcome {
         organizationWatcher.disarm()
         val result = gateway.startWorkingSetup().get()
-        SurveyCommandRunner.Outcome.Start(result, gateway.activeMissionId())
+        return SurveyCommandRunner.Outcome.Start(result, gateway.activeMissionId())
+    }
+
+    /**
+     * "Save to a survey": turns on what the records the NS Scout holds need ([savingHeldRecords]) and
+     * starts. Both happen in the one command, so the start always reads the changed setup.
+     */
+    fun startSavingHeldRecords(holdsClients: Boolean, afterwards: () -> Unit = {}) = commands.run(afterwards) { gateway ->
+        val setup = store.getCurrentSetup()
+        val saving = setup.savingHeldRecords(holdsClients)
+        if (saving !== setup) store.setCurrentSetup(saving)
+        startWorkingSetup(gateway)
     }
 
     fun stop() = commands.run { gateway ->

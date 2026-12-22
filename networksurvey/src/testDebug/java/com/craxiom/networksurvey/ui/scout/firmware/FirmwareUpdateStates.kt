@@ -30,10 +30,10 @@ object FirmwareUpdateStates {
         )
     }
 
-    fun ui(stage: FirmwareStage, installed: String = "0.1.0", blocker: FirmwareBlocker? = null) =
+    fun ui(stage: FirmwareStage, installed: String = "0.1.0", blocker: FirmwareBlocker? = null, holdsRecords: Boolean = false) =
         FirmwareUpdateUi(
             scoutName = NAME, modelName = MODEL, installedVersion = installed, stage = stage, blocker = blocker,
-            consents = (stage as? FirmwareStage.Offer)?.let { offerConsents(it.offer) } ?: emptyList(),
+            consents = (stage as? FirmwareStage.Offer)?.let { offerConsents(it.offer, holdsRecords) } ?: emptyList(),
         )
 
     val releasePackage: FirmwarePackage get() = FirmwareTestData.releasePackage(image)

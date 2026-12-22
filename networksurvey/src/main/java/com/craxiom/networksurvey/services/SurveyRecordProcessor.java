@@ -499,6 +499,14 @@ public class SurveyRecordProcessor
     }
 
     /**
+     * @return True while a survey sink takes Wi-Fi records, not counting live screens.
+     */
+    public boolean hasWifiSurveySinks()
+    {
+        return wifiSurveyRecordListeners.hasSinks();
+    }
+
+    /**
      * @return True if there are any registered Wi-Fi survey record listeners, false otherwise.
      */
     boolean isWifiBeingUsed()
@@ -3278,8 +3286,8 @@ public class SurveyRecordProcessor
 
     /**
      * @return The records without the NS Scout records whose own capture-time fix puts them in a
-     * privacy zone. A Scout record can be heard minutes before it arrives, so the phone's current
-     * place alone does not decide it. The phone's own scans carry the phone's fix, which the
+     * privacy zone, or that arrived late with no place to check. A Scout record can be heard long
+     * before it arrives, so the phone's current place alone does not decide it. The phone's own scans carry the phone's fix, which the
      * privacy zone hold already judges.
      */
     private List<WifiRecordWrapper> withoutRecordsHeardInZone(List<WifiRecordWrapper> records)
@@ -3291,7 +3299,7 @@ public class SurveyRecordProcessor
     {
         if (record.getScoutDetails() == null) return false;
         final WifiBeaconRecordData data = record.getWifiBeaconRecord().getData();
-        return privacyZoneHold.holdsPlace(data.getLatitude(), data.getLongitude(), (float) data.getAccuracy());
+        return privacyZoneHold.holdsPlace(data.getLatitude(), data.getLongitude(), (float) data.getAccuracy(), record.isLate());
     }
 
     /**

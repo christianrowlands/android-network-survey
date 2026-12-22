@@ -17,8 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.craxiom.networksurvey.R
+import com.craxiom.networksurvey.data.GnbIdLengthStore
 import com.craxiom.networksurvey.ui.cellular.GnbIdLengthDropdown
 import com.craxiom.networksurvey.ui.cellular.model.GnbIdLengthOption
 import com.craxiom.networksurvey.ui.cellular.model.GnbIdLengths
@@ -56,16 +60,21 @@ data class GnbIdLengthDraft(val mcc: String, val mnc: String, val gnbIdBits: Int
  * rather than accepting a guess; once the MCC and MNC are filled, a hint shows the suggested length,
  * if there is one, with a Use action. Saving stays disabled until the MCC, MNC and length are all
  * set; the MCC and MNC ranges are checked on save.
+ *
+ * @param onSave Saves the length. False when the most networks already have one: the sheet stays
+ *               open and says so.
  */
 @Composable
 fun GnbIdLengthSheet(
     draft: GnbIdLengthDraft,
     suggestions: GnbIdSuggestions,
-    onSave: (mcc: String, mnc: String, gnbIdBits: Int) -> Unit,
+    onSave: (mcc: String, mnc: String, gnbIdBits: Int) -> Boolean,
     onDismiss: () -> Unit,
 ) {
     val plmn = rememberPlmnInput(draft.mcc, draft.mnc)
     var length by remember { mutableStateOf(draft.gnbIdBits?.let { GnbIdLengthOption(it) }) }
+
+    var limitReached by remember { mutableStateOf(false) }
 
     NsFormBottomSheet(
         title = stringResource(if (draft.isEdit) R.string.gnb_id_lengths_edit_title else R.string.gnb_id_lengths_add_title),
@@ -74,8 +83,7 @@ fun GnbIdLengthSheet(
         onConfirm = {
             val bits = length?.gnbBitCount
             if (bits != null && plmn.validate()) {
-                onSave(plmn.mcc, plmn.mnc, bits)
-                onDismiss()
+                if (onSave(plmn.mcc, plmn.mnc, bits)) onDismiss() else limitReached = true
             }
         },
         onDismiss = onDismiss,
@@ -90,6 +98,16 @@ fun GnbIdLengthSheet(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (limitReached) {
+            Text(
+                text = stringResource(R.string.gnb_id_lengths_limit_error, GnbIdLengthStore.MAX_ENTRIES),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
     }
 }
 

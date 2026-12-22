@@ -68,6 +68,8 @@ data class ScoutStateInputs(
      * unknown, null when it holds nothing.
      */
     val heldBytes: Long? = null,
+    /** Some of what the Scout holds are Wi-Fi clients or probe requests. */
+    val heldClients: Boolean = false,
     /** A running survey consumes the Scout's records, so whatever it holds goes into that survey. */
     val surveyConsuming: Boolean = false,
     /** The Scout said it was turning itself off, and nothing has asked to reach it since. */
@@ -179,6 +181,7 @@ object ScoutStateMapper {
                     dataMissed = inputs.dataMissed,
                     holdsRecords = held != null,
                     heldBytes = held ?: 0L,
+                    holdsClients = held != null && inputs.heldClients,
                 )
             }
         }

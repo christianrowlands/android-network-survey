@@ -52,6 +52,7 @@ class ScoutWifiSourceFakeTest {
         override fun hasLiveViews() = liveViews
         override fun liveViewIntervalMs() = 5_000
         override fun surveyStartMs(): Long? = null
+        override fun hasSurveySinks() = false
         override fun onScoutBeacons(beacons: List<ScoutBeacon>) {
             windows.add(beacons)
         }

@@ -2,6 +2,7 @@ package com.craxiom.networksurvey.scout.link
 
 import com.craxiom.networksurvey.board.v1.BoardState
 import com.craxiom.networksurvey.board.v1.BoardStatus
+import com.craxiom.networksurvey.board.v1.ClientObservation
 import com.craxiom.networksurvey.board.v1.ControlRequest
 import com.craxiom.networksurvey.board.v1.ControlResponse
 import com.craxiom.networksurvey.board.v1.Record
@@ -307,5 +308,21 @@ class ScoutAckedDeliveryTest {
         override fun removeStreamPosition(id: ScoutId) {
             saved.remove(id)
         }
+    }
+
+    @Test
+    fun withheldRecords_sayWhetherSomeAreClients() {
+        val acked = delivery(consuming = false)
+        val idle = status(0x5EED1234, first = 1001, next = 1400, idle = true)
+        acked.onBatch(received(batch(1001, 2, backlog = true)))
+        assertEquals(false, acked.onStatus(idle).withheldClients)
+
+        val clients = RecordBatch.newBuilder().setTimeSynced(true).setFirstRseq(1003).setBacklog(true)
+            .addRecords(Record.newBuilder().setClient(ClientObservation.getDefaultInstance())).build()
+        acked.onBatch(received(clients))
+        assertTrue(acked.onStatus(idle).withheldClients)
+
+        acked.skip(nowMs = 0)
+        assertEquals(false, acked.onStatus(idle).withheldClients)
     }
 }

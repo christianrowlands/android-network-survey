@@ -30,6 +30,8 @@ data class ScoutStreamUpdate(
      * so the board still holds them for the next survey ([ScoutAckedDelivery.unconsumed]).
      */
     val withheld: Boolean = false,
+    /** Some of the [withheld] records are Wi-Fi clients or probe requests. */
+    val withheldClients: Boolean = false,
     /**
      * The board [restarted] while it held records the phone still needed (unconsumed records, or a
      * capture storing more), so those are lost, number unknown. A restart of a board the phone had
@@ -87,11 +89,14 @@ class ScoutAckedDelivery(
     var unconsumed = false
         private set
 
+    /** True when some of the [unconsumed] records are Wi-Fi clients or probe requests. */
+    private var unconsumedClients = false
+
     /** Applies the HelloResult that turned acked delivery on, or one for a Hello sent again on the link. */
     fun onHello(hello: HelloResult): ScoutStreamUpdate {
         val change = stream.onHello(hello)
         if (change.restarted) resetAcks()
-        unconsumed = false
+        clearUnconsumed()
         streams.save(id)
         Timber.i(
             "Scout acked delivery: stream %08x resume %d first %d next %d through %d, lost %d%s",
@@ -115,7 +120,10 @@ class ScoutAckedDelivery(
         }
         val noted = consuming || (liveViewing && !batch.backlog)
         val fresh = if (noted) stream.accept(first, batch.recordsCount) else stream.peekNew(first, batch.recordsCount)
-        if (!noted && fresh.any { it }) unconsumed = true
+        if (!noted && fresh.any { it }) {
+            unconsumed = true
+            if (batch.recordsList.any { it.hasClient() || it.hasProbe() }) unconsumedClients = true
+        }
         val kept = when {
             fresh.all { it } -> batch
             fresh.none { it } -> return null
@@ -173,7 +181,7 @@ class ScoutAckedDelivery(
     fun skip(nowMs: Long): ScoutAckRecords? {
         if (nextRseq == 0L || stream.streamId == 0) return null
         val discarded = stream.discardThrough(nextRseq - 1)
-        unconsumed = false
+        clearUnconsumed()
         Timber.i("Skipped %d Scout records the survey had not received yet", discarded)
         if (stream.through <= ackedThrough) return null
         return takeAck(nowMs)
@@ -194,6 +202,11 @@ class ScoutAckedDelivery(
         lastSaveAtMs = nowMs
         streams.save(id)
         return ScoutAckRecords(stream.streamId, stream.through)
+    }
+
+    private fun clearUnconsumed() {
+        unconsumed = false
+        unconsumedClients = false
     }
 
     /** A new stream: the acks sent so far belong to the old one. */
@@ -219,6 +232,7 @@ class ScoutAckedDelivery(
         through = stream.through,
         drained = drained,
         withheld = unconsumed,
+        withheldClients = unconsumedClients,
         restartLostRecords = change.restartLostRecords,
     )
 

@@ -10,6 +10,9 @@ sealed interface FirmwareConsent {
 
     /** A newer release was verified on this phone before: this manifest may be stale. */
     data class StaleRelease(val newer: String) : FirmwareConsent
+
+    /** The Scout holds records no survey saved, and the restart that ends an update loses them. */
+    data object LosesHeldRecords : FirmwareConsent
 }
 
 /**

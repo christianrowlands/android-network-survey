@@ -45,7 +45,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * backpressure pause stays paused.
  *
  * Privacy zones: a client or probe heard inside a zone (by its own capture-time fix, or while the
- * phone is in one) reaches no sink and takes no number. The client screens keep their snapshots.
+ * phone is in one, or late with no place to check against the zones) reaches no sink and takes no
+ * number. The client screens keep their snapshots.
  */
 class WifiClientsController @JvmOverloads constructor(
     private val service: NetworkSurveyService,
@@ -275,6 +276,8 @@ class WifiClientsController @JvmOverloads constructor(
 
     override fun surveyStartMs(): Long? = service.surveySessionStartTimeMs
 
+    override fun hasSurveySinks(): Boolean = sinks.hasSinks()
+
     override fun isExcludedSsid(ssid: String): Boolean = exclusionList.isExcluded(ssid)
 
     override fun onScoutClients(clients: List<ScoutHeard<ClientObservation>>) {
@@ -312,7 +315,7 @@ class WifiClientsController @JvmOverloads constructor(
      */
     private fun buildClients(clients: List<ScoutHeard<ClientObservation>>, peek: Boolean = false): List<WifiClientRecord> {
         val missionId = service.missionIdForRecords
-        return clients.filterNot { privacyZoneHold.holdsFix(it.fix) }
+        return clients.filterNot { privacyZoneHold.holdsFix(it.fix, it.late) }
             .mapNotNull { ScoutClientRecords.client(it, service.surveyDeviceId, missionId, clientNumbers.next(it.slot, peek)) }
     }
 
@@ -323,7 +326,7 @@ class WifiClientsController @JvmOverloads constructor(
      */
     private fun buildProbes(probes: List<ScoutHeard<ProbeObservation>>, peek: Boolean = false): List<WifiProbeRequestRecord> {
         val missionId = service.missionIdForRecords
-        return probes.filterNot { privacyZoneHold.holdsFix(it.fix) }
+        return probes.filterNot { privacyZoneHold.holdsFix(it.fix, it.late) }
             .mapNotNull { ScoutClientRecords.probe(it, service.surveyDeviceId, missionId, probeNumbers.next(it.slot, peek)) }
     }
 

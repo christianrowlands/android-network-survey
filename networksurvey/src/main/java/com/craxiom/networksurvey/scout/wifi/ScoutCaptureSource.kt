@@ -31,6 +31,9 @@ interface ScoutCaptureHost {
 
     /** When the survey session started, Unix epoch milliseconds, null when none runs. */
     fun surveyStartMs(): Long?
+
+    /** True while a survey sink (log files, a stream, an upload) takes this source's records; a live screen is none. */
+    fun hasSurveySinks(): Boolean
 }
 
 /**
@@ -186,12 +189,13 @@ abstract class ScoutCaptureSource(
     }
 
     /**
-     * Tells the manager whether a survey runs to store this source's records: only then does the
-     * Scout get acknowledgments for them (protocol.md section 8). Releasing the capture (a pause
-     * or a stop) ends it as well.
+     * Tells the manager whether a survey stores this source's records: only then does the Scout get
+     * acknowledgments for them (protocol.md section 8). A survey of other types does not (a cellular
+     * survey with a live Wi-Fi screen open), so what the Scout holds stays on it. Releasing the
+     * capture (a pause or a stop) ends it as well.
      */
     private fun reportConsuming() {
-        val consuming = host.surveyStartMs() != null
+        val consuming = host.surveyStartMs() != null && host.hasSurveySinks()
         if (consuming == reportedConsuming) return
         reportedConsuming = consuming
         manager.setConsuming(this, consuming)

@@ -1010,6 +1010,8 @@
     <string name="gnb_id_lengths_section_suggested">Suggested · %1$d</string>
     <string name="gnb_id_lengths_add_title">Add a network</string>
     <string name="gnb_id_lengths_add_confirm">Add network</string>
+    <!-- %1$d is the most networks that can have a length, like 50 -->
+    <string name="gnb_id_lengths_limit_error">You can set a length for up to %1$d networks. Remove one to add another.</string>
     <string name="gnb_id_lengths_edit_title">Change the gNB ID length</string>
     <string name="gnb_id_lengths_sheet_help">Use the length your operator or a cell site database gives. A wrong length shows wrong gNB IDs on every screen.</string>
     <string name="gnb_id_lengths_split">gNB %1$s · Sector %2$s</string>
@@ -3136,6 +3138,8 @@
     <string name="scout_fw_consent_older">Install an older version than the Scout runs</string>
     <!-- %1$s is a firmware version -->
     <string name="scout_fw_consent_stale">Install it although %1$s was released</string>
+    <!-- Switch label: the update deletes the records the Scout holds for the next survey -->
+    <string name="scout_fw_consent_held">Delete the records the Scout holds for your next survey</string>
     <string name="scout_fw_error_manifest_unavailable">Couldn\'t check for firmware updates. Check the internet connection and try again.</string>
     <string name="scout_fw_error_manifest_invalid">The firmware release information couldn\'t be read. Try again later.</string>
     <string name="scout_fw_error_manifest_signature">The firmware release isn\'t signed by a trusted key, so it wasn\'t used.</string>

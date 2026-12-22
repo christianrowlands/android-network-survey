@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.craxiom.networksurvey.R
@@ -18,6 +19,8 @@ import com.craxiom.networksurvey.survey.model.SurveySetup
 import com.craxiom.networksurvey.ui.common.NsFormBottomSheet
 import com.craxiom.networksurvey.ui.common.NsManagedLockSheet
 import com.craxiom.networksurvey.ui.common.SectionHeader
+import com.craxiom.networksurvey.ui.community.CommunityIntro
+import com.craxiom.networksurvey.ui.community.CommunityIntroDialog
 import com.craxiom.networksurvey.ui.survey.components.DestinationRows
 import com.craxiom.networksurvey.ui.survey.components.RecordTypeTiles
 import com.craxiom.networksurvey.ui.survey.model.ItemLock
@@ -50,6 +53,8 @@ fun ChangeSetupSheet(
     var destinations by rememberSaveable(stateSaver = enumSetSaver<Destination>()) { mutableStateOf(initial.destinations) }
     var showLock by rememberSaveable { mutableStateOf(false) }
     var explainPhoneState by rememberSaveable { mutableStateOf(false) }
+    var explainCommunity by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     val draft = remember(types, destinations) { preview(types, destinations) }
     val canApply = draft.typeCount.on > 0 && draft.destinationCount.on > 0
 
@@ -92,7 +97,13 @@ fun ChangeSetupSheet(
             rows = draft.destinations,
             info = draft.destinationInfo,
             userHiddenCount = 0,
-            onToggle = { d -> destinations = if (d in destinations) destinations - d else destinations + d },
+            onToggle = { d ->
+                when {
+                    d in destinations -> destinations = destinations - d
+                    d == Destination.COMMUNITY && CommunityIntro.isNeeded(context) -> explainCommunity = true
+                    else -> destinations = destinations + d
+                }
+            },
             onOpen = {
                 onDismiss()
                 onOpenDestination(it)
@@ -115,6 +126,17 @@ fun ChangeSetupSheet(
                 color = NsTheme.colors.status.warningText,
             )
         }
+    }
+
+    // Once, before the Community databases are first turned on, as on the Survey screen
+    if (explainCommunity) {
+        CommunityIntroDialog(
+            onTurnOn = {
+                explainCommunity = false
+                destinations = destinations + Destination.COMMUNITY
+            },
+            onDismiss = { explainCommunity = false },
+        )
     }
 
     if (showLock) {

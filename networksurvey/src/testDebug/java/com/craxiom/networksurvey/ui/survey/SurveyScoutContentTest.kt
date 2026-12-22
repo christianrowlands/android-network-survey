@@ -76,6 +76,10 @@ class SurveyScoutContentTest {
             calls += "start"
         }
 
+        override fun onSaveScoutHeld() {
+            calls += "saveHeld"
+        }
+
         override fun onDiscardScoutHeld() {
             calls += "discardHeld"
         }
@@ -117,7 +121,7 @@ class SurveyScoutContentTest {
         compose.onNodeWithText(string(R.string.scout_discard_held_title, NAME)).assertIsDisplayed()
         compose.onNode(hasText(string(R.string.scout_action_discard_held)) and hasAnyAncestor(isDialog())).performClick()
 
-        assertEquals(listOf("start", "discardHeld"), calls)
+        assertEquals(listOf("saveHeld", "discardHeld"), calls)
     }
 
     @Test

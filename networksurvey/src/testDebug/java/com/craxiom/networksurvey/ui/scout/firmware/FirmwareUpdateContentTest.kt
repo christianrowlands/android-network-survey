@@ -122,6 +122,20 @@ class FirmwareUpdateContentTest {
     }
 
     @Test
+    fun recordsTheScoutHolds_mustBeGivenUpBeforeUpdating() {
+        val state = FirmwareUpdateStates.ui(FirmwareStage.Offer(FirmwareUpdateStates.offer()), holdsRecords = true)
+        var accepted by mutableStateOf(emptySet<FirmwareConsent>())
+        compose.setContent { NsTheme(darkTheme = false) { FirmwareUpdateContent(state.copy(accepted = accepted), actions) } }
+        compose.onNode(hasText("Update") and hasClickAction()).assertIsNotEnabled()
+        compose.onNodeWithText("Delete the records the Scout holds for your next survey").performScrollTo().performClick()
+        assertEquals(listOf("accept ${FirmwareConsent.LosesHeldRecords} true"), calls)
+
+        accepted = setOf(FirmwareConsent.LosesHeldRecords)
+
+        compose.onNode(hasText("Update") and hasClickAction()).assertIsEnabled()
+    }
+
+    @Test
     fun recording_blocksTheUpdate_withNoAction() {
         show(FirmwareUpdateStates.ui(FirmwareStage.Offer(FirmwareUpdateStates.offer()), blocker = FirmwareBlocker.RECORDING))
 

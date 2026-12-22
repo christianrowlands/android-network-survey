@@ -101,6 +101,7 @@ sealed interface ScoutState {
      * yet (for example from a survey that stopped before it sent them all): the user can save them
      * to a survey or discard them (acked delivery, protocol 1.1).
      * @property heldBytes How much it holds, 0 when it did not say.
+     * @property holdsClients Some of what it holds are Wi-Fi clients or probe requests.
      */
     data class Connected(
         override val scout: PairedScout,
@@ -111,6 +112,7 @@ sealed interface ScoutState {
         val dataMissed: Boolean,
         val holdsRecords: Boolean = false,
         val heldBytes: Long = 0L,
+        val holdsClients: Boolean = false,
     ) : ScoutState {
         override val isUsable: Boolean get() = true
     }

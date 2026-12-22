@@ -33,6 +33,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.timeout
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -89,6 +90,31 @@ class WifiClientsControllerTest {
     private fun fixAt(meters: Double): PhoneFix {
         val (lat, lon) = north(HOME, meters)
         return PhoneFix(HEARD, lat, lon, null, 10f, null)
+    }
+
+    @Test
+    fun `a survey of other types never has the Scout's records acknowledged for it`() {
+        whenever(service.surveySessionStartTimeMs).thenReturn(HEARD)
+        wifiSource.value = WifiSource.SCOUT
+
+        controller.registerLiveListener(screen())
+        verify(manager).setConsuming(any(), eq(false))
+        verify(manager, never()).setConsuming(any(), eq(true))
+
+        // The survey now takes Wi-Fi clients: the next tick says so
+        controller.registerListener(sink)
+        verify(manager, timeout(TICK_TIMEOUT_MS)).setConsuming(any(), eq(true))
+    }
+
+    @Test
+    fun `a late client with no place is held while a zone is in force`() {
+        controller.registerListener(sink)
+        zones.leave()
+
+        controller.onScoutClients(listOf(ScoutHeard(ScoutClientTestData.client(1, -60, HEARD), "NS-ABCD", HEARD, null, true)))
+
+        assertTrue(clientRecords.isEmpty())
+        verify(service, never()).onRecordsProcessed(any(), any())
     }
 
     @Test
@@ -246,6 +272,7 @@ class WifiClientsControllerTest {
     }
 
     private companion object {
+        const val TICK_TIMEOUT_MS = 5_000L
         const val HEARD = 1_792_000_030_000L
 
         val SCOUT = PairedScout("NS-02000000A1B2", "02:00:00:00:A1:B2", "A1B2", 0, "", "0.1.0", 1, emptyList(), 0L)

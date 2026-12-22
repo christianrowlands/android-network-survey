@@ -182,8 +182,8 @@ private fun ReadyBody(state: SurveyUiState, actions: SurveyActions, onOverlay: (
             StillToDoPanel(state.stillToDo, state.nowMs, actions::onUploadNow, actions::onOpenDestination)
         }
         state.scoutRow?.let {
-            // Records the Scout holds for the next survey: Start saves them, or Discard
-            ScoutRow(it, actions::onOpenScout, actions::onUseScout, onSaveHeld = actions::onStart, onDiscardHeld = actions::onDiscardScoutHeld)
+            // Records the Scout holds for the next survey: save them to one started now, or Discard
+            ScoutRow(it, actions::onOpenScout, actions::onUseScout, onSaveHeld = actions::onSaveScoutHeld, onDiscardHeld = actions::onDiscardScoutHeld)
         }
         SectionHeader(stringResource(R.string.survey_question_types), trailing = countText(state.typeCount))
         RecordTypeTiles(

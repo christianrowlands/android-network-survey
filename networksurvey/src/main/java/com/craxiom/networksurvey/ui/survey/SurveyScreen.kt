@@ -39,6 +39,7 @@ import com.craxiom.networksurvey.ui.community.CommunityUploadRepository
 import com.craxiom.networksurvey.ui.community.UploadConfirmationDialog
 import com.craxiom.networksurvey.ui.main.SharedViewModel
 import com.craxiom.networksurvey.scout.ScoutManager
+import com.craxiom.networksurvey.scout.model.ScoutState
 import com.craxiom.networksurvey.survey.status.ScoutOutage
 import com.craxiom.networksurvey.ui.survey.model.AttentionItemUi
 import com.craxiom.networksurvey.ui.survey.model.SurveyEvent
@@ -72,12 +73,14 @@ fun SurveyScreen(
 
     var confirmCommunityUpload by rememberSaveable { mutableStateOf(false) }
     var explainCommunity by rememberSaveable { mutableStateOf(false) }
+    var setupToExplain by rememberSaveable { mutableStateOf<String?>(null) }
     val currentOpenSettings = rememberUpdatedState(onOpenSettings)
     val actions = remember(viewModel, sharedViewModel, permissions) {
         ScreenActions(
             context, viewModel, sharedViewModel, permissions, currentState, { currentOpenSettings.value() },
             confirmCommunityUpload = { confirmCommunityUpload = true },
             explainCommunity = { explainCommunity = true },
+            explainCommunitySetup = { setupToExplain = it },
         ) {
             locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
@@ -103,6 +106,17 @@ fun SurveyScreen(
             onDismiss = { explainCommunity = false },
         )
     }
+
+    // The same, for a saved setup that turns them on; Turn on repeats the pick
+    setupToExplain?.let { id ->
+        CommunityIntroDialog(
+            onTurnOn = {
+                setupToExplain = null
+                actions.onPickSetup(id)
+            },
+            onDismiss = { setupToExplain = null },
+        )
+    }
 }
 
 /** Wires the screen's actions to the view model, navigation and system settings. */
@@ -115,10 +129,18 @@ private class ScreenActions(
     private val openSettings: () -> Unit,
     private val confirmCommunityUpload: () -> Unit,
     private val explainCommunity: () -> Unit,
+    private val explainCommunitySetup: (String) -> Unit,
     private val requestLocation: () -> Unit,
 ) : SurveyActions {
 
     override fun onOpenSettings() = openSettings()
+
+    override fun onStart() = startAfterPermissions { afterStart -> viewModel.start(afterStart) }
+
+    override fun onSaveScoutHeld() {
+        val holdsClients = (state.value.scoutRow?.state as? ScoutState.Connected)?.holdsClients == true
+        startAfterPermissions { afterStart -> viewModel.startSavingHeldRecords(holdsClients, afterStart) }
+    }
 
     /**
      * The call records permissions first when the survey writes call records to Log files (the only
@@ -126,11 +148,11 @@ private class ScreenActions(
      * question, then the start. Everything the steps need is read now, so an answer given after a
      * rotation still starts the survey the user asked for.
      */
-    override fun onStart() {
+    private fun startAfterPermissions(start: (() -> Unit) -> Unit) {
         val destinations = destinationsOn()
         val startAfterLocalNetwork = {
             permissions.ensureLocalNetwork(destinations) {
-                permissions.ensureBatteryChoice { afterStart -> viewModel.start(afterStart) }
+                permissions.ensureBatteryChoice(start)
             }
         }
         // The tiles are the working setup with the organization's locks, so this also covers CDR it turns on
@@ -155,7 +177,7 @@ private class ScreenActions(
     }
 
     override fun onToggleDestination(destination: Destination) {
-        if (destination == Destination.COMMUNITY && destination !in destinationsOn() && CommunityIntro.isNeeded(context)) {
+        if (destination == Destination.COMMUNITY && turnsOnCommunityFirst(setOf(destination))) {
             explainCommunity()
         } else if (destination in destinationsOn()) {
             viewModel.toggleDestination(destination)
@@ -198,6 +220,7 @@ private class ScreenActions(
 
     override fun onPickSetup(id: String) {
         val setup = state.value.savedSetups?.setups?.firstOrNull { it.id == id } ?: return
+        if (turnsOnCommunityFirst(setup.destinations)) return explainCommunitySetup(id)
         withPermissionsFor(setup.recordTypes, setup.destinations) { viewModel.pickSetup(id) }
     }
 
@@ -303,6 +326,10 @@ private class ScreenActions(
             else -> onOpenScout()
         }
     }
+
+    /** @return True when [destinations] turn on the Community databases and the user has not seen what they share. */
+    private fun turnsOnCommunityFirst(destinations: Set<Destination>): Boolean =
+        Destination.COMMUNITY in destinations && Destination.COMMUNITY !in destinationsOn() && CommunityIntro.isNeeded(context)
 
     /** The destinations the survey sends to (or will), as the rows show them. */
     private fun destinationsOn(): Set<Destination> = state.value.destinations.filter { it.on }.map { it.destination }.toSet()

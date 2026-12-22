@@ -49,7 +49,7 @@ import com.craxiom.networksurvey.ui.theme.NsTheme
  * the Wi-Fi source it stays (a paired Scout is never silently unused) and offers "Use NS-ABCD"
  * before Start. While a stopping survey waits for the Scout to send what it stored (Finishing) it
  * offers Skip. With no survey running and records held on the Scout that no survey saved, it offers
- * "Save to a survey" (Start) and Discard (confirmed first). The border turns amber or red with the status, never as its only signal.
+ * "Save to a survey" and Discard (confirmed first). The border turns amber or red with the status, never as its only signal.
  */
 @Composable
 fun ScoutRow(

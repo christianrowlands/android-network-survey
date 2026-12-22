@@ -96,10 +96,14 @@ interface FirmwareUpdateActions {
     fun onFixBlocker(blocker: FirmwareBlocker) {}
 }
 
-/** The consents a release offer needs before it downloads: a version that is not newer, a stale release. */
-internal fun offerConsents(offer: FirmwareOffer): List<FirmwareConsent> = buildList {
+/**
+ * The consents a release offer needs before it downloads: a version that is not newer, a stale
+ * release, and losing the records the Scout holds for the next survey ([holdsRecords]).
+ */
+internal fun offerConsents(offer: FirmwareOffer, holdsRecords: Boolean): List<FirmwareConsent> = buildList {
     if (offer.comparison == FirmwareComparison.SAME || offer.comparison == FirmwareComparison.OLDER) {
         add(FirmwareConsent.NotNewer(offer.comparison))
     }
     offer.release.newerVersionSeen?.let { add(FirmwareConsent.StaleRelease(it)) }
+    if (holdsRecords) add(FirmwareConsent.LosesHeldRecords)
 }

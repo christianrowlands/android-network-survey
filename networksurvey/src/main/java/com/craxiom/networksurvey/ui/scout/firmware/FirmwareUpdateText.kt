@@ -56,6 +56,7 @@ object FirmwareUpdateText {
         )
 
         is FirmwareConsent.StaleRelease -> resources.getString(R.string.scout_fw_consent_stale, consent.newer)
+        FirmwareConsent.LosesHeldRecords -> resources.getString(R.string.scout_fw_consent_held)
     }
 
     /** @return The main action for a release that compares as [comparison] to the Scout's firmware. */

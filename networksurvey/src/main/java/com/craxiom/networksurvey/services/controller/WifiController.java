@@ -433,6 +433,12 @@ public class WifiController extends AController implements ScoutWifiHost
     }
 
     @Override
+    public boolean hasSurveySinks()
+    {
+        return surveyRecordProcessor.hasWifiSurveySinks();
+    }
+
+    @Override
     public void onScoutBeacons(List<ScoutHeard<ApObservation>> beacons)
     {
         surveyRecordProcessor.onScoutBeacons(beacons);
