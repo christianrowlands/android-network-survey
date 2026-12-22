@@ -22,7 +22,7 @@
 <p>Message formats: <a href="https://messaging.networksurvey.app/">messaging.networksurvey.app</a></p>
 
 <p><b>NS Analytics</b></p>
-<p>NS Analytics is the web analytics companion for Network Survey data. Connected phones upload their records to your workspace, so nobody copies files off phones. See your surveys on one map, open an analysis page for each record type, and export the raw records. Connect a phone by scanning the QR code on your workspace's Devices page. It is a separate web service: <a href="https://www.networksurvey.app/analytics">networksurvey.app/analytics</a></p>
+<p>NS Analytics is the web analytics companion for Network Survey data. Registered phones upload their records to your workspace, so nobody copies files off phones. See your surveys on one map, open an analysis page for each record type, and export the raw records. Register a phone by scanning the QR code on your workspace's Devices page. It is a separate web service: <a href="https://www.networksurvey.app/analytics">networksurvey.app/analytics</a></p>
 
 <p><b>And more</b></p>
 <ul>

@@ -32,8 +32,6 @@ hilt = "2.60.1"
 room = "2.8.5"
 grpc = "1.85.1"
 navigation = "2.10.2"
-# 2.7.0 is only in mavenLocal for now (the Wi-Fi client record for NS Scout). The app must
-# not ship until 2.7.0 is on Maven Central.
 networkSurveyMessaging = "2.7.0"
 composeBom = "2026.09.00"
 firebaseBom = "35.1.0"

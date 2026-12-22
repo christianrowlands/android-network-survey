@@ -1,26 +1,32 @@
 # Changelog
 
-## Unreleased
+## [2.2](https://github.com/christianrowlands/android-network-survey/releases/tag/v2.2) - 2026-12-22
 
 **WHAT'S NEW**
-* More > Help and about has a Discord row that opens the Network Survey community server, for questions, ideas and polls.
 * NS Scout keeps what it hears through Bluetooth dropouts. With Scout firmware 0.2.0, the app confirms each record and the Scout keeps each one until it is confirmed, so a dropout no longer loses what it heard: out of range, the Scout stores what it hears while it has room, and once back in range it sends it and the records are placed where they were heard using the phone's location history. Stopping a survey shows Finishing while the Scout sends the rest (Skip discards it), and records a Scout still holds with no survey running are offered for the next survey, with Save to a survey and Discard. Older Scout firmware, and boards without PSRAM (ESP32-C3, ESP32-C6 and an ESP32-S3 without PSRAM), keep working as before: they listen for 5 minutes without the phone and send only what still fits in their memory, and the Survey screen says so.
 * NS Scout turned-off handling: a Scout that turns itself off (its power button, 30 minutes unused, or an empty battery) shows Turned off instead of Out of range. During a survey, or with a Wi-Fi screen that uses it open, the app keeps trying, so the Scout reconnects by itself once you turn it back on. Otherwise the app stops trying until you tap Connect on the Scout page, start a survey or open such a Wi-Fi screen. A Scout with a screen that is not found shows that it is probably off and how to turn it on. A survey is never ended by this; it keeps recording everything else.
 * NS Scout alerts during a survey: a notification on the new NS Scout alerts channel says when the Scout stopped listening on its own (too long without the phone, storage full, or a firmware update) and that Wi-Fi from that time is missing, and warns once at 20% and once at 10% battery. The Scout page also says why an idle Scout stopped its last survey.
 * The NS Scout's battery shows its fuel gauge charge on boards that have one (the LILYGO T-Display C5), so it matches the Scout's screen. Other boards keep the voltage estimate.
 * MQTT batching for managed phones: the new managed configuration key `mqtt_batch_interval_seconds` (0 to 300, default 0) holds survey records and device status and sends them to the MQTT broker together every that many seconds, so the cellular radio can sleep in between. 0 keeps sending each record at once, and there is no settings row for it. Watchlist alerts always go at once, a batch goes early when it reaches the streaming queue limit, and stopping a survey sends whatever is held.
 * 5G cells can show their gNB ID and sector, the way LTE cells show their eNB ID and sector. Operators choose how many of the NCI's 36 bits are the gNB ID and phones are not told, so the app suggests the length for 19 network codes where public tower data shows it, and you can set your own for any network in Settings > 5G gNB ID lengths. Your own length always wins, and suggestions can be turned off. The Cellular screen, the Map card, survey points, the tower details and New towers show the gNB ID and sector; detail screens mark a suggested length as Suggested. On the Cellular screen, tap the gNB ID (or Set length) to see where the length comes from or to change it. The settings page and that sheet link to a Discord forum about gNB ID lengths. Other networks still show the NCI. ([#173](https://github.com/christianrowlands/android-network-survey/issues/173))
+* First run offers Community databases as a place for the data to go, next to NS Analytics and files on the phone. The first time you turn Community databases on, there or on the Survey tab (its switch, a saved setup that includes it, or Change during a survey), a "Share with public databases?" dialog says what is shared and when it uploads. ([#169](https://github.com/christianrowlands/android-network-survey/issues/169))
+* More > Help and about has a Discord row that opens the Network Survey community server, for questions, ideas and polls.
+* The app is translated into Japanese and Khmer. In every language, text that is new in this release shows in English and text that was reworded shows its earlier translation until it is updated on [Weblate](https://hosted.weblate.org/engage/network-survey-android-app/).
 
 **CHANGES TO KNOW ABOUT**
+* The app says register instead of connect for NS Analytics: Register, Registered with your workspace, and Unregister this phone. Phones that are already registered stay registered.
+* A running survey reads Surveying instead of Recording on the Survey tab, in the notification and on the Signals screens, and the permission, onboarding, map, privacy zone and scan rate texts are shorter and clearer.
+* The destinations on the Survey tab are in a new order: NS Analytics, Community databases, Log files, MQTT stream, gRPC stream.
+* Turning on Raw frames no longer asks a question first. Raw frames are still saved only to log files on the phone and never sent anywhere.
+* The Last survey line shows long surveys in hours and days, such as 21 h 25 min, instead of only minutes.
 * The Cellular screen labels a 5G cell's ID as NCI instead of CID.
 * NS Scout firmware updates must now carry an ML-DSA-87 signature as well as the Ed25519 one, and the app refuses a firmware release without both as an invalid signature.
 * A phone whose NS Analytics registration was removed (the phone or its workspace was deleted, or a newer registration replaced it) now treats that as the end of the registration and stops checking in with the old token, the way uploads already did.
 
 **BUG FIXES**
-* Stopping a survey with NS Scout Wi-Fi clients no longer leaves "Holding records for your next survey" on the Scout: the clients capture now stops with the survey.
 * The Survey screen's record counts include the NS Scout's last Wi-Fi and Wi-Fi clients records before Stop.
 * Every survey destination, NS Analytics included, gets a survey's first Phone state and Bluetooth records, which used to reach only Log files.
-* An NS Scout that restarted or was turned off between surveys no longer shows "Some data missed" when it held nothing the phone still needed.
+* With a privacy zone set, records an NS Scout sends late, after a Bluetooth dropout, are left out when the phone has no accurate enough location for the time they were heard, since they may be from inside a zone. They used to be saved without a location.
 * GPS no longer stays on while scanning is paused because the MQTT queue is full, and a location fix from before a pause is no longer stamped on the first records after it.
 
 ## [2.1](https://github.com/christianrowlands/android-network-survey/releases/tag/v2.1) - 2026-11-25

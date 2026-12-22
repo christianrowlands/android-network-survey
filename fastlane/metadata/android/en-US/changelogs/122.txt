@@ -1,0 +1,7 @@
+* 5G cells can show their gNB ID and sector, with suggested lengths or your own
+* NS Scout keeps what it hears when Bluetooth drops (Scout firmware 0.2.0), and alerts you if it stops or its battery is low
+* First run offers OpenCelliD and BeaconDB, and says what is shared
+* Japanese and Khmer translations
+* Clearer wording, and a Discord link in More
+* MDM: send MQTT records in batches to save battery
+* Fix a survey's first Phone state and Bluetooth records missing from NS Analytics and streams
