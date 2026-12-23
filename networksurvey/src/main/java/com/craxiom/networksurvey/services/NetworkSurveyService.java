@@ -246,6 +246,13 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
 
     /** Refreshes the notification and the survey state when a connection should escalate. */
     private final Runnable connectingEscalation = this::updateServiceNotification;
+
+    /** Android drops a notification update that follows several others within a second. */
+    private static final long NOTIFICATION_BURST_MS = 1_000L;
+
+    /** Repeats the last update of a burst, in case Android dropped it. */
+    private final Runnable notificationRepeat = this::updateServiceNotification;
+    private volatile long lastNotificationMs = 0L;
     private final NsAnalyticsUtils.RegistrationListener nsAnalyticsRegistrationListener = this::onNsAnalyticsRegistrationChanged;
     private BroadcastReceiver radioStateReceiver;
     private NsAnalyticsRegistrationWatcher nsAnalyticsRegistrationWatcher;
@@ -3663,10 +3670,27 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                     notificationManager.notify(NetworkSurveyConstants.LOGGING_NOTIFICATION_ID, notification);
                 }
             }
+            repeatAfterBurst();
         } catch (Exception e)
         {
             Timber.e(e, "Could not update the foreground service notification for Network Survey");
         }
+    }
+
+    /**
+     * Schedules one more update when this one came right after another. Stopping a survey refreshes
+     * the notification once per destination, and Android can drop the last one, which would leave
+     * "Surveying" up for as long as the phone or car screen stays connected.
+     */
+    private void repeatAfterBurst()
+    {
+        final long now = SystemClock.elapsedRealtime();
+        final boolean burst = now - lastNotificationMs < NOTIFICATION_BURST_MS;
+        lastNotificationMs = now;
+        if (!burst || serviceHandler == null) return;
+
+        serviceHandler.removeCallbacks(notificationRepeat);
+        serviceHandler.postDelayed(notificationRepeat, NOTIFICATION_BURST_MS + ESCALATION_REFRESH_MARGIN_MS);
     }
 
     /**
