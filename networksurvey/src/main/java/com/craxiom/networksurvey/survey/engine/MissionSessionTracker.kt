@@ -68,6 +68,7 @@ class MissionSessionTracker(
     private var missionId: String? = null
     private var missionSessionActive = false
     private var sessionStartTimeMs: Long? = null
+    private var paused = false
 
     @Volatile
     private var lastSession: LastSession? = null
@@ -115,6 +116,7 @@ class MissionSessionTracker(
                 Timber.i("Starting new survey session")
                 sessionStartTimeMs = clock()
                 resetCounts()
+                finds.trail.startSegment()
                 onSessionStarted()
             }
 
@@ -129,6 +131,15 @@ class MissionSessionTracker(
             }
         }
         notify?.let { onMissionIdChanged(it.missionId, it.missionSessionActive) }
+    }
+
+    /**
+     * Called with every published survey state. A pause ends the trail's segment: nothing is kept
+     * until it is over, so what comes after it is a new stretch.
+     */
+    fun onPausedPublished(paused: Boolean) = synchronized(lock) {
+        if (paused && !this.paused) finds.trail.startSegment()
+        this.paused = paused
     }
 
     /**

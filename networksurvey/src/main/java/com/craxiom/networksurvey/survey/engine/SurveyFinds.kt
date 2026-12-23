@@ -2,7 +2,6 @@ package com.craxiom.networksurvey.survey.engine
 
 import com.craxiom.messaging.BluetoothRecord
 import com.craxiom.messaging.GnssRecord
-import com.craxiom.networksurvey.logging.db.SurveyedPointLocation
 import com.craxiom.networksurvey.model.CellularRecordWrapper
 import com.craxiom.networksurvey.model.TowerKey
 import com.craxiom.networksurvey.model.WifiRecordWrapper
@@ -29,7 +28,7 @@ class SurveyFinds(private val maxNetworks: Int = MAX_NETWORKS) {
 
     fun onWifi(records: List<WifiRecordWrapper>) {
         // Records a Scout held back were heard somewhere else, earlier
-        trail.onOther(SurveyedPointLocation.fromWifi(WifiRecordWrapper.withoutLate(records)))
+        trail.onWifi(WifiRecordWrapper.withoutLate(records))
         synchronized(this) {
             for (record in records) {
                 if (networks.size >= maxNetworks) return
@@ -38,9 +37,9 @@ class SurveyFinds(private val maxNetworks: Int = MAX_NETWORKS) {
         }
     }
 
-    fun onBluetooth(records: List<BluetoothRecord>) = trail.onOther(SurveyedPointLocation.fromBluetooth(records))
+    fun onBluetooth(records: List<BluetoothRecord>) = trail.onBluetooth(records)
 
-    fun onGnss(record: GnssRecord) = trail.onOther(SurveyedPointLocation.fromGnss(record))
+    fun onGnss(record: GnssRecord) = trail.onGnss(record)
 
     /** @return How many different networks ([RecordType.WIFI]) and cells ([RecordType.CELLULAR]) this session heard. */
     @Synchronized

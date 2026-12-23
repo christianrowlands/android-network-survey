@@ -1,6 +1,5 @@
 package com.craxiom.networksurvey.car
 
-import android.graphics.Color
 import com.craxiom.networksurvey.ui.common.NsMapStyles
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.get
@@ -40,13 +39,11 @@ enum class CarMapTheme(
     private val motorway: String,
     private val roadEdge: String,
     private val motorwayEdge: String,
-    private val label: String,
-    private val labelHalo: String,
+    val label: String,
+    val labelHalo: String,
     private val building: String,
     private val buildingOpacity: Float,
-    /** The outline that lifts the trail off the basemap. */
-    val outline: Int,
-    /** How strongly the trail and the towers glow: less in daylight, where it would look like a stain. */
+    /** How strongly the trail and the selected tower glow: less in daylight, where it would look like a stain. */
     val glow: Float,
 ) {
     LIGHT(
@@ -55,7 +52,7 @@ enum class CarMapTheme(
         minorRoad = "#FFFFFF", majorRoad = "#FFFFFF", motorway = "#FFCB5E",
         roadEdge = "#AEBBCB", motorwayEdge = "#D99A2B",
         label = "#3B4454", labelHalo = "#FFFFFF", building = "#E9EEF4", buildingOpacity = 0.55f,
-        outline = Color.WHITE, glow = 0.45f,
+        glow = 0.45f,
     ),
     DARK(
         styleUri = NsMapStyles.OPENFREEMAP_FIORD,
@@ -63,7 +60,7 @@ enum class CarMapTheme(
         minorRoad = "#263449", majorRoad = "#3A4D69", motorway = "#4F6B92",
         roadEdge = "#121A25", motorwayEdge = "#22314A",
         label = "#9FB0C8", labelHalo = "#080C13", building = "#162130", buildingOpacity = 0.75f,
-        outline = Color.rgb(0x05, 0x08, 0x0D), glow = 0.6f,
+        glow = 0.6f,
     );
 
     /** Recolors the basemap and raises its buildings. */

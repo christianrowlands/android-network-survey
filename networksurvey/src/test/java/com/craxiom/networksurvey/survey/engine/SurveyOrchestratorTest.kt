@@ -51,6 +51,24 @@ class SurveyOrchestratorTest {
     }
 
     @Test
+    fun `a plan is what the start then does, and starts nothing itself`() {
+        outputs.destinationProblems[MQTT] = SkipReason.NOT_CONFIGURED
+        outputs.typeProblems[BLUETOOTH] = SkipReason.RADIO_OFF
+        managed(mapOf(SurveyMdmKeys.SURVEY_GNSS to "on"))
+        val setup = setup(LOG_FILES, MQTT, COMMUNITY, types = setOf(CELLULAR, BLUETOOTH))
+
+        val plan = orchestrator.plan(setup)
+        assertEquals(emptyList<String>(), outputs.calls)
+        assertFalse(orchestrator.isRecording())
+
+        val result = orchestrator.startSurvey(setup, SurveyOrigin.USER)
+        assertEquals(orchestrator.runningSetup().recordTypes, plan.recordTypes)
+        assertEquals(orchestrator.runningSetup().destinations, plan.destinations)
+        assertEquals(result.skipped, plan.destinationProblems)
+        assertEquals(result.recordTypeProblems, plan.typeProblems)
+    }
+
+    @Test
     fun `every destination starts while records are held, so each gets the first records`() {
         orchestrator.startSurvey(setup(LOG_FILES, NS_ANALYTICS, MQTT, types = setOf(CELLULAR, BLUETOOTH)), SurveyOrigin.USER)
 

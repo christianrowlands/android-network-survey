@@ -8,9 +8,11 @@ import com.craxiom.networksurvey.services.NetworkSurveyService
 import com.craxiom.networksurvey.services.controller.WifiSourceSwitch
 import com.craxiom.networksurvey.survey.engine.SurveyFinds
 import com.craxiom.networksurvey.survey.engine.SurveyOrigin
+import com.craxiom.networksurvey.survey.engine.SurveyPlan
 import com.craxiom.networksurvey.survey.engine.SurveyRuntimeState
 import com.craxiom.networksurvey.survey.engine.SurveyStartResult
 import com.craxiom.networksurvey.survey.model.RecordType
+import com.craxiom.networksurvey.survey.status.LeftOutItem
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.Future
 
@@ -36,6 +38,12 @@ interface SurveyServiceGateway {
 
     /** The Mission ID of the running mission session, or null when none is active. */
     fun activeMissionId(): String?
+
+    /** What [startWorkingSetup] would do right now, or null when unknown. Reads settings, so call it off the main thread. */
+    fun plan(): SurveyPlan? = null
+
+    /** What [runtime] asked for and isn't getting. */
+    fun leftOut(runtime: SurveyRuntimeState): List<LeftOutItem> = emptyList()
 
     /** Starts the user's working setup with the organization's locks applied. */
     fun startWorkingSetup(): Future<SurveyStartResult>
@@ -80,6 +88,10 @@ class NetworkSurveyServiceGateway(private val service: NetworkSurveyService) : S
     override fun communityLastRecordTimeMs(): Long? = service.communityCounters.lastRecordTimeMs()
 
     override fun activeMissionId(): String? = service.rolledMissionId?.takeIf { service.isMissionSessionActive }
+
+    override fun plan(): SurveyPlan = service.surveyPlan
+
+    override fun leftOut(runtime: SurveyRuntimeState): List<LeftOutItem> = service.getLeftOutItems(runtime)
 
     override fun startWorkingSetup(): Future<SurveyStartResult> = service.startSurvey(null, SurveyOrigin.USER)
 

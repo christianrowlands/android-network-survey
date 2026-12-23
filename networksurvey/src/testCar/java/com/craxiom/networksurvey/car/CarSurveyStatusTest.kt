@@ -9,7 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Survey row must never say "Running" while nothing is being recorded. */
+/** The Survey row must never say "Surveying" while nothing is being recorded. */
 class CarSurveyStatusTest {
     private val running = SurveyRuntimeState(
         destinations = mapOf(Destination.LOG_FILES to DestinationRuntime(setOf(RecordType.WIFI)))
@@ -22,19 +22,23 @@ class CarSurveyStatusTest {
     }
 
     @Test
-    fun `running needs a record`() {
+    fun `surveying needs a record`() {
         assertEquals(CarSurveyStatus.Waiting, CarSurveyStatus.of(running, 0))
-        assertEquals(CarSurveyStatus.Running, CarSurveyStatus.of(running, 1))
+        assertEquals(CarSurveyStatus.Surveying, CarSurveyStatus.of(running, 1))
     }
 
     @Test
-    fun `pauses and stalls win over running`() {
+    fun `pauses and stalls win over surveying`() {
         assertEquals(CarSurveyStatus.PausedInPrivacyZone, CarSurveyStatus.of(running.copy(pausedForPrivacyZone = true), 9))
         assertEquals(
             CarSurveyStatus.PausedForBattery(10), CarSurveyStatus.of(running.copy(pausedForBattery = true, batteryLevel = 10), 9)
         )
         assertEquals(CarSurveyStatus.Stalled(5), CarSurveyStatus.of(running.copy(stalledMinutes = 5), 9))
         assertEquals(CarSurveyStatus.NotUploading, CarSurveyStatus.of(running.copy(mqttDropping = true), 9))
+        assertEquals(
+            CarSurveyStatus.PausedForConnection,
+            CarSurveyStatus.of(running.copy(pausedForBackpressure = true, mqttDropping = true, stalledMinutes = 5), 9)
+        )
     }
 
     @Test

@@ -22,8 +22,11 @@ import java.util.Locale
 class CarTowerDetailsScreen(
     carContext: CarContext,
     private val model: CarModel,
-    private val tower: CarTower,
+    val tower: CarTower,
 ) : Screen(carContext), DefaultLifecycleObserver {
+
+    /** Kept as it was when the screen opened: a new title counts against the car's limit of screens. */
+    private val operator = model.towers.operatorName(tower)
 
     init {
         lifecycle.addObserver(this)
@@ -31,7 +34,7 @@ class CarTowerDetailsScreen(
 
     override fun onStart(owner: LifecycleOwner) {
         model.select(tower)
-        model.renderer.frame(tower)
+        model.renderer.frame(listOf(tower))
     }
 
     override fun onStop(owner: LifecycleOwner) = model.select(null)
@@ -60,7 +63,7 @@ class CarTowerDetailsScreen(
             .build()
         val pane = PaneTemplate.Builder(Pane.Builder().addRow(about.build()).addRow(estimate).addAction(navigate).build())
             .setHeader(
-                Header.Builder().setTitle(model.towers.operatorName(tower)).setStartHeaderAction(Action.BACK).build()
+                Header.Builder().setTitle(operator).setStartHeaderAction(Action.BACK).build()
             )
             .build()
         return CarTemplates.withMap(carContext, model.renderer, pane)
@@ -72,7 +75,7 @@ class CarTowerDetailsScreen(
             // The map may have been moved away, or its roads may still be loading
             val certain = model.renderer.showsRoadsAround(tower)
             CarLog.event("navigate: no road near the tower, certain=$certain")
-            if (!certain) model.renderer.frame(tower)
+            if (!certain) model.renderer.frame(listOf(tower))
             toast(if (certain) R.string.car_navigate_no_road else R.string.car_navigate_map_loading)
             return
         }

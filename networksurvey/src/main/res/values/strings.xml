@@ -958,6 +958,9 @@
     <string name="app_theme_entry_system">System default</string>
     <string name="app_theme_entry_light">Light</string>
     <string name="app_theme_entry_dark">Dark</string>
+    <!-- The map on the car's screen (Android Auto): follows the car, or always light or dark -->
+    <string name="car_map_mode_title">Car map</string>
+    <string name="car_map_mode_automatic">Automatic (follows the car)</string>
     <string name="app_accent_title">Accent color</string>
     <string name="accent_navy">Navy</string>
     <string name="accent_sky">Sky</string>

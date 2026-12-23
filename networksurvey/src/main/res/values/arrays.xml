@@ -114,6 +114,19 @@
         <item>dark</item>
     </string-array>
 
+    <string-array name="car_map_mode_entries">
+        <item>@string/car_map_mode_automatic</item>
+        <item>@string/app_theme_entry_light</item>
+        <item>@string/app_theme_entry_dark</item>
+    </string-array>
+
+    <!-- Must match NetworkSurveyConstants.CAR_MAP_* -->
+    <string-array name="car_map_mode_values" translatable="false">
+        <item>automatic</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
+
     <!-- Labels for the three-way survey setup MDM restrictions; values are in donottranslate.xml -->
     <string-array name="mdm_survey_choice_labels">
         <item>@string/mdm_choice_user</item>

@@ -1,38 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="car_towers">Cell towers nearby</string>
-    <!-- In place of the operator's name until it is known, such as "Nearest · 0.5 mi" -->
-    <string name="car_nearest">Nearest</string>
     <string name="car_list_title">Cell towers near you</string>
-    <string name="car_survey">Drive survey</string>
-    <!-- What the survey does, under its status while there is nothing to count. Short, to fit beside a switch -->
-    <string name="car_survey_about">Records signals</string>
-
     <string name="car_towers_loading">Looking for towers</string>
-    <string name="car_towers_none">None found nearby</string>
-    <string name="car_towers_failed">Can\'t load, retrying</string>
-    <string name="car_position_waiting">Waiting for location</string>
-    <string name="car_position_off">Phone location is off</string>
-    <string name="car_position_not_allowed">Location not allowed</string>
+    <string name="car_towers_none">No towers found nearby</string>
 
+    <!-- A card on the map that says why it is empty or missing something -->
+    <string name="car_notice_not_allowed">Location not allowed</string>
+    <!-- "Towers" is the button named by map_layers_towers -->
+    <string name="car_notice_not_allowed_detail">Tap Towers for help</string>
+    <string name="car_notice_location_off_detail">Turn it on in your phone\'s settings when it\'s safe</string>
+    <string name="car_notice_no_position">Finding your location</string>
+    <string name="car_notice_no_map_detail">The map loads when you\'re back online</string>
+    <string name="car_notice_no_towers">Can\'t load towers, retrying</string>
+
+    <!-- What the colors of the survey line show -->
+    <string name="car_color_title">Color the line by</string>
+    <string name="car_color_cellular">Cellular signal</string>
+    <string name="car_color_cellular_about">The cell your phone uses</string>
+    <string name="car_color_wifi">Strongest Wi-Fi</string>
+    <string name="car_color_wifi_about">Strongest network at each place</string>
+    <string name="car_color_bluetooth">Strongest Bluetooth</string>
+    <string name="car_color_bluetooth_about">Strongest device at each place</string>
+    <!-- Explains the dashed parts of the survey line -->
+    <string name="car_color_dashed">Dashed where there was no reading</string>
+
+    <!-- The survey's status. All of it is short, to fit beside a switch -->
     <string name="car_survey_unknown">Status unknown</string>
-    <string name="car_survey_stopped">Not running</string>
+    <string name="car_survey_stopped">Not surveying</string>
     <string name="car_survey_starting">Starting</string>
     <string name="car_survey_finishing">Finishing</string>
-    <string name="car_survey_waiting">Listening</string>
     <string name="car_survey_no_records">No records yet</string>
-    <string name="car_survey_running">Running</string>
-    <string name="car_survey_not_uploading">Not uploading</string>
+    <!-- Two lines of one message: "No records", then "For 5 min" -->
     <string name="car_survey_stalled">No records</string>
     <string name="car_survey_stalled_minutes">For %1$d min</string>
-    <string name="car_survey_paused">Paused</string>
     <string name="car_survey_paused_zone">Privacy zone</string>
-    <string name="car_survey_paused_battery">Battery at %1$d%%</string>
     <!-- How many different Wi-Fi networks and cells were found, kept short to fit beside a switch -->
-    <string name="car_survey_counts">%1$s Wi-Fi · %2$s cell</string>
+    <string name="car_survey_counts" translatable="false">%1$s · %2$s</string>
     <string name="car_survey_networks">%1$s Wi-Fi</string>
-    <string name="car_survey_cells">%1$s cell</string>
-    <string name="car_survey_records">%1$s records</string>
+    <plurals name="car_survey_cells">
+        <item quantity="one">%1$s cell</item>
+        <item quantity="other">%1$s cells</item>
+    </plurals>
+
+    <!-- Before the survey starts, where its records will go: %1$s is a list such as "Log files, NS Analytics" -->
+    <string name="car_plan_to">To %1$s</string>
+    <!-- A list too long for a car screen: the first names, then how many are left out, such as "Cellular, Wi-Fi +2 more" -->
+    <string name="car_plan_more">%1$s +%2$d\u00A0more</string>
+    <!-- After Start: what the survey runs without, such as "Left out: Bluetooth, MQTT stream" -->
+    <string name="car_left_out">Left out: %1$s</string>
 
     <string name="car_tower_title">Cell tower</string>
     <string name="car_tower_estimate_title">Estimated location</string>
@@ -52,7 +67,6 @@
 
     <string name="car_start_failed_title">Survey didn\'t start</string>
     <string name="car_start_failed_message">When it\'s safe, unlock your phone, open Network Survey, and start the survey there.</string>
-    <string name="car_ok">OK</string>
     <string name="car_not_now">Not now</string>
 
     <!-- Map data credit, the same in every language -->

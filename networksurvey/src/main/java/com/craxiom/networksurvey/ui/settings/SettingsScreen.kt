@@ -181,6 +181,11 @@ private fun SettingsPickerHost(
 
         SettingsPicker.THEME -> ValueChoiceDialog(R.string.app_theme_title, R.array.app_theme_values, R.array.app_theme_entries, state.theme, viewModel::setTheme, onClose)
         SettingsPicker.ACCENT -> AccentChoiceDialog(state.accent, viewModel::setAccent, onClose)
+        SettingsPicker.CAR_MAP -> ValueChoiceDialog(
+            R.string.car_map_mode_title, R.array.car_map_mode_values, R.array.car_map_mode_entries,
+            state.carMapMode.preferenceValue, viewModel::setCarMapMode, onClose,
+        )
+
         SettingsPicker.UNITS -> ValueChoiceDialog(
             R.string.measurement_units_title, R.array.measurement_unit_values, R.array.measurement_unit_entries, state.units, viewModel::setUnits, onClose,
         )

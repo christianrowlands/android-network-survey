@@ -106,6 +106,7 @@ import com.craxiom.networksurvey.fragments.model.GrpcConnectionSettings;
 import com.craxiom.networksurvey.privacy.PrivacyZoneGate;
 import com.craxiom.networksurvey.survey.engine.DestinationRuntime;
 import com.craxiom.networksurvey.survey.status.DestinationStatusRules;
+import com.craxiom.networksurvey.survey.status.LeftOutItem;
 import com.craxiom.networksurvey.survey.status.LeftOutItems;
 import com.craxiom.networksurvey.scout.ScoutAlertNotification;
 import com.craxiom.networksurvey.scout.ScoutManager;
@@ -117,6 +118,7 @@ import com.craxiom.networksurvey.survey.engine.MissionSessionTracker;
 import com.craxiom.networksurvey.survey.engine.SurveyCoordinator;
 import com.craxiom.networksurvey.survey.engine.SurveyOrchestrator;
 import com.craxiom.networksurvey.survey.engine.SurveyOrigin;
+import com.craxiom.networksurvey.survey.engine.SurveyPlan;
 import com.craxiom.networksurvey.survey.engine.SurveyRuntimeState;
 import com.craxiom.networksurvey.survey.engine.SurveyFinds;
 import com.craxiom.networksurvey.survey.engine.SurveySessionCounters;
@@ -3742,7 +3744,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             final boolean pausedForPrivacyZone = isPausedForPrivacyZone();
 
             scheduleConnectingEscalation(destinations);
-            surveyStateHolder.publish(new SurveyRuntimeState(
+            final SurveyRuntimeState state = new SurveyRuntimeState(
                     destinations,
                     missionSessionTracker.rolledMissionId(),
                     missionSessionTracker.isMissionSessionActive(),
@@ -3762,7 +3764,9 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                     destinations.isEmpty() ? null : requested,
                     destinationHealthReader.endedBy(requested, destinations),
                     pausedForPrivacyZone,
-                    pausedForPrivacyZone ? privacyZoneGate.currentState().getZoneName() : null));
+                    pausedForPrivacyZone ? privacyZoneGate.currentState().getZoneName() : null);
+            missionSessionTracker.onPausedPublished(state.getPaused());
+            surveyStateHolder.publish(state);
         } catch (Exception e)
         {
             Timber.e(e, "Could not publish the survey state");
@@ -3791,6 +3795,33 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     public StateFlow<SurveyRuntimeState> getSurveyStateFlow()
     {
         return surveyStateHolder.getState();
+    }
+
+    /**
+     * @return What starting the user's working setup would do right now. Call it off the main thread.
+     */
+    public SurveyPlan getSurveyPlan()
+    {
+        final SurveyPlan plan = surveyCoordinator.plan();
+        final boolean phoneScansWifi = scoutStatusMonitor == null || scoutStatusMonitor.status() == null;
+        return phoneScansWifi && isWifiOff() ? plan.withWifiOff() : plan;
+    }
+
+    /**
+     * @param runtime The running survey, with the result of its latest start, change or retry.
+     * @return What that survey asked for and isn't getting.
+     */
+    public List<LeftOutItem> getLeftOutItems(SurveyRuntimeState runtime)
+    {
+        return LeftOutItems.INSTANCE.of(runtime, isWifiOff(), scoutStatusMonitor != null ? scoutStatusMonitor.status() : null);
+    }
+
+    /**
+     * @return True if Wi-Fi and Wi-Fi scanning are both off, so this phone hears no Wi-Fi.
+     */
+    private boolean isWifiOff()
+    {
+        return new AndroidWifiEnvironment(this).scanState() == WifiScanState.WIFI_OFF;
     }
 
     /**
@@ -4016,9 +4047,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                         isPausedForBattery() || isPausedForQueueBackpressure() || isPausedForPrivacyZone(),
                         PreferenceUtils.isAutoUploadEnabled(this),
                         System.currentTimeMillis()),
-                LeftOutItems.INSTANCE.of(surveyStateHolder.getState().getValue(),
-                        new AndroidWifiEnvironment(this).scanState() == WifiScanState.WIFI_OFF,
-                        scoutStatusMonitor != null ? scoutStatusMonitor.status() : null),
+                getLeftOutItems(surveyStateHolder.getState().getValue()),
                 surveyStallWatchdog != null ? surveyStallWatchdog.getNoWifiMinutes() : null,
                 wifiClientsController.isRecording(), isWifiRawLoggingEnabled(),
                 isPausedForPrivacyZone());

@@ -17,21 +17,37 @@ class SurveyedPointGate(
     private val walkingSpeedLimitMps: Float = WALKING_SPEED_LIMIT_MPS,
     private val maxAccuracyMeters: Int = DbUploadStore.ACCURACY_THRESHOLD_METERS,
 ) {
+    /** What [check] makes of an observation. */
+    enum class Decision {
+        /** Far enough from the last point to be a new one. */
+        RECORD,
+
+        /** A good fix, still at the last point of this kind. */
+        TOO_NEAR,
+
+        /** The fix is missing or too inaccurate to say where the phone is. */
+        REJECTED,
+    }
+
     private val anchors = HashMap<Int, Pair<Double, Double>>()
 
     /**
      * @return true when the observation should be written as a new surveyed point. The anchor
      * for [kind] is updated only when this returns true.
      */
-    fun shouldRecord(
+    fun shouldRecord(kind: Int, latitude: Double, longitude: Double, accuracy: Int, speedMps: Float): Boolean =
+        check(kind, latitude, longitude, accuracy, speedMps) == Decision.RECORD
+
+    /** The same as [shouldRecord], and says why an observation is not a new point. */
+    fun check(
         kind: Int,
         latitude: Double,
         longitude: Double,
         accuracy: Int,
         speedMps: Float
-    ): Boolean {
-        if (accuracy <= 0 || accuracy > maxAccuracyMeters) return false
-        if (latitude == 0.0 && longitude == 0.0) return false
+    ): Decision {
+        if (accuracy <= 0 || accuracy > maxAccuracyMeters) return Decision.REJECTED
+        if (latitude == 0.0 && longitude == 0.0) return Decision.REJECTED
 
         val threshold =
             if (speedMps < walkingSpeedLimitMps) walkingThresholdMeters else drivingThresholdMeters
@@ -41,10 +57,10 @@ class SurveyedPointGate(
                 anchors[kind],
                 threshold
             )
-        ) return false
+        ) return Decision.TOO_NEAR
 
         anchors[kind] = Pair(latitude, longitude)
-        return true
+        return Decision.RECORD
     }
 
     /** Forgets every anchor so the next observation of each kind is recorded. */

@@ -67,6 +67,9 @@ class SurveyCoordinator(
     /** @return The setup Start uses: the user's working setup with the organization's locks applied. */
     fun effectiveCurrentSetup(): SurveySetup = policy().effectiveSetup(store.getCurrentSetup())
 
+    /** @return What Start would do right now. Reads settings, so call it off the main thread. */
+    fun plan(): SurveyPlan = orchestrator.plan(effectiveCurrentSetup())
+
     /** Starts [setup] (or the effective working setup when null). */
     fun startSurvey(setup: SurveySetup?, origin: SurveyOrigin): Future<SurveyStartResult> = submit {
         val result = orchestrator.startSurvey(setup ?: effectiveCurrentSetup(), origin)

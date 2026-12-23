@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import com.craxiom.networksurvey.BuildConfig
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants
 import com.craxiom.networksurvey.ui.common.NsGroupLabel
@@ -39,7 +40,7 @@ interface SettingsActions {
 }
 
 /** The dialogs and sheets a row opens. */
-enum class SettingsPicker { SCAN_RATES, LOCATION_SOURCE, BATTERY_THRESHOLD, THEME, ACCENT, UNITS, QUEUE_LIMIT }
+enum class SettingsPicker { SCAN_RATES, LOCATION_SOURCE, BATTERY_THRESHOLD, THEME, ACCENT, CAR_MAP, UNITS, QUEUE_LIMIT }
 
 /**
  * The Settings page: grouped panels under small labels, as in the prototype (Survey, Phone,
@@ -138,6 +139,13 @@ private fun PhoneGroup(state: SettingsUiState, actions: SettingsActions) {
             onClick = { actions.onOpen(SettingsPicker.ACCENT) },
         ) { AccentSwatch(MaterialTheme.colorScheme.primary, ACCENT_ROW_SWATCH) }
         NsRowDivider()
+        if (BuildConfig.ANDROID_AUTO) {
+            PickerRow(
+                R.string.car_map_mode_title, R.drawable.ic_map, locked = false, actions, SettingsPicker.CAR_MAP,
+                subtitle = arrayLabel(R.array.car_map_mode_values, R.array.car_map_mode_entries, state.carMapMode.preferenceValue),
+            )
+            NsRowDivider()
+        }
         PickerRow(
             R.string.measurement_units_title, R.drawable.ic_tune, locked = false, actions, SettingsPicker.UNITS,
             subtitle = arrayLabel(R.array.measurement_unit_values, R.array.measurement_unit_entries, state.units),

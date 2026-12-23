@@ -5,7 +5,12 @@ import android.location.Location
 import android.os.SystemClock
 import android.util.Log
 import com.craxiom.networksurvey.BuildConfig
+import com.craxiom.networksurvey.survey.engine.DestinationRuntime
+import com.craxiom.networksurvey.survey.engine.SurveyRuntimeState
 import com.craxiom.networksurvey.survey.engine.SurveyTrail
+import com.craxiom.networksurvey.survey.model.Destination
+import com.craxiom.networksurvey.survey.model.RecordType
+import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointKind
 import com.craxiom.networksurvey.util.SignalBuckets
 import java.io.File
 import kotlin.math.atan2
@@ -23,22 +28,29 @@ class CarTestDrive(private val start: Location, private val route: List<Pair<Dou
     private var longitude = start.longitude
     private var heading = 40.0
 
-    /** The trail of the made-up drive, through every signal color. */
+    /** The trail of the made-up drive, through every signal color and a part without a signal. */
     @Volatile
     var trail: List<SurveyTrail.Point> = emptyList()
         private set
 
     private var step = 0
+    private var seconds = 0
 
     fun next(): Location {
         if (route.isEmpty()) curve() else followRoute()
-        val bucket = SignalBuckets.VERY_WEAK + trail.size / SECONDS_PER_COLOR % SignalBuckets.STRONG
-        trail = trail + SurveyTrail.Point(latitude, longitude, bucket, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        trail = trail + SurveyedPointKind.entries.mapIndexed { index, kind ->
+            // Each kind starts at another color, so choosing one shows
+            val bucket = SignalBuckets.STRONG - (seconds / SECONDS_PER_COLOR + index) % (SignalBuckets.STRONG + 1)
+            SurveyTrail.Point(latitude, longitude, bucket, now, kind.mask, SEGMENT)
+        }
+        seconds++
         return Location(start).apply {
             latitude = this@CarTestDrive.latitude
             longitude = this@CarTestDrive.longitude
             bearing = heading.toFloat()
             speed = SPEED.toFloat()
+            accuracy = ACCURACY_METERS
             elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
         }
     }
@@ -70,8 +82,19 @@ class CarTestDrive(private val start: Location, private val route: List<Pair<Dou
         private const val SWITCH_TAG = "NsCarDrive"
         private const val SPEED = 15.0
         private const val SECONDS_PER_COLOR = 15
+        private const val ACCURACY_METERS = 5f
         private const val TURN_DEGREES = 2.0
         private const val METERS_PER_DEGREE = 111_320.0
+
+        /** The trail segment of the made-up drive. Real ones start at 1. */
+        const val SEGMENT = 0
+
+        /** The survey the made-up drive pretends to run. */
+        val SURVEY = SurveyRuntimeState(
+            destinations = mapOf(
+                Destination.LOG_FILES to DestinationRuntime(setOf(RecordType.CELLULAR, RecordType.WIFI, RecordType.BLUETOOTH))
+            )
+        )
 
         fun from(context: Context, start: Location) = CarTestDrive(start, readRoute(context))
 

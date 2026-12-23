@@ -140,6 +140,9 @@ class SettingsViewModel internal constructor(
     /** Stores the accent; the theme listens for it, so the app recolors without a restart. */
     fun setAccent(accent: NsAccent) = preferences.edit { putString(NetworkSurveyConstants.PROPERTY_APP_ACCENT, accent.prefValue) }
 
+    /** Stores the car map's look; an open car map listens for it and redraws. */
+    fun setCarMapMode(value: String) = preferences.edit { putString(NetworkSurveyConstants.PROPERTY_CAR_MAP_MODE, value) }
+
     fun setUnits(value: String) = preferences.edit { putString(NetworkSurveyConstants.PROPERTY_MEASUREMENT_UNITS, value) }
 
     /** Stores the threshold as an int, kept within 0 (never pause) to [BATTERY_THRESHOLD_MAX]. */

@@ -60,6 +60,27 @@ class MissionSessionTrackerTest {
     }
 
     @Test
+    fun `the trail starts a new segment with every session and every pause`() {
+        val segments = mutableListOf(tracker.finds.trail.segment)
+        fun step(action: () -> Unit): Boolean {
+            action()
+            segments += tracker.finds.trail.segment
+            return segments.last() != segments[segments.lastIndex - 1]
+        }
+
+        assertTrue(step { tracker.onSurveyStarted(true) })
+        anyActive = true
+        assertFalse(step { tracker.onSurveyStarted(true) })
+        assertFalse(step { tracker.onPausedPublished(false) })
+        assertTrue(step { tracker.onPausedPublished(true) })
+        assertFalse(step { tracker.onPausedPublished(true) })
+        assertFalse(step { tracker.onPausedPublished(false) })
+        assertTrue(step { tracker.onPausedPublished(true) })
+        tracker.endSession()
+        assertTrue(step { tracker.onSurveyStarted(true) })
+    }
+
+    @Test
     fun `session close is announced by Stop, the last stop, and a failed start`() {
         tracker.onSurveyStarted(true)
         tracker.endSession()

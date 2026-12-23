@@ -30,8 +30,7 @@ class CarMapLayers(
 
     fun showTrail(features: List<Feature>) = trail.show(features)
 
-    fun showTowers(nearestFirst: List<CarTower>, selected: CarTower?, location: Location?) =
-        towers.show(nearestFirst, selected, location)
+    fun showTowers(marks: CarTowerMarks, location: Location?) = towers.show(marks, location)
 
     fun showSelectedLine(tower: CarTower?, location: Location?) = towers.showLine(tower, location)
 

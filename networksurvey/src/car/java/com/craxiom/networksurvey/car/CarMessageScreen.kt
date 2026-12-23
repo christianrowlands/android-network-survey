@@ -63,7 +63,7 @@ class CarMessageScreen private constructor(
 
         fun startFailed(carContext: CarContext) = CarMessageScreen(
             carContext, R.string.car_start_failed_title, R.string.car_start_failed_message,
-            Button(R.string.car_ok) { it.finish() }
+            Button(R.string.ok) { it.finish() }
         )
     }
 }

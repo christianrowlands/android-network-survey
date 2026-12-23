@@ -9,11 +9,13 @@ import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import com.craxiom.networksurvey.services.NetworkSurveyService
 import com.craxiom.networksurvey.survey.engine.SkipReason
+import com.craxiom.networksurvey.survey.engine.SurveyPlan
 import com.craxiom.networksurvey.survey.engine.SurveyStartResult
 import com.craxiom.networksurvey.survey.mdm.ManagedState
 import com.craxiom.networksurvey.survey.model.Destination
 import com.craxiom.networksurvey.survey.model.SurveySetup
 import com.craxiom.networksurvey.survey.setup.SurveySetupStore
+import com.craxiom.networksurvey.survey.status.LeftOutItem
 import com.craxiom.networksurvey.ui.survey.NetworkSurveyServiceGateway
 import com.craxiom.networksurvey.ui.survey.SurveyServiceGateway
 import kotlinx.coroutines.CancellationException
@@ -38,6 +40,9 @@ class CarSurveyConnection(private val context: Context) {
     /** The survey service, or null while it is not connected. */
     var gateway: SurveyServiceGateway? = null
         private set
+
+    /** What the last Start came to, for [leftOut]. */
+    private var lastStart: SurveyStartResult? = null
 
     private val serviceIntent = Intent(context, NetworkSurveyService::class.java)
 
@@ -66,13 +71,22 @@ class CarSurveyConnection(private val context: Context) {
         CarLog.event("service: unbound, survey service is ${CarLog.surveyServiceState(context)}")
     }
 
+    /** What Start would do right now, or null while the survey service is not connected. */
+    suspend fun plan(): SurveyPlan? = gateway?.let { withContext(Dispatchers.IO) { it.plan() } }
+
+    /** What the last Start asked for and did not get, and a driver could fix later on the phone. */
+    fun leftOut(): List<LeftOutItem> =
+        gateway?.let { it.leftOut(it.state.value.copy(lastResult = lastStart)) }.orEmpty()
+
     /** Starts the survey set up on the phone. Leaves a survey that is already running alone. */
     suspend fun start(): CarStartOutcome {
         CarLog.event("start: tapped, ${CarLog.phoneState(context)}")
+        lastStart = null
         val survey = gateway ?: return CarStartOutcome.FAILED
         if (survey.state.value.isRecording) return CarStartOutcome.STARTED
         if (!sendStartCommand()) return CarStartOutcome.FAILED
         val result = resultOf("start") { survey.startWorkingSetup().get() } ?: return CarStartOutcome.FAILED
+        lastStart = result
         CarLog.event("start: recording=${result.recording} skipped=${result.skipped}")
         if (!result.recording) {
             val logFilesAllowed = survey.state.value.policy.lockFor(Destination.LOG_FILES) != ManagedState.OFF

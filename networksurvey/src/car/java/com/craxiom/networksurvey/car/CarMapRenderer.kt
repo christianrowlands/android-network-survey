@@ -2,22 +2,16 @@ package com.craxiom.networksurvey.car
 
 import android.app.Presentation
 import android.content.Context
-import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.location.Location
 import android.os.SystemClock
-import android.util.TypedValue
-import android.view.Gravity
 import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
-import com.craxiom.networksurvey.R
 import org.maplibre.android.MapLibre
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
@@ -25,37 +19,49 @@ import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.style.sources.VectorSource
 import org.maplibre.geojson.Feature
+import org.maplibre.geojson.Point
 import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Draws a MapLibre [MapView] on the car's surface through a [Presentation] on a [VirtualDisplay].
- * Every car surface gets its own map, which is destroyed with the surface. All calls are on the
- * main thread.
+ * Every car surface gets its own map, which is destroyed with the surface. [CarCamera] moves it and
+ * [CarMapOverlay] writes over it. All calls are on the main thread.
  *
  * @param dark whether the car currently asks for a dark map
  */
 class CarMapRenderer(private val context: Context, private val dark: () -> Boolean) : SurfaceCallback {
+    private val camera = CarCamera()
+    private val gestures = CarGestureLog(SystemClock::elapsedRealtime, CarLog::event)
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
     private var mapView: MapView? = null
+    private var overlay: CarMapOverlay? = null
     private var map: MapLibreMap? = null
     private var layers: CarMapLayers? = null
-    private var visibleArea: Rect? = null
+    private var styleTheme: CarMapTheme? = null
+    private var visibleArea: CarArea? = null
+    private var stableArea: CarArea? = null
+    private var width = 0
+    private var height = 0
     private var scale = 1f
-    private var attribution: TextView? = null
-    private var following = true
-    private var framed: CarTower? = null
     private var trail: List<Feature> = emptyList()
-    private var bearing = 0f
+    private var notice: CarMapNotice? = null
     private var lastLocation: Location? = null
     private var styleAskedMs = 0L
 
-    /** False while a new map still shows the world, before it was first moved to the car. */
-    private var onCar = false
+    /** When the map first asked for the style it still lacks, or null. */
+    private var styleMissingSinceMs: Long? = null
 
     /** Called when a new map is ready, so the owner can draw its content again. */
     var onMapReady: () -> Unit = {}
+
+    /** Called with the ID of the tower whose marker was tapped. */
+    var onTowerTapped: (String) -> Unit = {}
     private val frameCount = AtomicLong()
+
+    /** True while the car shows what the app draws, as far as it has said. */
+    var hasSurface = false
+        private set
 
     /** Frames drawn since the process started. */
     val frames: Long get() = frameCount.get()
@@ -63,7 +69,11 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
     /** The area the map shows, or null until it is ready. */
     val bounds: LatLngBounds? get() = map?.takeIf { layers != null }?.projection?.visibleRegion?.latLngBounds
 
+    /** True when the map has been without its style for longer than a usual start or theme change. */
+    val mapMissing: Boolean get() = styleMissingSinceMs?.let { SystemClock.elapsedRealtime() - it > STYLE_USUAL_MS } == true
+
     override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
+        hasSurface = true
         release()
         val surface = surfaceContainer.surface
         if (surface == null || surfaceContainer.width <= 0 || surfaceContainer.height <= 0) {
@@ -84,41 +94,59 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
 
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
         CarLog.event("surface: destroyed after $frames frames")
+        hasSurface = false
         release()
     }
 
+    /** The app left the screen. When it comes back, the car has to give it a surface again. */
+    fun onHidden() {
+        hasSurface = false
+    }
+
     override fun onVisibleAreaChanged(visibleArea: Rect) {
-        this.visibleArea = visibleArea
-        applyPadding()
+        this.visibleArea = visibleArea.toArea()
+        camera.onVisibleArea(this.visibleArea)
+        placeOverlay()
+    }
+
+    override fun onStableAreaChanged(stableArea: Rect) {
+        this.stableArea = stableArea.toArea()
+        placeOverlay()
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {
-        following = false
-        framed = null
-        map?.scrollBy(-distanceX, -distanceY)
+        gestures.on("scroll")
+        camera.scrollBy(distanceX, distanceY)
     }
 
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
-        // The host reports a factor, and one zoom level doubles the scale
-        if (scaleFactor > 0f) zoomBy(Math.log(scaleFactor.toDouble()) / Math.log(2.0))
+        gestures.on("scale")
+        camera.pinch(scaleFactor)
     }
 
-    fun zoomBy(levels: Double) {
-        map?.moveCamera(CameraUpdateFactory.zoomBy(levels))
+    override fun onFling(velocityX: Float, velocityY: Float) = gestures.on("fling")
+
+    override fun onClick(x: Float, y: Float) {
+        gestures.on("click")
+        towerAt(x, y)?.let(onTowerTapped)
     }
 
-    /** Follows the car again at street level. */
-    fun recenter() {
-        following = true
-        framed = null
-        lastLocation?.let { moveTo(it, FOLLOW_ZOOM) }
-    }
+    /** The + and - buttons, which keep the map following the car. */
+    fun zoomBy(levels: Double) = camera.zoomBy(levels)
 
-    /** Fits the car and [tower] on the map together, until [recenter]. */
-    fun frame(tower: CarTower) {
-        following = false
-        framed = tower
-        applyFrame()
+    /** Follows the car again, or fits the framed towers again. */
+    fun recenter() = camera.recenter()
+
+    /** Fits the car and [towers] on the map together, until [closeFrame]. */
+    fun frame(towers: List<CarTower>) = camera.frame(towers)
+
+    /** Follows the car again after a [frame]. Leaves the map alone when there was none. */
+    fun closeFrame() = camera.closeFrame()
+
+    /** True when [tower] is on the part of the map no panel covers. */
+    fun shows(tower: CarTower): Boolean {
+        val place = map?.projection?.toScreenLocation(LatLng(tower.latitude, tower.longitude)) ?: return false
+        return (visibleArea ?: wholeMap()).contains(place.x, place.y)
     }
 
     /** True when the roads around [tower] are on the map, so [roadNear] finding none means there is none. */
@@ -135,20 +163,28 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
         return CarRoads.nearest(tower.latitude, tower.longitude, roads)
     }
 
-    /** Reloads the style for the car's light or dark mode. */
+    /** Loads the other style if the map should now be light instead of dark, or the reverse. */
+    fun onThemeChanged() {
+        if (CarMapTheme.of(dark()) != styleTheme) applyStyle()
+    }
+
+    /** Loads the style, light or dark. */
     fun applyStyle() {
         val currentMap = map ?: return
         layers = null
         styleAskedMs = SystemClock.elapsedRealtime()
+        if (styleMissingSinceMs == null) styleMissingSinceMs = styleAskedMs
         val theme = CarMapTheme.of(dark())
+        styleTheme = theme
+        overlay?.applyTheme(theme)
         currentMap.setStyle(theme.styleUri) { style ->
             if (map !== currentMap) return@setStyle
+            styleMissingSinceMs = null
             theme.applyTo(style)
             layers = CarMapLayers(context, style, theme, scale, scale * MAP_SCALE)
-            attribution?.setTextColor(if (theme == CarMapTheme.DARK) ATTRIBUTION_DARK else ATTRIBUTION_LIGHT)
             CarLog.event("map: style ready, theme=$theme")
             // A new style starts empty, so put everything back at once
-            lastLocation?.let(::showPosition)
+            lastLocation?.let { layers?.showPosition(it, it.isMoving) }
             layers?.showTrail(trail)
             onMapReady()
         }
@@ -167,10 +203,8 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
     /** Draws the car, turning the map with the road once it moves fast enough to trust the bearing. */
     fun showPosition(location: Location) {
         lastLocation = location
-        val moving = location.hasBearing() && location.speed > MOVING_METERS_PER_SECOND
-        if (moving) bearing = location.bearing
-        layers?.showPosition(location, moving) ?: return
-        if (following) moveTo(location, if (onCar) null else FOLLOW_ZOOM, glide = moving && onCar)
+        layers?.showPosition(location, location.isMoving)
+        camera.onPosition(location, location.isMoving)
     }
 
     fun showTrail(dots: List<Feature>) {
@@ -178,8 +212,15 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
         layers?.showTrail(dots)
     }
 
-    fun showTowers(nearestFirst: List<CarTower>, selected: CarTower?, location: Location?) {
-        layers?.showTowers(nearestFirst, selected, location)
+    /** Says on the map why it is empty, or takes that away. */
+    fun showNotice(notice: CarMapNotice?) {
+        if (this.notice == notice) return
+        this.notice = notice
+        overlay?.showNotice(notice)
+    }
+
+    fun showTowers(marks: CarTowerMarks, location: Location?) {
+        layers?.showTowers(marks, location)
     }
 
     fun showSelectedLine(tower: CarTower?, location: Location?) {
@@ -188,16 +229,17 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
 
     /** Tears down the map, then the display under it. Safe to call twice. */
     fun release() {
+        camera.detach()
         map = null
-        onCar = false
         layers = null
+        styleMissingSinceMs = null
         mapView?.run {
             onPause()
             onStop()
             onDestroy()
         }
         mapView = null
-        attribution = null
+        overlay = null
         presentation?.dismiss()
         presentation = null
         virtualDisplay?.release()
@@ -209,6 +251,8 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
             DISPLAY_NAME, container.width, container.height, container.dpi, container.surface, 0
         )
         virtualDisplay = display
+        width = container.width
+        height = container.height
         scale = container.dpi / BASE_DPI
         val newPresentation = Presentation(context, display.display)
         presentation = newPresentation
@@ -219,7 +263,7 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
             // The car needs the OpenStreetMap credit as text: its "i" button cannot be tapped there
             .logoEnabled(false)
             .attributionEnabled(false)
-            .pixelRatio(container.dpi / BASE_DPI * MAP_SCALE)
+            .pixelRatio(scale * MAP_SCALE)
         val view = MapView(newPresentation.context, options)
         mapView = view
         view.addOnDidFinishRenderingFrameListener(
@@ -228,9 +272,14 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
         view.addOnDidFailLoadingMapListener { CarLog.event("map: failed to load, $it") }
         view.onCreate(null)
         view.setMaximumFps(MAX_FPS)
+        val newOverlay = CarMapOverlay(newPresentation.context, scale)
+        overlay = newOverlay
+        newOverlay.applyTheme(CarMapTheme.of(dark()))
+        newOverlay.showNotice(notice)
+        placeOverlay()
         newPresentation.setContentView(FrameLayout(newPresentation.context).apply {
             addView(view)
-            addView(attributionView(newPresentation.context))
+            addView(newOverlay)
         })
         newPresentation.show()
         view.onStart()
@@ -238,94 +287,43 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
         view.getMapAsync { readyMap ->
             if (mapView !== view) return@getMapAsync
             map = readyMap
-            lastLocation?.let { moveTo(it, FOLLOW_ZOOM) } ?: readyMap.moveCamera(CameraUpdateFactory.newLatLngZoom(WORLD_CENTER, WORLD_ZOOM))
-            applyPadding()
+            camera.attach(readyMap, width, height, scale)
             applyStyle()
         }
     }
 
-    private fun applyFrame() {
-        val tower = framed ?: return
-        val readyMap = map ?: return
-        val area = padding() ?: return
-        val target = LatLng(tower.latitude, tower.longitude)
-        val bounds = lastLocation?.let {
-            LatLngBounds.Builder().include(target).include(LatLng(it.latitude, it.longitude)).build()
+    /** The stable area keeps the card and the credit still while the car's buttons come and go. */
+    private fun placeOverlay() {
+        overlay?.place(stableArea ?: visibleArea ?: wholeMap(), height)
+    }
+
+    private fun wholeMap() = CarArea(0f, 0f, width.toFloat(), height.toFloat())
+
+    /** The tower whose marker was tapped. Only markers that are really drawn count. */
+    private fun towerAt(x: Float, y: Float): String? {
+        val readyMap = map?.takeIf { layers != null } ?: return null
+        if (overlay?.covers(x, y) == true) return null
+        val target = CarTowerPick.TARGET_DP * scale
+        val touched = RectF(x - target / 2, y - target / 2, x + target / 2, y + target / 2)
+        val markers = readyMap.queryRenderedFeatures(touched, *CarTowerLayer.TAPPABLE).mapNotNull { marker ->
+            val center = marker.geometry() as? Point ?: return@mapNotNull null
+            val place = readyMap.projection.toScreenLocation(LatLng(center.latitude(), center.longitude()))
+            CarMarker(marker.getStringProperty(CarTowerLayer.PROP_ID), place.x, place.y)
         }
-        val margin = FRAME_MARGIN_DP * scale
-        val fitted = bounds?.let { box ->
-            readyMap.getCameraForLatLngBounds(box, IntArray(area.size) { (area[it] + margin).toInt() }, 0.0, 0.0)?.zoom
-        }
-        readyMap.moveCamera(
-            CameraUpdateFactory.newCameraPosition(
-                CameraPosition.Builder().target(bounds?.center ?: target).zoom((fitted ?: FOLLOW_ZOOM).coerceAtMost(FOLLOW_ZOOM))
-                    .bearing(0.0).tilt(0.0).padding(area).build()
-            )
-        )
+        return CarTowerPick.tapped(x, y, target, markers)
     }
 
-    private fun moveTo(location: Location, zoom: Double?, glide: Boolean = false) {
-        val readyMap = map ?: return
-        if (zoom != null) onCar = true
-        val position = CameraPosition.Builder(readyMap.cameraPosition)
-            .target(LatLng(location.latitude, location.longitude))
-            .bearing(bearing.toDouble())
-            .tilt(FOLLOW_TILT)
-        zoom?.let(position::zoom)
-        followPadding()?.let(position::padding)
-        val update = CameraUpdateFactory.newCameraPosition(position.build())
-        // One fix a second: gliding between them keeps the map from jumping
-        if (glide) readyMap.easeCamera(update, GLIDE_MS, false) else readyMap.moveCamera(update)
-    }
+    /** An empty area means the car does not know it yet. */
+    private fun Rect.toArea(): CarArea? =
+        if (isEmpty) null else CarArea(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
 
-    /** The part of the map the car's panels cover: left, top, right, bottom. */
-    private fun padding(): DoubleArray? {
-        val area = visibleArea ?: return null
-        val view = mapView?.takeIf { it.width > 0 && it.height > 0 } ?: return null
-        return doubleArrayOf(
-            area.left.toDouble(), area.top.toDouble(),
-            (view.width - area.right).coerceAtLeast(0).toDouble(), (view.height - area.bottom).coerceAtLeast(0).toDouble()
-        )
-    }
-
-    /** [padding] with more on top, so the car sits low and the road ahead gets the room. */
-    private fun followPadding(): DoubleArray? = padding()?.also {
-        it[1] += (visibleArea?.height() ?: 0) * FOLLOW_LOWER
-    }
-
-    private fun applyPadding() {
-        if (following) lastLocation?.let { moveTo(it, if (onCar) null else FOLLOW_ZOOM) } else applyFrame()
-        val area = padding() ?: return
-        attribution?.let { text ->
-            (text.layoutParams as FrameLayout.LayoutParams).setMargins(0, 0, area[2].toInt(), area[3].toInt())
-            text.requestLayout()
-        }
-    }
-
-    private fun attributionView(viewContext: Context) = TextView(viewContext).apply {
-        text = context.getString(R.string.car_map_credit)
-        setTextSize(TypedValue.COMPLEX_UNIT_DIP, ATTRIBUTION_DP)
-        val inset = (ATTRIBUTION_INSET_DP * scale).toInt()
-        setPadding(inset, inset, inset, inset)
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END
-        )
-        attribution = this
-    }
+    private val Location.isMoving: Boolean get() = hasBearing() && speed > MOVING_METERS_PER_SECOND
 
     private companion object {
         const val DISPLAY_NAME = "NetworkSurveyCarMap"
-        const val FOLLOW_ZOOM = 14.8
-
-        /** What the map shows until the first position: street level there would be open ocean. */
-        val WORLD_CENTER = LatLng(25.0, 0.0)
-        const val WORLD_ZOOM = 1.0
-        const val FOLLOW_TILT = 48.0
-        const val FOLLOW_LOWER = 0.25
-        const val FRAME_MARGIN_DP = 56
         const val MOVING_METERS_PER_SECOND = 2.5f
-        const val GLIDE_MS = 1_000
         const val STYLE_RETRY_MS = 15_000L
+        const val STYLE_USUAL_MS = 5_000L
 
         /** Smooth enough for the glide, and a quarter of the work of a 120 Hz phone screen. */
         const val MAX_FPS = 30
@@ -334,9 +332,5 @@ class CarMapRenderer(private val context: Context, private val dark: () -> Boole
 
         /** Map text and roads are drawn larger than on a phone, to read from the driver's seat. */
         const val MAP_SCALE = 1.35f
-        const val ATTRIBUTION_DP = 9f
-        const val ATTRIBUTION_INSET_DP = 5
-        val ATTRIBUTION_LIGHT = Color.rgb(0x5B, 0x63, 0x72)
-        val ATTRIBUTION_DARK = Color.rgb(0x8A, 0x93, 0xA0)
     }
 }

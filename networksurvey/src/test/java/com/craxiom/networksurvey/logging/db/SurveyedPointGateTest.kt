@@ -1,6 +1,7 @@
 package com.craxiom.networksurvey.logging.db
 
 import com.craxiom.networksurvey.logging.db.model.SurveyedPointEntity
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,6 +55,15 @@ class SurveyedPointGateTest {
                 walkingSpeed
             )
         )
+    }
+
+    @Test
+    fun checkTellsAFixThatIsTooNearFromOneThatIsNoGood() {
+        val kind = SurveyedPointEntity.OBSERVED_WIFI
+        assertEquals(SurveyedPointGate.Decision.RECORD, gate.check(kind, baseLat, baseLon, 10, drivingSpeed))
+        assertEquals(SurveyedPointGate.Decision.TOO_NEAR, gate.check(kind, latOffset(20.0), baseLon, 10, drivingSpeed))
+        assertEquals(SurveyedPointGate.Decision.REJECTED, gate.check(kind, latOffset(20.0), baseLon, 101, drivingSpeed))
+        assertEquals(SurveyedPointGate.Decision.REJECTED, gate.check(kind, latOffset(900.0), baseLon, 0, drivingSpeed))
     }
 
     @Test

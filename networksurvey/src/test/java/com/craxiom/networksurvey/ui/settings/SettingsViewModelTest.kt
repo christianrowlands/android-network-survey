@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants
 import com.craxiom.networksurvey.survey.mdm.ManagedState
 import com.craxiom.networksurvey.survey.mdm.RestrictionsSnapshot
+import com.craxiom.networksurvey.ui.theme.CarMapMode
 import com.craxiom.networksurvey.ui.theme.NsAccent
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -63,6 +64,16 @@ class SettingsViewModelTest {
         assertEquals("teal", preferences.getString(NetworkSurveyConstants.PROPERTY_APP_ACCENT, null))
         settle()
         assertEquals(NsAccent.TEAL, viewModel.state.value.accent)
+    }
+
+    @Test
+    fun theCarMap_followsTheCarUntilChanged_andReadsBack() {
+        assertEquals(CarMapMode.AUTOMATIC, viewModel.state.value.carMapMode)
+
+        viewModel.setCarMapMode(NetworkSurveyConstants.CAR_MAP_DARK)
+
+        settle()
+        assertEquals(CarMapMode.DARK, viewModel.state.value.carMapMode)
     }
 
     @Test

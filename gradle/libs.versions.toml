@@ -148,6 +148,7 @@ network-survey-messaging = { module = "com.craxiom:network-survey-messaging", ve
 
 # Maps
 androidx-car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
+androidx-car-app-testing = { module = "androidx.car.app:app-testing", version.ref = "carApp" }
 maplibre-android-sdk = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
 maplibre-android-plugin-annotation = { module = "org.maplibre.gl:android-plugin-annotation", version.ref = "maplibreAnnotation" }
 

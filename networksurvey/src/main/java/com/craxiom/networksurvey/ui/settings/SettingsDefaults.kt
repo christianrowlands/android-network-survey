@@ -38,6 +38,7 @@ object SettingsDefaults {
         NetworkSurveyConstants.PROPERTY_LOCATION_PROVIDER to NetworkSurveyConstants.DEFAULT_LOCATION_PROVIDER.toString(),
         NetworkSurveyConstants.PROPERTY_MEASUREMENT_UNITS to NetworkSurveyConstants.DEFAULT_MEASUREMENT_UNITS,
         NetworkSurveyConstants.PROPERTY_APP_THEME to NetworkSurveyConstants.DEFAULT_APP_THEME,
+        NetworkSurveyConstants.PROPERTY_CAR_MAP_MODE to NetworkSurveyConstants.DEFAULT_CAR_MAP_MODE,
         NetworkSurveyConstants.PROPERTY_APP_ACCENT to NsAccent.DEFAULT.prefValue,
         NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT to NetworkSurveyConstants.DEFAULT_STREAMING_QUEUE_LIMIT.toString(),
     )

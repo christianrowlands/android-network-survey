@@ -9,11 +9,13 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.graphics.Typeface
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.util.PlmnColorMapper
+import com.craxiom.networksurvey.util.SignalBuckets
 
 /** Draws the round tower markers, the car's marker and its beam, for the map and for the list rows. */
 object CarMapIcons {
@@ -48,6 +50,44 @@ object CarMapIcons {
             val half = (outer * 0.56f).toInt()
             setBounds(center.toInt() - half, center.toInt() - half, center.toInt() + half, center.toInt() + half)
             draw(canvas)
+        }
+        return bitmap
+    }
+
+    /** The row [number] of a [tower] in the open list: black on a white disc, with a ring in the operator's color. */
+    fun numbered(tower: CarTower, number: Int, sizePx: Int): Bitmap {
+        val bitmap = createBitmap(sizePx, sizePx)
+        val canvas = Canvas(bitmap)
+        val center = sizePx / 2f
+        val shadow = sizePx * 0.05f
+        val outer = center - shadow
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = PlmnColorMapper.getColorArgb(tower.mcc, tower.mnc)
+        paint.setShadowLayer(shadow, 0f, shadow / 2, SHADOW)
+        canvas.drawCircle(center, center, outer, paint)
+        paint.clearShadowLayer()
+        paint.color = Color.WHITE
+        canvas.drawCircle(center, center, outer * 0.82f, paint)
+        paint.color = Color.BLACK
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = sizePx * DIGITS_DP / NUMBERED_DP
+        canvas.drawText(number.toString(), center, center - (paint.ascent() + paint.descent()) / 2, paint)
+        return bitmap
+    }
+
+    /** Rising signal bars in the colors of the survey line, from weak to strong. */
+    fun signalColors(sizePx: Int): Bitmap {
+        val bitmap = createBitmap(sizePx, sizePx)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val buckets = SignalBuckets.VERY_WEAK..SignalBuckets.STRONG
+        val step = sizePx / buckets.count().toFloat()
+        val round = step * 0.25f
+        buckets.forEachIndexed { index, bucket ->
+            paint.color = CarLineStyle.color(bucket)
+            val height = sizePx * (0.3f + 0.6f * index / (buckets.count() - 1))
+            canvas.drawRoundRect(step * (index + 0.1f), sizePx * 0.95f - height, step * (index + 0.9f), sizePx * 0.95f, round, round, paint)
         }
         return bitmap
     }
@@ -112,4 +152,8 @@ object CarMapIcons {
     }
 
     private const val BEAM_DEGREES = 56f
+
+    /** The size of a numbered marker, and of its digits: Google's smallest text for a marker. */
+    const val NUMBERED_DP = 44
+    private const val DIGITS_DP = 24f
 }

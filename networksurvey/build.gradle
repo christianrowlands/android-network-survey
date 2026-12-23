@@ -155,11 +155,13 @@ android {
         // Regular is for Google Play that contains Firebase tracking features such as crashlytics
         regular {
             versionNameSuffix ""
+            buildConfigField "boolean", "ANDROID_AUTO", "$androidAutoEnabled"
         }
 
         // Has the extra CDR features and does not contain any tracking
         cdr {
             versionNameSuffix ""
+            buildConfigField "boolean", "ANDROID_AUTO", "false"
         }
     }
 
@@ -183,6 +185,7 @@ configurations.configureEach {
 
 if (androidAutoEnabled) {
     dependencies.add("regularImplementation", libs.androidx.car.app)
+    dependencies.add("testRegularImplementation", libs.androidx.car.app.testing)
 }
 
 dependencies {

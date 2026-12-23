@@ -376,6 +376,12 @@ public class NetworkSurveyConstants
     public static final String APP_THEME_LIGHT = "light";
     public static final String APP_THEME_DARK = "dark";
     public static final String DEFAULT_APP_THEME = APP_THEME_SYSTEM;
+    /** Whether the map on the car's screen follows the car or stays light or dark. */
+    public static final String PROPERTY_CAR_MAP_MODE = "car_map_mode";
+    public static final String CAR_MAP_AUTOMATIC = "automatic";
+    public static final String CAR_MAP_LIGHT = "light";
+    public static final String CAR_MAP_DARK = "dark";
+    public static final String DEFAULT_CAR_MAP_MODE = CAR_MAP_AUTOMATIC;
     /** The accent color; its values and default are NsAccent.prefValue and NsAccent.DEFAULT. */
     public static final String PROPERTY_APP_ACCENT = "app_accent";
 

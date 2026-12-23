@@ -70,6 +70,15 @@ class SurveyCoordinatorTest {
     }
 
     @Test
+    fun `the plan is the working setup with the organization's locks applied`() {
+        managed(mapOf(SurveyMdmKeys.SURVEY_GNSS to "on"))
+
+        assertEquals(setOf(RecordType.WIFI, RecordType.GNSS), coordinator.plan().recordTypes)
+        assertEquals(setOf(Destination.LOG_FILES), coordinator.plan().destinations)
+        assertEquals(0, stateChanges)
+    }
+
+    @Test
     fun `start with no setup starts the working setup with the organization's locks applied`() {
         managed(mapOf(SurveyMdmKeys.SURVEY_GNSS to "on"))
         val result = coordinator.startSurvey(null, SurveyOrigin.USER).get()

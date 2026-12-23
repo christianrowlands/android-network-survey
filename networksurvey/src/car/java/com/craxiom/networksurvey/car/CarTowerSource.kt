@@ -3,6 +3,7 @@ package com.craxiom.networksurvey.car
 import android.content.Context
 import android.location.Location
 import android.os.SystemClock
+import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.data.api.Api
 import com.craxiom.networksurvey.data.api.Tower
 import com.craxiom.networksurvey.data.api.retrofit
@@ -29,7 +30,9 @@ class CarTowerSource(private val context: Context) {
     private class Answer(val around: Location, val cells: List<Tower>)
 
     private val api: Api = retrofit.create(Api::class.java)
-    private val names = HashMap<String, String>()
+
+    /** The operators looked up so far, by MCC-MNC, with null for one that has no name. */
+    private val names = HashMap<String, String?>()
     private val answers = HashMap<String, Answer>()
     private val retry = CarTowerRetry()
     private var nextTryMs = 0L
@@ -49,10 +52,10 @@ class CarTowerSource(private val context: Context) {
     /** True while the last request failed and there is nothing to show instead. */
     val failed: Boolean get() = lastFailed && towers.isEmpty()
 
-    /** The operator's name, or its MCC-MNC until the name is known. */
-    fun operatorName(tower: CarTower): String = knownName(tower) ?: tower.plmn
+    /** The operator's name for a driver, who would not know an MCC-MNC. */
+    fun operatorName(tower: CarTower): String = knownName(tower) ?: context.getString(R.string.tower_provider_unknown)
 
-    /** The operator's name, or null until it is known. */
+    /** The operator's name, or null while it is not known. */
     fun knownName(tower: CarTower): String? = names[tower.plmn]
 
     /** Puts the nearest tower first, and leaves out the ones a long drive without signal left behind. */
@@ -149,10 +152,10 @@ class CarTowerSource(private val context: Context) {
         )
     }
 
-    /** @return false when the lookup failed. An operator without a name keeps its MCC-MNC, and is not asked for again. */
+    /** @return false when the lookup failed. An operator without a name is not asked for again. */
     private suspend fun resolveName(tower: CarTower): Boolean {
         val result = PlmnRepository.getInstance().resolve(tower.mcc, tower.mnc) as? PlmnResult.Loaded ?: return false
-        names[tower.plmn] = result.records.firstNotNullOfOrNull { it.displayName()?.trim()?.ifEmpty { null } } ?: tower.plmn
+        names[tower.plmn] = result.records.firstNotNullOfOrNull { it.displayName()?.trim()?.ifEmpty { null } }
         return true
     }
 

@@ -26,6 +26,7 @@ class CarPositionSource(private val context: Context) {
     private val listener = object : LocationListener {
         override fun onLocationChanged(fix: Location) {
             latest = if (CarTestDrive.enabled) (drive ?: CarTestDrive.from(context, fix).also { drive = it }).next() else fix
+            latest?.let(onFix)
         }
 
         override fun onProviderEnabled(provider: String) = Unit
@@ -39,10 +40,13 @@ class CarPositionSource(private val context: Context) {
     var latest: Location? = null
         private set
 
+    /** Called with every fix as it comes in, on the main thread. */
+    var onFix: (Location) -> Unit = {}
+
     private var drive: CarTestDrive? = null
 
-    /** The made-up trail of a [CarTestDrive], or nothing. */
-    val testTrail: List<SurveyTrail.Point> get() = drive?.trail.orEmpty()
+    /** The made-up trail of a [CarTestDrive], or null when the positions are real. */
+    val testTrail: List<SurveyTrail.Point>? get() = drive?.takeIf { CarTestDrive.enabled }?.trail
 
     /** False until the person allows precise location on the phone. */
     val allowed: Boolean
