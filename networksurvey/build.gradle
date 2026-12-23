@@ -19,7 +19,7 @@ import com.github.jk1.license.filter.LicenseBundleNormalizer
 import com.github.jk1.license.render.SimpleHtmlReportRenderer
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-def appVersion = "2.2"
+def appVersion = "2.3-beta01"
 base {
     archivesName = "$applicationName-$appVersion"
 }
@@ -61,7 +61,7 @@ android {
         applicationId "com.craxiom.networksurvey"
         minSdkVersion 26
         targetSdkVersion 37
-        versionCode 122
+        versionCode 123
         versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments clearPackageData: 'true'
