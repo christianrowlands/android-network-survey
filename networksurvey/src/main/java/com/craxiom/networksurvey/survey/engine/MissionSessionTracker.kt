@@ -58,6 +58,9 @@ class MissionSessionTracker(
      */
     val communityCounters = SurveySessionCounters(clock)
 
+    /** The different networks and cells this session heard, and the trail of where surveys have been. */
+    val finds = SurveyFinds()
+
     /** True once anything other than the community databases ran in this session. */
     private var sawMissionRelevant = false
 
@@ -229,6 +232,7 @@ class MissionSessionTracker(
         recordCount.set(0)
         counters.reset()
         communityCounters.reset()
+        finds.resetUniqueCounts()
         sawMissionRelevant = false
     }
 }

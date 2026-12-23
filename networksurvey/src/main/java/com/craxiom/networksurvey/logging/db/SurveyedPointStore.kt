@@ -137,7 +137,8 @@ class SurveyedPointStore @JvmOverloads constructor(
 
         /** Bumped by [clearAll] so every live store forgets its movement anchors. */
         @Volatile
-        private var clearGeneration = 0
+        internal var clearGeneration = 0
+            private set
 
         /** Deletes every survey point and makes running surveys start a fresh trail. */
         @JvmStatic

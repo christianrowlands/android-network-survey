@@ -52,6 +52,8 @@ recyclerview = "1.4.0"
 vico = "3.3.1"
 codeScanner = "2.3.2"
 zxing = "3.5.4"
+# Android Auto, only compiled in with -PandroidAuto=true
+carApp = "1.8.0"
 maplibre = "13.7.1"
 maplibreAnnotation = "4.0.0"
 retrofit = "3.0.0"
@@ -145,6 +147,7 @@ mqtt-library = { module = "com.craxiom:mqtt-library", version.ref = "mqtt" }
 network-survey-messaging = { module = "com.craxiom:network-survey-messaging", version.ref = "networkSurveyMessaging" }
 
 # Maps
+androidx-car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
 maplibre-android-sdk = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
 maplibre-android-plugin-annotation = { module = "org.maplibre.gl:android-plugin-annotation", version.ref = "maplibreAnnotation" }
 

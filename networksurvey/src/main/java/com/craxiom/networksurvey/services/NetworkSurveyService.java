@@ -118,6 +118,7 @@ import com.craxiom.networksurvey.survey.engine.SurveyCoordinator;
 import com.craxiom.networksurvey.survey.engine.SurveyOrchestrator;
 import com.craxiom.networksurvey.survey.engine.SurveyOrigin;
 import com.craxiom.networksurvey.survey.engine.SurveyRuntimeState;
+import com.craxiom.networksurvey.survey.engine.SurveyFinds;
 import com.craxiom.networksurvey.survey.engine.SurveySessionCounters;
 import com.craxiom.networksurvey.survey.engine.SurveyStartResult;
 import com.craxiom.networksurvey.survey.engine.SurveyStateHolder;
@@ -169,6 +170,7 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import kotlin.Unit;
 import kotlinx.coroutines.flow.StateFlow;
@@ -3026,6 +3028,16 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     }
 
     /**
+     * Adds records that reached the survey's destinations to what the running survey has found.
+     *
+     * @param add Adds the records.
+     */
+    public void onRecordsKept(Consumer<SurveyFinds> add)
+    {
+        if (missionSessionTracker.sessionStartTimeMs() != null) add.accept(missionSessionTracker.getFinds());
+    }
+
+    /**
      * Gives the instrumented destination tests a way to push synthetic records through the same
      * listener fan-out that real scans use, so they can assert what each destination receives.
      *
@@ -3061,6 +3073,15 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     public SurveySessionCounters getCommunityCounters()
     {
         return missionSessionTracker.getCommunityCounters();
+    }
+
+    /**
+     * @return The different networks and cells the current survey session heard, and the trail of
+     * where surveys have been since the service started.
+     */
+    public SurveyFinds getSurveyFinds()
+    {
+        return missionSessionTracker.getFinds();
     }
 
     // IUploadRecordCountListener implementation

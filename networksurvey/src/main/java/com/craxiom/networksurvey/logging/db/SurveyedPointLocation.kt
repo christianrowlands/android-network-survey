@@ -2,6 +2,7 @@ package com.craxiom.networksurvey.logging.db
 
 import com.craxiom.messaging.BluetoothRecord
 import com.craxiom.messaging.CdmaRecord
+import com.craxiom.messaging.GnssRecord
 import com.craxiom.messaging.GsmRecord
 import com.craxiom.messaging.LteRecord
 import com.craxiom.messaging.NrRecord
@@ -65,6 +66,10 @@ data class SurveyedPointLocation(
             }
             return null
         }
+
+        @JvmStatic
+        fun fromGnss(record: GnssRecord): SurveyedPointLocation? =
+            record.data.let { of(it.latitude, it.longitude, it.accuracy, it.speed) }
 
         private fun of(
             latitude: Double,

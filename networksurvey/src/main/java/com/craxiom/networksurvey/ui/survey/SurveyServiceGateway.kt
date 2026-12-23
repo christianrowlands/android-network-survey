@@ -6,6 +6,7 @@ import com.craxiom.networksurvey.logging.RawFramesProgress
 import com.craxiom.networksurvey.scout.model.WifiSource
 import com.craxiom.networksurvey.services.NetworkSurveyService
 import com.craxiom.networksurvey.services.controller.WifiSourceSwitch
+import com.craxiom.networksurvey.survey.engine.SurveyFinds
 import com.craxiom.networksurvey.survey.engine.SurveyOrigin
 import com.craxiom.networksurvey.survey.engine.SurveyRuntimeState
 import com.craxiom.networksurvey.survey.engine.SurveyStartResult
@@ -23,6 +24,9 @@ interface SurveyServiceGateway {
     fun counts(): Map<RecordType, Long>
 
     fun lastRecordTimeMs(): Long?
+
+    /** How many different networks and cells the session heard, and the trail of where surveys have been. */
+    fun finds(): SurveyFinds? = null
 
     /** Per record type counts of the records saved for the community databases this session. */
     fun communityCounts(): Map<RecordType, Long>
@@ -68,6 +72,8 @@ class NetworkSurveyServiceGateway(private val service: NetworkSurveyService) : S
     override fun counts(): Map<RecordType, Long> = service.sessionCounters.snapshot()
 
     override fun lastRecordTimeMs(): Long? = service.sessionCounters.lastRecordTimeMs()
+
+    override fun finds(): SurveyFinds = service.surveyFinds
 
     override fun communityCounts(): Map<RecordType, Long> = service.communityCounters.snapshot()
 

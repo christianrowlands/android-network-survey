@@ -123,6 +123,7 @@ import com.craxiom.networksurvey.privacy.PrivacyZoneGate;
 import com.craxiom.networksurvey.scout.wifi.ScoutBeaconRecordBuilder;
 import com.craxiom.networksurvey.scout.wifi.ScoutHeard;
 import com.craxiom.networksurvey.services.controller.CellularController;
+import com.craxiom.networksurvey.survey.engine.SurveyFinds;
 import com.craxiom.networksurvey.survey.model.RecordType;
 import com.craxiom.networksurvey.ui.activesurvey.NewTowerDetector;
 import com.craxiom.networksurvey.ui.activesurvey.NewTowerRegistry;
@@ -682,6 +683,7 @@ public class SurveyRecordProcessor
         if (wifiSurveyRecordListeners.deliverTo(listener, WIFI_LISTENER, l -> l.onWifiBeaconSurveyRecords(records)) && lastSink)
         {
             countRecords(RecordType.WIFI, sinkRecords.size());
+            if (networkSurveyService != null) networkSurveyService.onRecordsKept(finds -> finds.onWifi(sinkRecords));
         }
     }
 
@@ -3061,6 +3063,17 @@ public class SurveyRecordProcessor
     }
 
     /**
+     * Adds records that reached the survey's sinks to what the survey has found.
+     *
+     * @param listeners The listeners that got the records. Without a sink among them (only a live
+     *                  screen is open) the records are not part of a survey.
+     */
+    private void keepFinds(RecordListeners<?> listeners, Consumer<SurveyFinds> add)
+    {
+        if (networkSurveyService != null && listeners.hasSinks()) networkSurveyService.onRecordsKept(add);
+    }
+
+    /**
      * Notify all the listeners that we have a new GSM Record available.
      *
      * @param gsmRecord The new GSM Survey Record to send to the listeners.
@@ -3156,7 +3169,11 @@ public class SurveyRecordProcessor
 
         // Check for new towers if the preference is enabled and upload scanning is active. Inside a
         // privacy zone nothing is saved, the New towers list included.
-        if (reachedSinks) checkForNewTowers(cellularRecords);
+        if (reachedSinks)
+        {
+            checkForNewTowers(cellularRecords);
+            keepFinds(cellularSurveyRecordListeners, finds -> finds.onCellular(cellularRecords));
+        }
     }
 
     /**
@@ -3272,6 +3289,7 @@ public class SurveyRecordProcessor
         if (reachedSinks && (includeLiveViews || wifiSurveyRecordListeners.hasSinks()))
         {
             countRecords(RecordType.WIFI, sinkRecords.size());
+            keepFinds(wifiSurveyRecordListeners, finds -> finds.onWifi(sinkRecords));
         }
 
         // Passive listeners (the Watchlist detector) always get all records, including excluded
@@ -3324,6 +3342,7 @@ public class SurveyRecordProcessor
         if (bluetoothSurveyRecordListeners.deliver(BLUETOOTH_LISTENER, l -> l.onBluetoothSurveyRecord(bluetoothRecord)))
         {
             countRecords(RecordType.BLUETOOTH, 1);
+            keepFinds(bluetoothSurveyRecordListeners, finds -> finds.onBluetooth(Collections.singletonList(bluetoothRecord)));
         }
     }
 
@@ -3353,6 +3372,7 @@ public class SurveyRecordProcessor
         if (bluetoothSurveyRecordListeners.deliver(BLUETOOTH_LISTENER, l -> l.onBluetoothSurveyRecords(bluetoothRecords)))
         {
             countRecords(RecordType.BLUETOOTH, bluetoothRecords.size());
+            keepFinds(bluetoothSurveyRecordListeners, finds -> finds.onBluetooth(bluetoothRecords));
         }
     }
 
@@ -3370,6 +3390,7 @@ public class SurveyRecordProcessor
         if (gnssSurveyRecordListeners.deliver(GNSS_LISTENER, l -> l.onGnssSurveyRecord(gnssRecord)))
         {
             countRecords(RecordType.GNSS, 1);
+            keepFinds(gnssSurveyRecordListeners, finds -> finds.onGnss(gnssRecord));
         }
     }
 

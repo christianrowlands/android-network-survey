@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_towers">Cell towers nearby</string>
+    <!-- In place of the operator's name until it is known, such as "Nearest · 0.5 mi" -->
+    <string name="car_nearest">Nearest</string>
+    <string name="car_list_title">Cell towers near you</string>
+    <string name="car_survey">Drive survey</string>
+    <!-- What the survey does, under its status while there is nothing to count. Short, to fit beside a switch -->
+    <string name="car_survey_about">Records signals</string>
+
+    <string name="car_towers_loading">Looking for towers</string>
+    <string name="car_towers_none">None found nearby</string>
+    <string name="car_towers_failed">Can\'t load, retrying</string>
+    <string name="car_position_waiting">Waiting for location</string>
+    <string name="car_position_off">Phone location is off</string>
+    <string name="car_position_not_allowed">Location not allowed</string>
+
+    <string name="car_survey_unknown">Status unknown</string>
+    <string name="car_survey_stopped">Not running</string>
+    <string name="car_survey_starting">Starting</string>
+    <string name="car_survey_finishing">Finishing</string>
+    <string name="car_survey_waiting">Listening</string>
+    <string name="car_survey_no_records">No records yet</string>
+    <string name="car_survey_running">Running</string>
+    <string name="car_survey_not_uploading">Not uploading</string>
+    <string name="car_survey_stalled">No records</string>
+    <string name="car_survey_stalled_minutes">For %1$d min</string>
+    <string name="car_survey_paused">Paused</string>
+    <string name="car_survey_paused_zone">Privacy zone</string>
+    <string name="car_survey_paused_battery">Battery at %1$d%%</string>
+    <!-- How many different Wi-Fi networks and cells were found, kept short to fit beside a switch -->
+    <string name="car_survey_counts">%1$s Wi-Fi · %2$s cell</string>
+    <string name="car_survey_networks">%1$s Wi-Fi</string>
+    <string name="car_survey_cells">%1$s cell</string>
+    <string name="car_survey_records">%1$s records</string>
+
+    <string name="car_tower_title">Cell tower</string>
+    <string name="car_tower_estimate_title">Estimated location</string>
+    <string name="car_tower_estimate_text">Navigate goes to a road near it, not to the tower</string>
+    <string name="car_navigate">Navigate</string>
+    <string name="car_navigate_failed">Couldn\'t open a navigation app</string>
+    <string name="car_navigate_no_road">No road found near this tower</string>
+    <string name="car_navigate_map_loading">The map is still loading. Try again in a moment.</string>
+    <string name="car_technology_5g" translatable="false">5G</string>
+
+    <string name="car_location_title">Allow location</string>
+    <string name="car_location_message">To see cell towers near you, open Network Survey on your phone when it\'s safe, and allow precise location.</string>
+
+    <string name="car_save_title">Save this survey on your phone?</string>
+    <string name="car_save_message">This survey has nowhere to save yet. Log files stay on this phone. You can change this later in the app.</string>
+    <string name="car_save_start">Save and start</string>
+
+    <string name="car_start_failed_title">Survey didn\'t start</string>
+    <string name="car_start_failed_message">When it\'s safe, unlock your phone, open Network Survey, and start the survey there.</string>
+    <string name="car_ok">OK</string>
+    <string name="car_not_now">Not now</string>
+
+    <!-- Map data credit, the same in every language -->
+    <string name="car_map_credit" translatable="false">OpenFreeMap © OpenMapTiles, data from OpenStreetMap</string>
+</resources>

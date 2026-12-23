@@ -31,6 +31,11 @@ base {
 // Universal APK keeps the raw versionCode (lowest priority fallback)
 ext.abiCodes = ["armeabi-v7a": 1, "arm64-v8a": 2, "x86": 3, "x86_64": 4]
 
+// Android Auto, off by default: build it with -PandroidAuto=true. It is added to the regular
+// (Google Play) flavor only, so a CDR or F-Droid build can never contain it, and a Google Play build
+// only does on purpose: every upload with a car part gets Google's car review.
+def androidAutoEnabled = providers.gradleProperty("androidAuto").map { it.toBoolean() }.getOrElse(false)
+
 android {
     compileSdk = 37
 
@@ -130,6 +135,17 @@ android {
         debug {
             assets.srcDirs += 'src/scoutFixtures'
         }
+        if (androidAutoEnabled) {
+            // The regular flavor has its own manifest, so the car's goes on the variants
+            ['regularDebug', 'regularRelease'].each {
+                maybeCreate(it).with {
+                    manifest.srcFile 'src/car/AndroidManifest.xml'
+                    kotlin.srcDirs += 'src/car/java'
+                    res.srcDirs += 'src/car/res'
+                }
+            }
+            maybeCreate('testRegularDebug').kotlin.srcDirs += 'src/testCar/java'
+        }
     }
 
     namespace = 'com.craxiom.networksurvey'
@@ -163,6 +179,10 @@ configurations.configureEach {
     exclude group: 'com.google.android.gms', module: 'play-services-ads-identifier'
     exclude group: 'com.google.android.gms', module: 'play-services-ads-lite'
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-android-extensions-runtime'
+}
+
+if (androidAutoEnabled) {
+    dependencies.add("regularImplementation", libs.androidx.car.app)
 }
 
 dependencies {

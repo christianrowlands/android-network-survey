@@ -97,6 +97,19 @@ class PrivacyZonePipelineTest {
         verify(live).onLteSurveyRecord(any())
         verify(live).onCellularBatch(any(), eq(1))
         verify(service, never()).onRecordsProcessed(any(), any())
+        verify(service, never()).onRecordsKept(any())
+    }
+
+    @Test
+    fun `the trail and unique counts get what reached a sink, not what only a live view saw`() {
+        processor.registerCellularSurveyRecordListener(liveMock(ICellularSurveyRecordListener::class.java))
+        zones.leave()
+        processor.notifyCellularListeners(emptyList(), 1)
+        verify(service, never()).onRecordsKept(any())
+
+        processor.registerCellularSurveyRecordListener(mock<ICellularSurveyRecordListener>())
+        processor.notifyCellularListeners(emptyList(), 1)
+        verify(service).onRecordsKept(any())
     }
 
     @Test
