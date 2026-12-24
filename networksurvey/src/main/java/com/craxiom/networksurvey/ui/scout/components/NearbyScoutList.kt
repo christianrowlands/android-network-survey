@@ -49,12 +49,16 @@ private fun NearbyScoutRow(scout: NearbyScout, onPair: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = NsTheme.spacing.rowMinHeight)
-            .padding(vertical = NsTheme.spacing.s)
-            .alpha(if (status.canPair) 1f else UNAVAILABLE_ALPHA),
+            .padding(vertical = NsTheme.spacing.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(NsTheme.spacing.m),
     ) {
-        ScoutBadge(R.drawable.ic_sensors, accent = pairable)
+        // Only the badge is dimmed: the text says why this Scout can't pair, so it stays easy to read
+        ScoutBadge(
+            R.drawable.ic_sensors,
+            modifier = Modifier.alpha(if (status.canPair) 1f else UNAVAILABLE_ALPHA),
+            accent = pairable,
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NsTheme.spacing.xxs)) {
             ScoutName(scout.name, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
             // How close it is matters only for a Scout that can pair now; the others say what to do first
@@ -88,4 +92,5 @@ private fun distanceRes(distance: ScoutDistance): Int = when (distance) {
     ScoutDistance.WEAK_SIGNAL -> R.string.scout_distance_weak
 }
 
+/** How much the badge of a Scout that can't pair is dimmed. */
 private const val UNAVAILABLE_ALPHA = 0.7f

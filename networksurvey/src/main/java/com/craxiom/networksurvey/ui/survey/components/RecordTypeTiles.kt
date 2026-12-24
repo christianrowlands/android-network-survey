@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,7 +43,7 @@ import com.craxiom.networksurvey.ui.common.SMALL_ICON
  * its name and description. An on tile is tinted with the accent and shows a check (so on and off
  * never differ by color alone); a tile the organization set keeps the on look with a building
  * glyph and opens the lock sheet instead of toggling; Phone state included with Cellular shows the
- * on look dimmed.
+ * on look with its fill, border and icon dimmed, and its text at full contrast.
  */
 @Composable
 fun RecordTypeTiles(
@@ -96,15 +95,15 @@ private fun RecordTypeTile(
     }
 
     // Phone state that rides along with Cellular is on but not the user's choice: the on look,
-    // dimmed and without the check, as in the voted design.
+    // dimmed and without the check, as in the voted design. The text is never dimmed, since it says
+    // why the tile is on and would drop below the 4.5:1 contrast that text needs.
     val included = tile.lock == ItemLock.INCLUDED_WITH_CELLULAR
+    val lookAlpha = if (included) INCLUDED_ALPHA else 1f
     Surface(
-        modifier = modifier
-            .heightIn(min = NsTheme.spacing.rowMinHeight)
-            .alpha(if (included) INCLUDED_ALPHA else 1f),
+        modifier = modifier.heightIn(min = NsTheme.spacing.rowMinHeight),
         shape = NsTheme.shapes.tile,
-        color = if (tile.on) colors.primaryContainer else colors.surfaceContainerLow,
-        border = BorderStroke(TILE_BORDER, if (tile.on) colors.primary else colors.outlineVariant),
+        color = (if (tile.on) colors.primaryContainer else colors.surfaceContainerLow).copy(alpha = lookAlpha),
+        border = BorderStroke(TILE_BORDER, (if (tile.on) colors.primary else colors.outlineVariant).copy(alpha = lookAlpha)),
     ) {
         Row(
             modifier = interaction.padding(NsTheme.spacing.m),
@@ -114,7 +113,7 @@ private fun RecordTypeTile(
             Icon(
                 painter = painterResource(tile.type.iconRes),
                 contentDescription = null,
-                tint = if (tile.on) tile.type.color else colors.outline,
+                tint = (if (tile.on) tile.type.color else colors.outline).copy(alpha = lookAlpha),
                 modifier = Modifier.size(ROW_ICON),
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NsTheme.spacing.xxs)) {
@@ -183,4 +182,6 @@ private fun Modifier.lockedDescription(text: String): Modifier = semantics(merge
 
 private const val TILES_PER_ROW = 2
 private val TILE_BORDER = 1.dp
+
+/** How much the fill, border and icon of a tile included with Cellular are dimmed. */
 private const val INCLUDED_ALPHA = 0.6f

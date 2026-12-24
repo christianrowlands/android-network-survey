@@ -72,6 +72,9 @@ class ColorContrastTest {
     private fun textPairs(s: ColorScheme): List<Triple<String, Color, Color>> = listOf(
         Triple("onPrimary/primary", s.onPrimary, s.primary),
         Triple("onPrimaryContainer/primaryContainer", s.onPrimaryContainer, s.primaryContainer),
+        // The name and description on a selected record type tile
+        Triple("onSurface/primaryContainer", s.onSurface, s.primaryContainer),
+        Triple("onSurfaceVariant/primaryContainer", s.onSurfaceVariant, s.primaryContainer),
         Triple("onSecondary/secondary", s.onSecondary, s.secondary),
         Triple("onSecondaryContainer/secondaryContainer", s.onSecondaryContainer, s.secondaryContainer),
         Triple("onTertiary/tertiary", s.onTertiary, s.tertiary),

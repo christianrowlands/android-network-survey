@@ -133,19 +133,22 @@ private fun RowControl(
     onLocked: (DestinationRowUi) -> Unit,
 ) {
     when (row.control) {
-        DestinationControl.SET_UP, DestinationControl.REGISTER, DestinationControl.CHOOSE -> OutlinedButton(
-            onClick = { onOpen(row.destination) },
-            modifier = Modifier.heightIn(min = NsTheme.spacing.touchTarget),
-        ) {
-            Text(
-                stringResource(
-                    when (row.control) {
-                        DestinationControl.REGISTER -> R.string.survey_action_register
-                        DestinationControl.CHOOSE -> R.string.survey_action_choose
-                        else -> R.string.survey_action_set_up
-                    }
-                )
+        DestinationControl.SET_UP, DestinationControl.REGISTER, DestinationControl.CHOOSE -> {
+            val action = stringResource(
+                when (row.control) {
+                    DestinationControl.REGISTER -> R.string.survey_action_register
+                    DestinationControl.CHOOSE -> R.string.survey_action_choose
+                    else -> R.string.survey_action_set_up
+                }
             )
+            // "Set up, MQTT stream", so TalkBack tells the rows' buttons apart
+            val actionDescription = action + stringResource(R.string.survey_list_separator) + name
+            OutlinedButton(
+                onClick = { onOpen(row.destination) },
+                modifier = Modifier
+                    .heightIn(min = NsTheme.spacing.touchTarget)
+                    .semantics { contentDescription = actionDescription },
+            ) { Text(action) }
         }
 
         DestinationControl.SWITCH -> Row(verticalAlignment = Alignment.CenterVertically) {
