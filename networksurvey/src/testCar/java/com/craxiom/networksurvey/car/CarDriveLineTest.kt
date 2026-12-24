@@ -101,7 +101,7 @@ class CarDriveLineTest {
     @Test
     fun `an inaccurate fix is not drawn`() {
         road.driveTo(300.0, 0.0)
-        road.fix(speed = 13f, atX = 310.0, atY = 80.0, accuracy = 150f)
+        road.fix(speed = 13f, atX = 310.0, atY = 80.0, accurate = false)
         road.driveTo(600.0, 0.0)
 
         assertTrue(road.lines().single().all { it.y < 1.0 })

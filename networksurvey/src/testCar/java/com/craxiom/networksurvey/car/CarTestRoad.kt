@@ -43,9 +43,9 @@ class CarTestRoad(val line: CarDriveLine = CarDriveLine()) {
 
     fun stand(forSeconds: Int, error: () -> Double = { 0.0 }) = repeat(forSeconds) { fix(0.2f, x + error(), y + error()) }
 
-    fun fix(speed: Float, atX: Double = x, atY: Double = y, accuracy: Float = 5f, held: Boolean = false) {
+    fun fix(speed: Float, atX: Double = x, atY: Double = y, accurate: Boolean = true, held: Boolean = false) {
         seconds++
-        line.onFix(CarFix(vertex(atX, atY, nowMs), accuracy, speed), survey, trailSegment, held)
+        line.onFix(CarFix(vertex(atX, atY, nowMs), accurate, speed), survey, trailSegment, held)
         val recording = survey?.isRecording == true && survey?.paused == false && !held
         if (recording && seconds % readingEverySeconds == 0L) bucket?.let { readings += reading(atX, atY, nowMs, it, segment = trailSegment) }
     }

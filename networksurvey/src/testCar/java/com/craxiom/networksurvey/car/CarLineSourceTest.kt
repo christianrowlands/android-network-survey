@@ -132,6 +132,18 @@ class CarLineSourceTest {
         assertEquals(0, source.size)
     }
 
+    @Test
+    fun `the line does not go through a rough guess`() {
+        state.value = CarTestRoad.surveying()
+        val guess = CarTestRoad.vertex(-400.0, 0.0)
+        repeat(5) { fix(guess.latitude, guess.longitude, good = false) }
+        drive(SurveyedPointKind.CELLULAR)
+        refresh()
+
+        val nearest = sent.last().flatMap { it.vertices }.minOf { guess.metersTo(it) }
+        assertTrue("the line comes within $nearest m of the guess", nearest > 350)
+    }
+
     private fun refresh() = runBlocking { source.refresh() }
 
     private fun choose(kind: SurveyedPointKind) =
@@ -149,7 +161,7 @@ class CarLineSourceTest {
     }
 
     /** A fix a second after the last one. The clock stands still, so later ones are in the future. */
-    private fun fix(latitude: Double, longitude: Double) {
+    private fun fix(latitude: Double, longitude: Double, good: Boolean = true) {
         seconds++
         position.onFix(Location("test").apply {
             this.latitude = latitude
@@ -157,6 +169,6 @@ class CarLineSourceTest {
             accuracy = 5f
             speed = 13f
             elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos() + seconds * 1_000_000_000L
-        })
+        }, good)
     }
 }

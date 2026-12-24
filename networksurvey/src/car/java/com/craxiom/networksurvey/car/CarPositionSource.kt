@@ -16,17 +16,23 @@ import androidx.core.location.LocationManagerCompat
 import com.craxiom.networksurvey.survey.engine.SurveyTrail
 
 /**
- * The phone's position for the car map, independent of any survey.
+ * The phone's position for the car map, independent of any survey. [CarPositionGate] keeps rough
+ * guesses off the map.
  */
 class CarPositionSource(private val context: Context) {
     private val locationManager = context.getSystemService(LocationManager::class.java)
     private var listening = false
+    private val gate = CarPositionGate(SystemClock::elapsedRealtimeNanos)
 
     // Android 10 and older call every method here, and crash on a lambda that only has the first
     private val listener = object : LocationListener {
         override fun onLocationChanged(fix: Location) {
-            latest = if (CarTestDrive.enabled) (drive ?: CarTestDrive.from(context, fix).also { drive = it }).next() else fix
-            latest?.let(onFix)
+            val place = if (CarTestDrive.enabled) (drive ?: CarTestDrive.from(context, fix).also { drive = it }).next() else fix
+            val wasKnown = known
+            val good = gate.accepts(place)
+            if (good) latest = place
+            if (good && !wasKnown) CarLog.event("position: found, accuracy=${place.accuracy.toInt()}m")
+            onFix(place, good)
         }
 
         override fun onProviderEnabled(provider: String) = Unit
@@ -36,12 +42,15 @@ class CarPositionSource(private val context: Context) {
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
     }
 
-    /** The last fix, or null before the first one. */
+    /** The last good fix, or null before the first one. */
     var latest: Location? = null
         private set
 
-    /** Called with every fix as it comes in, on the main thread. */
-    var onFix: (Location) -> Unit = {}
+    /** False while the phone is still finding out where it is, also when it lost its position on the way. */
+    val known: Boolean get() = gate.known
+
+    /** Called on the main thread with every fix as it comes in, and whether it is a good one. */
+    var onFix: (Location, Boolean) -> Unit = { _, _ -> }
 
     private var drive: CarTestDrive? = null
 
@@ -78,7 +87,7 @@ class CarPositionSource(private val context: Context) {
 
     fun stop() = locationManager.removeUpdates(listener)
 
-    /** Seconds since the last fix, or null before the first one. */
+    /** Seconds since the last good fix, or null before the first one. */
     fun ageSeconds(): Long? = latest?.let {
         (SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / NANOS_PER_SECOND
     }

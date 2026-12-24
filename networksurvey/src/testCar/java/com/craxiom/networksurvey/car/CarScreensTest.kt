@@ -68,6 +68,7 @@ class CarScreensTest {
         whenever(position.allowed) doReturn true
         whenever(position.turnedOn) doReturn true
         whenever(position.latest) doReturn here
+        whenever(position.known) doReturn true
         whenever(source.towers) doReturn listOf(far, near)
         whenever(source.operatorName(any())) doReturn "Unknown provider"
         runBlocking {
@@ -190,7 +191,7 @@ class CarScreensTest {
         assertEquals("No towers found nearby", message())
         whenever(source.failed) doReturn true
         assertEquals("Can't load towers, retrying", message())
-        whenever(position.latest) doReturn null
+        whenever(position.known) doReturn false
         assertEquals("Finding your location", message())
         whenever(position.turnedOn) doReturn false
         assertEquals("Location is off", message())

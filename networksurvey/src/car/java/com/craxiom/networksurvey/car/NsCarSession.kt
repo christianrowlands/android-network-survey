@@ -151,7 +151,7 @@ class NsCarSession : Session(), DefaultLifecycleObserver {
         if (second % REPORT_EVERY_SECONDS != 0) return
         val frames = shared.renderer.frames
         CarLog.event(
-            "alive: ${second}s newFrames=${frames - framesAtLastReport} fixAge=${shared.position.ageSeconds()}s " +
+            "alive: ${second}s newFrames=${frames - framesAtLastReport} goodFixAge=${shared.position.ageSeconds()}s " +
                     "points=${shared.trailSize} records=${shared.survey.gateway?.counts()?.values?.sum()} " +
                     "service=${CarLog.surveyServiceState(carContext)} ${CarLog.phoneState(carContext)}"
         )

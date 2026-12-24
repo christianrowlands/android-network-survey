@@ -59,14 +59,15 @@ class CarLineSource(
         position.onFix = ::onFix
     }
 
-    private fun onFix(location: Location) {
-        val fix = CarFix.of(location)
+    private fun onFix(location: Location, accurate: Boolean) {
+        val fix = CarFix.of(location, accurate)
         if (position.testTrail != null) {
             drive.onFix(fix, CarTestDrive.SURVEY, CarTestDrive.SEGMENT, held = false)
             return
         }
         val survey = gateway()
-        val held = hold.holdsPlace(location.latitude, location.longitude, fix.accuracyMeters, late = false)
+        val accuracyMeters = location.accuracy.takeIf { location.hasAccuracy() }
+        val held = hold.holdsPlace(location.latitude, location.longitude, accuracyMeters, late = false)
         drive.onFix(fix, survey?.state?.value, survey?.finds()?.trail?.segment ?: 0, held)
     }
 

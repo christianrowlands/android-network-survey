@@ -2,7 +2,6 @@ package com.craxiom.networksurvey.car
 
 import android.location.Location
 import android.os.SystemClock
-import com.craxiom.networksurvey.logging.db.DbUploadStore
 import com.craxiom.networksurvey.logging.db.SurveyedPointStore
 import com.craxiom.networksurvey.privacy.PrivacyZoneRules
 import com.craxiom.networksurvey.survey.engine.SurveyRuntimeState
@@ -15,17 +14,19 @@ data class CarVertex(val latitude: Double, val longitude: Double, val timeMs: Lo
         PrivacyZoneRules.distanceMeters(latitude, longitude, other.latitude, other.longitude)
 }
 
-/** One position of the car. An accuracy or a speed the phone does not know is null. */
-data class CarFix(val place: CarVertex, val accuracyMeters: Float?, val speedMps: Float?) {
-    val accurate: Boolean
-        get() = accuracyMeters != null && accuracyMeters > 0f && accuracyMeters <= DbUploadStore.ACCURACY_THRESHOLD_METERS
-
+/**
+ * One position of the car.
+ *
+ * @property accurate False for a rough guess, which the line never goes through.
+ * @property speedMps Null when the phone does not know it.
+ */
+data class CarFix(val place: CarVertex, val accurate: Boolean, val speedMps: Float?) {
     companion object {
-        fun of(location: Location): CarFix {
+        fun of(location: Location, accurate: Boolean): CarFix {
             val ageMs = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / NANOS_PER_MS
             return CarFix(
                 CarVertex(location.latitude, location.longitude, System.currentTimeMillis() - ageMs),
-                location.accuracy.takeIf { location.hasAccuracy() }, location.speed.takeIf { location.hasSpeed() }
+                accurate, location.speed.takeIf { location.hasSpeed() }
             )
         }
 

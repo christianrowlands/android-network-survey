@@ -47,7 +47,7 @@ class CarModel(
         showTowers()
     }
 
-    /** Sends the latest position to the map, only when there is a new one. */
+    /** Sends the latest good position to the map, only when there is a new one. */
     fun showPosition() {
         val location = position.latest ?: return
         if (location.elapsedRealtimeNanos == shownFixNanos) return
@@ -89,7 +89,7 @@ class CarModel(
 
     /** Why the map is empty or misses something, or null when all is well. */
     fun notice(mapMissing: Boolean = renderer.mapMissing): CarMapNotice? =
-        CarMapNotice.of(position.allowed, position.turnedOn, position.latest != null, mapMissing, towers.failed)
+        CarMapNotice.of(position.allowed, position.turnedOn, position.known, mapMissing, towers.failed)
 
     /** Reads what Start would do, unless a survey already runs. @return true when it changed. */
     suspend fun refreshPlan(): Boolean {
