@@ -16,7 +16,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
 const val SEARCH_TOWER_LAYER_KEY = "search-tower-layer"
-const val KEY_SEARCH_TOWER_ICON = "tower-search"
+const val KEY_SEARCH_TOWER_ICON = "ns-tower-search"
 
 internal class SearchResultSymbolsNode(
     private val style: Style,

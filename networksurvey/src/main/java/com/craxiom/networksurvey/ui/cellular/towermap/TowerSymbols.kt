@@ -33,8 +33,13 @@ import org.maplibre.geojson.Point
 import timber.log.Timber
 
 const val TOWER_LAYER_KEY = "tower-layer"
-const val KEY_SERVING_CELL_ICON = "tower-serving"
-const val KEY_TOWER_ICON = "tower"
+
+/**
+ * The style image ids of the tower icons. The "ns-" prefix keeps them apart from the images a
+ * basemap brings along: the MapTiler sprite has its own "tower" icon, which replaced ours.
+ */
+const val KEY_SERVING_CELL_ICON = "ns-tower-serving"
+const val KEY_TOWER_ICON = "ns-tower"
 
 /** Feature property carrying the tower id used to resolve clicks and the serving cell icon. */
 const val TOWER_ID_PROPERTY = "towerId"
