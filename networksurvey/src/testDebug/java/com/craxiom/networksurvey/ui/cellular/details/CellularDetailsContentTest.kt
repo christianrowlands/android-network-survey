@@ -165,7 +165,7 @@ class CellularDetailsContentTest {
 
     @Test
     fun noService_isAWarning_withoutPills() {
-        val unregistered = RegistrationRow(2, 1, false, TelephonyManager.NETWORK_TYPE_UNKNOWN, "")
+        val unregistered = RegistrationRow(2, 1, false, TelephonyManager.NETWORK_TYPE_UNKNOWN, "", false)
         val technology = DetailsRecords.technology(
             baseDataRat = TelephonyManager.NETWORK_TYPE_UNKNOWN, voice = "None", data = "Unknown", rows = listOf(unregistered),
         )
@@ -175,6 +175,22 @@ class CellularDetailsContentTest {
         compose.onNodeWithText("Unknown carrier").assertIsDisplayed()
         compose.onNodeWithText("No serving cell in the last scan").assertIsDisplayed()
         compose.onAllNodesWithText("Voice None").assertCountEquals(0)
+    }
+
+    @Test
+    fun onASatellite_theHeroSaysSo() {
+        val satellite = RegistrationRow(2, 1, true, TelephonyManager.NETWORK_TYPE_LTE, "310830", true)
+        val technology = DetailsRecords.technology(rows = listOf(satellite))
+        show(ready(sim(CellularSimData().withTechnology(technology).withBatch(listOf(DetailsRecords.lte()), nowMs = 0, gnbIdLengths = GnbIdLengths.NONE))))
+
+        compose.onNodeWithText("LTE · Satellite").assertIsDisplayed()
+    }
+
+    @Test
+    fun onATower_nothingIsSaidAboutSatellites() {
+        show(ready(lte()))
+
+        compose.onAllNodesWithText("Satellite", substring = true).assertCountEquals(0)
     }
 
     @Test

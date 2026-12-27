@@ -88,4 +88,16 @@ class ServingCellSummaryTest {
         assertNull(ServingCellSummary.from(null, null, emptySet()))
         assertNull(ServingCellSummary.from(ServingCellInfo(null, 1), null, emptySet()))
     }
+
+    @Test
+    fun aSatelliteCell_isMarkedAndHasNoDistance() {
+        val record = CellRecords.lte(plmn = "310-830", satellite = true)
+        val summary = ServingCellSummary.from(ServingCellInfo(record, 1), 410.0, emptySet())!!
+
+        assertTrue(summary.isSatellite)
+        assertNull(summary.distanceMeters)
+        // Everything the user can read about the cell is still there
+        assertEquals(-79, summary.signalDbm)
+        assertEquals(CellRef(CellularProtocol.LTE, "310-830", 25_600_103), summary.cell)
+    }
 }

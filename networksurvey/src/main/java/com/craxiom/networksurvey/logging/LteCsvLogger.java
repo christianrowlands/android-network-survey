@@ -2,6 +2,7 @@ package com.craxiom.networksurvey.logging;
 
 import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.CELL_BANDWIDTHS_KHZ;
 import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.CONNECTION_STATUS;
+import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.NON_TERRESTRIAL_NETWORK;
 import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.PLMN;
 import static com.craxiom.networksurvey.constants.csv.CsvConstants.DEVICE_SERIAL_NUMBER;
 import static com.craxiom.networksurvey.constants.csv.CsvConstants.LOCATION_AGE;
@@ -32,6 +33,8 @@ import static com.craxiom.networksurvey.constants.csv.LteCsvConstants.TA;
 import static com.craxiom.networksurvey.constants.csv.LteCsvConstants.TAC;
 
 import com.craxiom.messaging.LteBandwidth;
+import androidx.annotation.VisibleForTesting;
+
 import com.craxiom.messaging.LteRecord;
 import com.craxiom.messaging.LteRecordData;
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants;
@@ -59,13 +62,14 @@ public class LteCsvLogger extends CsvRecordLogger implements ICellularSurveyReco
         return new String[]{DEVICE_TIME, LATITUDE, LONGITUDE, ALTITUDE, SPEED, ACCURACY,
                 MISSION_ID, RECORD_NUMBER, GROUP_NUMBER,
                 MCC, MNC, TAC, ECI, EARFCN, PCI, RSRP, RSRQ, TA, SERVING_CELL, LTE_BANDWIDTH, PROVIDER, SIGNAL_STRENGTH, CQI, SLOT, SNR,
-                DEVICE_SERIAL_NUMBER, LOCATION_AGE, PLMN, CONNECTION_STATUS, CELL_BANDWIDTHS_KHZ};
+                DEVICE_SERIAL_NUMBER, LOCATION_AGE, PLMN, CONNECTION_STATUS, CELL_BANDWIDTHS_KHZ,
+                NON_TERRESTRIAL_NETWORK};
     }
 
     @Override
     String[] getHeaderComments()
     {
-        return new String[]{"CSV Version=0.6.0"};
+        return new String[]{"CSV Version=0.7.0"};
     }
 
     @Override
@@ -84,7 +88,8 @@ public class LteCsvLogger extends CsvRecordLogger implements ICellularSurveyReco
      * @return A String array that contains the LTE record values that can be written out as a CSV
      * row.
      */
-    private String[] convertToObjectArray(LteRecord record)
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    String[] convertToObjectArray(LteRecord record)
     {
         LteRecordData data = record.getData();
 
@@ -120,7 +125,8 @@ public class LteCsvLogger extends CsvRecordLogger implements ICellularSurveyReco
                 data.getLocationAge() == 0 ? "" : String.valueOf(data.getLocationAge()),
                 data.hasPlmn() ? data.getPlmn().getValue() : "",
                 formatConnectionStatus(data.getConnectionStatus()),
-                formatCellBandwidths(data.getCellBandwidthsKhzList())
+                formatCellBandwidths(data.getCellBandwidthsKhzList()),
+                data.hasNonTerrestrialNetwork() ? String.valueOf(data.getNonTerrestrialNetwork().getValue()) : ""
         };
     }
 }

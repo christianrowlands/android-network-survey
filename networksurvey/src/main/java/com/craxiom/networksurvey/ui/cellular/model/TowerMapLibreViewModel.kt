@@ -717,7 +717,9 @@ class TowerMapLibreViewModel : ViewModel(), MapCellFeed {
         // No need to update the serving cell if it is the same as the current serving cell. This
         // prevents a map refresh which is expensive.
         val currentServingCell = _servingCells.value[subscriptionId]
-        if (Objects.equals(currentServingCell?.servingCell, servingCellRecord)) return
+        if (Objects.equals(currentServingCell?.servingCell, servingCellRecord) &&
+            currentServingCell?.servingCell?.isSatellite == servingCellRecord?.isSatellite
+        ) return
 
         if (servingCellRecord == null) {
             _servingCells.update { map ->
@@ -832,6 +834,7 @@ class TowerMapLibreViewModel : ViewModel(), MapCellFeed {
 
         servingCells.values.forEach { servingCellInfo ->
             val wrapper = servingCellInfo.servingCell ?: return@forEach
+            if (wrapper.isSatellite) return@forEach // Not a tower, so it has no place to show
             val record = wrapper.cellularRecord
 
             // Extract parameters based on protocol type
@@ -1187,8 +1190,10 @@ class TowerMapLibreViewModel : ViewModel(), MapCellFeed {
     private fun updateServingCellLocations() {
         subIdToServingCellLocations.clear()
 
+        // A satellite moves, so it gets no line, distance or coverage circle even if it is in the
+        // tower database
         val servingCellToSubscriptionMap: Map<String, Int> =
-            servingCells.value.entries.associate { entry ->
+            servingCells.value.entries.filterNot { it.value.isSatellite }.associate { entry ->
                 CellularUtils.getTowerId(entry.value) to entry.value.subscriptionId
             }
 

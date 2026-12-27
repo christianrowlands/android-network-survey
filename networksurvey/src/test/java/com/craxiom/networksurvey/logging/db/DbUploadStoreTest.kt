@@ -3,6 +3,7 @@ package com.craxiom.networksurvey.logging.db
 import com.craxiom.messaging.WifiBeaconRecord
 import com.craxiom.messaging.WifiBeaconRecordData
 import com.craxiom.networksurvey.model.WifiRecordWrapper
+import com.craxiom.networksurvey.ui.map.CellRecords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -108,6 +109,12 @@ class DbUploadStoreTest {
         val result = DbUploadStore.hasMovedEnough(23.0000, -102.0000, Pair(23.0500, -102.0500))
         assertTrue("Large movement should trigger.", result)
     }
+
+    @Test
+    fun `satellite cells are left out of the community uploads and towers are kept`() {
+        val tower = CellRecords.lte()
+        val satellite = CellRecords.lte(plmn = "310-830", satellite = true)
+
+        assertEquals(listOf(tower), DbUploadStore.withoutSatellites(listOf(satellite, tower)))
+    }
 }
-
-

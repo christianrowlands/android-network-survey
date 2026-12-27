@@ -29,6 +29,7 @@ object CellRecords {
         earfcn: Int? = 66_536,
         provider: String = "Mint",
         serving: Boolean = true,
+        satellite: Boolean = false,
     ): CellularRecordWrapper {
         val data = LteRecordData.newBuilder()
             .setMcc(Int32Value.of(310)).setMnc(Int32Value.of(260))
@@ -38,6 +39,7 @@ object CellRecords {
             .setProvider(provider)
         plmn?.let { data.setPlmn(StringValue.of(it)) }
         earfcn?.let { data.setEarfcn(Int32Value.of(it)) }
+        if (satellite) data.setNonTerrestrialNetwork(BoolValue.of(true))
         return CellularRecordWrapper(CellularProtocol.LTE, LteRecord.newBuilder().setData(data).build())
     }
 

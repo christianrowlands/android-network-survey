@@ -57,6 +57,7 @@ data class CellMetric(val label: String, val value: String)
  * @property identity The cell's ID for technologies other than LTE ("NCI", "123"), shown when the
  * cell is not split, or null for LTE.
  * @property distanceMeters How far away the serving tower is, when its location is known.
+ * @property isSatellite True when the cell is known to be on a satellite. It then has no distance.
  * @property isNew True when the tower was found new during this Community upload.
  * @property metrics Everything the expanded card lists.
  */
@@ -72,6 +73,7 @@ data class ServingCellSummary(
     val cell: CellRef?,
     val identity: CellMetric?,
     val distanceMeters: Double?,
+    val isSatellite: Boolean,
     val isNew: Boolean,
     val metrics: List<CellMetric>,
 ) {
@@ -94,7 +96,8 @@ data class ServingCellSummary(
                 signalBucket = SignalBuckets.UNKNOWN,
                 cell = null,
                 identity = null,
-                distanceMeters = distanceMeters,
+                distanceMeters = distanceMeters.takeUnless { wrapper.isSatellite },
+                isSatellite = wrapper.isSatellite,
                 isNew = TowerKey.from(wrapper)?.let { it in newTowers } ?: false,
                 metrics = emptyList(),
             )

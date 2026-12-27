@@ -58,9 +58,11 @@ enum class HeroTone { LIVE, WARNING, MUTED }
  * The large technology line at the top of the Cellular view.
  *
  * @param ratName The radio technology name for [HeroKind.DATA_RAT] ("LTE", "UMTS"), else null.
+ * @param onSatellite True when the phone is connected through a satellite. False also when Android
+ * can't say, so the screen never claims the opposite.
  */
 @Immutable
-data class CellularHero(val kind: HeroKind, val ratName: String? = null) {
+data class CellularHero(val kind: HeroKind, val ratName: String? = null, val onSatellite: Boolean = false) {
     val tone: HeroTone
         get() = when (kind) {
             HeroKind.NO_SERVICE -> HeroTone.WARNING

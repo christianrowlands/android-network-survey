@@ -55,6 +55,21 @@ public class CellularRecordWrapper
     }
 
     /**
+     * @return True when the record says its cell is on a satellite rather than a tower. It then has no
+     * fixed place, so it must not be treated as one. False also when nobody told us, and for the older
+     * technologies, whose records can't say.
+     */
+    public boolean isSatellite()
+    {
+        return switch (cellularProtocol)
+        {
+            case LTE -> ((LteRecord) cellularRecord).getData().getNonTerrestrialNetwork().getValue();
+            case NR -> ((NrRecord) cellularRecord).getData().getNonTerrestrialNetwork().getValue();
+            default -> false;
+        };
+    }
+
+    /**
      * @return The PLMN associated with the cellular record.
      */
     public Plmn getPlmn()

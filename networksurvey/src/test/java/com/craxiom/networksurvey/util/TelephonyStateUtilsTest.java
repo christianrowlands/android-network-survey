@@ -33,7 +33,7 @@ public class TelephonyStateUtilsTest
 {
     private static RegistrationRow row(int domain, int transport, boolean registered, int rat)
     {
-        return new RegistrationRow(domain, transport, registered, rat, "310260");
+        return new RegistrationRow(domain, transport, registered, rat, "310260", false);
     }
 
     private static RegistrationRow cs(boolean registered, int rat)
@@ -471,5 +471,29 @@ public class TelephonyStateUtilsTest
                 TelephonyStateUtils.resolveNrCardState(false, NrMode.STANDALONE, 5_000, MAX_AGE_MS));
         assertEquals(TelephonyStateUtils.NrCardState.HIDDEN,
                 TelephonyStateUtils.resolveNrCardState(false, NrMode.NONE, 5_000, MAX_AGE_MS));
+    }
+
+    private static RegistrationRow satellite(int transport, boolean registered)
+    {
+        return new RegistrationRow(NetworkRegistrationInfo.DOMAIN_PS, transport, registered,
+                TelephonyManager.NETWORK_TYPE_LTE, "310830", true);
+    }
+
+    @Test
+    public void voiceBearer_onASatellite_isNotGuessedFromLte()
+    {
+        List<RegistrationRow> rows = List.of(satellite(AccessNetworkConstants.TRANSPORT_TYPE_WWAN, true));
+
+        assertEquals(VoiceBearer.UNKNOWN, TelephonyStateUtils.deriveVoiceBearer(rows).type());
+    }
+
+    @Test
+    public void voiceBearer_wifiCallingOnASatellite_isStillWifiCalling()
+    {
+        List<RegistrationRow> rows = List.of(
+                satellite(AccessNetworkConstants.TRANSPORT_TYPE_WWAN, true),
+                psWlan(true, TelephonyManager.NETWORK_TYPE_IWLAN));
+
+        assertEquals(VoiceBearer.WIFI_CALLING, TelephonyStateUtils.deriveVoiceBearer(rows).type());
     }
 }

@@ -54,11 +54,13 @@ class NewTowerDetector internal constructor(
 
     /**
      * Checks the serving cell [key] in the background, for the upload session running now. Does
-     * nothing when no session is running.
+     * nothing when no session is running, or for a satellite cell: a satellite is not a tower, and
+     * the phone moves to another one about every half minute.
      *
      * @param servingCell The serving-cell record, for the details saved with a new find.
      */
     fun check(key: TowerKey, servingCell: CellularRecordWrapper) {
+        if (servingCell.isSatellite) return
         val sessionStartedAt = NewTowerRegistry.sessionStartedAt ?: return
         scope.launch { process(key, servingCell, sessionStartedAt) }
     }

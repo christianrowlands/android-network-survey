@@ -57,6 +57,7 @@ import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointColorMode
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointKind
 import com.craxiom.networksurvey.ui.cellular.model.TowerMapLibreViewModel
 import com.craxiom.networksurvey.ui.cellular.model.TowerSource
+import com.craxiom.networksurvey.ui.cellular.model.servingTowerIds
 import com.craxiom.networksurvey.ui.cellular.towermap.Circle
 import com.craxiom.networksurvey.ui.cellular.towermap.DefaultMapLocationSettings
 import com.craxiom.networksurvey.ui.cellular.towermap.DistanceSymbol
@@ -359,11 +360,7 @@ private fun TowerLayers(viewModel: TowerMapLibreViewModel, selectedSim: Int?, is
     val servingCellLines by viewModel.servingCellLines.collectAsStateWithLifecycle()
 
     // Highlight the selected SIM's serving cell, or every SIM's when none is selected
-    val servingIds = if (selectedSim != null && servingCellInfo.containsKey(selectedSim)) {
-        servingCellInfo[selectedSim]?.let { setOf(CellularUtils.getTowerId(it)) } ?: emptySet()
-    } else {
-        servingCellInfo.values.map { CellularUtils.getTowerId(it) }.toSet()
-    }
+    val servingIds = servingTowerIds(servingCellInfo, selectedSim)
 
     TowerSymbols(
         towerWrapperList = towerWrapperList,

@@ -14,6 +14,9 @@ import com.craxiom.networksurvey.model.TowerKey
 import com.craxiom.networksurvey.waitFor
 import com.craxiom.networksurvey.ui.map.CellRecords
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -309,4 +312,27 @@ class NewTowerDetectorTest {
     }
 
     private fun cached() = database.towerCacheDao().getTower(key.mcc, key.mnc, key.area, key.cellId)
+
+    @Test
+    fun aSatelliteCell_isNeverChecked() = runBlocking {
+        NewTowerRegistry.startSession(500L)
+        service.code = 404
+        val asked = CopyOnWriteArrayList<Unit>()
+        service.onRequest = { asked += Unit }
+        val checks = CoroutineScope(Dispatchers.Unconfined + Job())
+        val checking = NewTowerDetector(
+            TowerDetectionManager(service.api, { database.towerCacheDao() }, { now }), store,
+            { newest, count -> alerts += newest to count }, checks, { now },
+        )
+
+        checking.check(key, CellRecords.lte(satellite = true))
+        checks.coroutineContext.job.children.forEach { it.join() }
+        assertTrue(asked.isEmpty())
+
+        // The same cell on a tower is checked, so the silence above is the satellite's doing
+        checking.check(key, servingCell)
+        checks.coroutineContext.job.children.forEach { it.join() }
+        assertEquals(1, asked.size)
+        assertEquals(1, alerts.size)
+    }
 }

@@ -43,6 +43,7 @@ import com.craxiom.networksurvey.survey.model.RecordType;
 import com.craxiom.networksurvey.util.CalculationUtils;
 import com.craxiom.networksurvey.util.NsUtils;
 import com.craxiom.networksurvey.util.PreferenceUtils;
+import com.craxiom.networksurvey.util.SatelliteNetworks;
 import com.craxiom.networksurvey.util.TelephonyStateUtils;
 
 import java.util.ArrayList;
@@ -50,6 +51,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -87,6 +89,7 @@ public class CellularController extends AController
     private final Map<Integer, CellInfoCallbackImpl.CellInfoCallbackListener> cellInfoListenerMap = new HashMap<>();
     // Using Object type to prevent class loading issues on devices below API 31
     private final Map<Integer, Object> displayInfoCallbackMap = new HashMap<>();
+    private final CarrierSatelliteCodes carrierSatelliteCodes = new CarrierSatelliteCodes();
     private final Object activeSubscriptionInfoListLock = new Object();
     private List<SubscriptionInfo> activeSubscriptionInfoList = new ArrayList<>();
 
@@ -621,6 +624,7 @@ public class CellularController extends AController
                 cellInfoCallbackMap.clear();
                 cellInfoListenerMap.clear();
                 displayInfoCallbackMap.clear();
+                carrierSatelliteCodes.clear();
 
                 SubscriptionManager subscriptionManager = SubscriptionManager.from(surveyService.getApplicationContext());
                 if (ActivityCompat.checkSelfPermission(surveyService, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED)
@@ -781,6 +785,33 @@ public class CellularController extends AController
             }
         }
 
+        ServiceState freshServiceState = null;
+        Set<String> carrierSatelliteCodes = Set.of();
+        if (hasPhoneStatePermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+        {
+            try
+            {
+                // Read fresh rather than from the cached callback ServiceState (see the javadoc):
+                // carrier aggregation flaps with traffic without firing onServiceStateChanged, so
+                // only a scan-time read reflects the aggregation state the records are logged with.
+                // On Android 11+ the result is location-sanitized without fine location, but the
+                // bandwidth list is not location data and survives sanitization.
+                synchronized (cellularLoggingEnabled)
+                {
+                    freshServiceState = telephonyManager.getServiceState();
+                }
+                if (freshServiceState != null)
+                {
+                    cellBandwidthsKhz = freshServiceState.getCellBandwidths();
+                }
+            } catch (Exception e)
+            {
+                Timber.w(e, "Could not read the ServiceState for the cell bandwidths");
+            }
+
+            carrierSatelliteCodes = this.carrierSatelliteCodes.get(surveyService, telephonyManager, subscriptionId);
+        }
+
         int rawOverride = -1;
         int rawDisplay = -1;
         int baseRat = dataNetworkTypeInt;
@@ -803,7 +834,8 @@ public class CellularController extends AController
                 }
                 nrMode = TelephonyStateUtils.deriveNrMode(baseRat, rawOverride);
 
-                ServiceState serviceState = TelephonyCallbackFactory.getServiceState(displayInfoListener);
+                ServiceState serviceState = freshServiceState != null
+                        ? freshServiceState : TelephonyCallbackFactory.getServiceState(displayInfoListener);
                 if (serviceState != null)
                 {
                     registrationRows = TelephonyStateUtils.extractRows(serviceState);
@@ -812,32 +844,9 @@ public class CellularController extends AController
             }
         }
 
-        if (hasPhoneStatePermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-        {
-            try
-            {
-                // Read fresh rather than from the cached callback ServiceState (see the javadoc):
-                // carrier aggregation flaps with traffic without firing onServiceStateChanged, so
-                // only a scan-time read reflects the aggregation state the records are logged with.
-                // On Android 11+ the result is location-sanitized without fine location, but the
-                // bandwidth list is not location data and survives sanitization.
-                ServiceState freshServiceState;
-                synchronized (cellularLoggingEnabled)
-                {
-                    freshServiceState = telephonyManager.getServiceState();
-                }
-                if (freshServiceState != null)
-                {
-                    cellBandwidthsKhz = freshServiceState.getCellBandwidths();
-                }
-            } catch (Exception e)
-            {
-                Timber.w(e, "Could not read the ServiceState for the cell bandwidths");
-            }
-        }
-
         return new NetworkTechnologyInfo(subscriptionId, voiceDisplay, dataDisplay, overrideDisplay,
-                rawOverride, baseRat, nrMode, cellBandwidthsKhz, registrationRows);
+                rawOverride, baseRat, nrMode, cellBandwidthsKhz, registrationRows,
+                SatelliteNetworks.networkCodes(registrationRows, carrierSatelliteCodes));
     }
 
     /**
@@ -857,6 +866,7 @@ public class CellularController extends AController
             case VONR -> NetworkSurveyConstants.VONR;
             case CIRCUIT_SWITCHED -> CalculationUtils.getNetworkType(result.circuitSwitchedRat());
             case NONE -> surveyService.getString(R.string.voice_bearer_none);
+            case UNKNOWN -> NetworkSurveyConstants.UNKNOWN;
         };
     }
 

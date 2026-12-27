@@ -134,6 +134,7 @@ import com.craxiom.networksurvey.util.LocationUtils;
 import com.craxiom.networksurvey.util.NsUtils;
 import com.craxiom.networksurvey.util.ParserUtils;
 import com.craxiom.networksurvey.util.PreferenceUtils;
+import com.craxiom.networksurvey.util.SatelliteNetworks;
 import com.craxiom.networksurvey.util.WifiUtils;
 import com.google.protobuf.BoolValue;
 import com.google.protobuf.FloatValue;
@@ -154,6 +155,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.ExecutorService;
@@ -603,10 +605,11 @@ public class SurveyRecordProcessor
                     // when the scan contains exactly one connected NR cell (see the fallback in
                     // generateNrSurveyRecord for why).
                     final int fallbackEligibleNrCells = countFallbackEligibleNrCells(allCellInfo);
+                    final Set<String> satelliteCodes = technologyInfo == null ? Set.of() : technologyInfo.satelliteCodes();
 
                     for (CellInfo cellInfo : allCellInfo)
                     {
-                        final CellularRecordWrapper cellularRecord = processCellInfo(cellInfo, subscriptionId, networkOperatorName, signalStrength, includeNeighborCells, scanBandwidthsKhz, fallbackEligibleNrCells);
+                        final CellularRecordWrapper cellularRecord = processCellInfo(cellInfo, subscriptionId, networkOperatorName, signalStrength, includeNeighborCells, scanBandwidthsKhz, fallbackEligibleNrCells, satelliteCodes);
                         if (cellularRecord != null) cellularRecords.add(cellularRecord);
                     }
 
@@ -1056,7 +1059,8 @@ public class SurveyRecordProcessor
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM)
         {
-            dataBuilder.setNonTerrestrialNetwork(BoolValue.of(serviceState.isUsingNonTerrestrialNetwork()));
+            // Not ServiceState#isUsingNonTerrestrialNetwork, which stays true without service on Android 17
+            dataBuilder.setNonTerrestrialNetwork(BoolValue.of(SatelliteNetworks.isConnected(serviceState)));
         }
 
         if (subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID && subscriptionId != SubscriptionManager.DEFAULT_SUBSCRIPTION_ID)
@@ -1097,9 +1101,11 @@ public class SurveyRecordProcessor
      *                                stamped on LTE/NR records for actively used cells; may be empty.
      * @param fallbackEligibleNrCells The number of connected NR cells in this scan, which gates
      *                                the NR signal-strength fallback.
+     * @param satelliteCodes          The networks known to be satellites for this SIM, stamped on LTE/NR
+     *                                records.
      * @since 0.0.5
      */
-    private CellularRecordWrapper processCellInfo(CellInfo cellInfo, int subscriptionId, String networkOperatorName, SignalStrength signalStrength, boolean includeNeighborCells, int[] scanBandwidthsKhz, int fallbackEligibleNrCells)
+    private CellularRecordWrapper processCellInfo(CellInfo cellInfo, int subscriptionId, String networkOperatorName, SignalStrength signalStrength, boolean includeNeighborCells, int[] scanBandwidthsKhz, int fallbackEligibleNrCells, Set<String> satelliteCodes)
     {
         // We only want to take the time to process a record if we are going to do something with it.  Currently, that
         // means logging, sending to a server, or updating the UI with the latest LTE information.
@@ -1135,7 +1141,7 @@ public class SurveyRecordProcessor
 
             if (cellInfo instanceof CellInfoLte)
             {
-                final LteRecord lteSurveyRecord = generateLteSurveyRecord((CellInfoLte) cellInfo, subscriptionId, carrierName, signalStrength, deviceTime, elapsedTimeMillis, scanBandwidthsKhz);
+                final LteRecord lteSurveyRecord = generateLteSurveyRecord((CellInfoLte) cellInfo, subscriptionId, carrierName, signalStrength, deviceTime, elapsedTimeMillis, scanBandwidthsKhz, satelliteCodes);
                 if (lteSurveyRecord != null)
                 {
                     notifyLteRecordListeners(lteSurveyRecord);
@@ -1167,7 +1173,7 @@ public class SurveyRecordProcessor
                 }
             } else if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && cellInfo instanceof CellInfoNr)
             {
-                final NrRecordWrapper nrRecordWrapper = generateNrSurveyRecord((CellInfoNr) cellInfo, subscriptionId, carrierName, signalStrength, deviceTime, elapsedTimeMillis, scanBandwidthsKhz, fallbackEligibleNrCells);
+                final NrRecordWrapper nrRecordWrapper = generateNrSurveyRecord((CellInfoNr) cellInfo, subscriptionId, carrierName, signalStrength, deviceTime, elapsedTimeMillis, scanBandwidthsKhz, fallbackEligibleNrCells, satelliteCodes);
                 if (nrRecordWrapper != null)
                 {
                     notifyNrRecordListeners((NrRecord) nrRecordWrapper.cellularRecord);
@@ -1753,7 +1759,7 @@ public class SurveyRecordProcessor
      * @param cellInfoLte The object that contains the LTE Cell info.  This can be a serving cell, or a neighbor cell.
      * @return The survey record.
      */
-    private LteRecord generateLteSurveyRecord(CellInfoLte cellInfoLte, int subscriptionId, String carrierName, SignalStrength signalStrength, ZonedDateTime deviceTime, long elapsedTimeMillis, int[] scanBandwidthsKhz)
+    private LteRecord generateLteSurveyRecord(CellInfoLte cellInfoLte, int subscriptionId, String carrierName, SignalStrength signalStrength, ZonedDateTime deviceTime, long elapsedTimeMillis, int[] scanBandwidthsKhz, Set<String> satelliteCodes)
     {
         final CellIdentityLte cellIdentity = cellInfoLte.getCellIdentity();
         final int mcc = cellIdentity.getMcc();
@@ -1838,6 +1844,10 @@ public class SurveyRecordProcessor
             {
                 dataBuilder.setPlmn(StringValue.of(mccStr + "-" + mncStr));
             }
+        }
+        if (SatelliteNetworks.isSatelliteNetwork(dataBuilder.getPlmn().getValue(), satelliteCodes))
+        {
+            dataBuilder.setNonTerrestrialNetwork(BoolValue.of(true)); // Only ever sent as true
         }
         if (tac != Integer.MAX_VALUE)
         {
@@ -1943,7 +1953,7 @@ public class SurveyRecordProcessor
      */
     @SuppressLint("Range")
     @RequiresApi(api = Build.VERSION_CODES.Q)
-    private NrRecordWrapper generateNrSurveyRecord(CellInfoNr cellInfoNr, int subscriptionId, String carrierName, SignalStrength signalStrength, ZonedDateTime deviceTime, long elapsedTimeMillis, int[] scanBandwidthsKhz, int fallbackEligibleNrCells)
+    private NrRecordWrapper generateNrSurveyRecord(CellInfoNr cellInfoNr, int subscriptionId, String carrierName, SignalStrength signalStrength, ZonedDateTime deviceTime, long elapsedTimeMillis, int[] scanBandwidthsKhz, int fallbackEligibleNrCells, Set<String> satelliteCodes)
     {
         // safe to cast as per: https://developer.android.com/reference/android/telephony/CellInfoNr#getCellIdentity()
         final CellIdentityNr cellIdentity = (CellIdentityNr) cellInfoNr.getCellIdentity();
@@ -2061,6 +2071,10 @@ public class SurveyRecordProcessor
         if (mccStr != null && mncStr != null)
         {
             dataBuilder.setPlmn(StringValue.of(mccStr + "-" + mncStr));
+        }
+        if (SatelliteNetworks.isSatelliteNetwork(dataBuilder.getPlmn().getValue(), satelliteCodes))
+        {
+            dataBuilder.setNonTerrestrialNetwork(BoolValue.of(true)); // Only ever sent as true
         }
         if (tac != CellInfo.UNAVAILABLE)
         {

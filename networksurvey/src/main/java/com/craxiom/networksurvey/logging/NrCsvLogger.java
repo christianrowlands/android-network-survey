@@ -2,6 +2,7 @@ package com.craxiom.networksurvey.logging;
 
 import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.CELL_BANDWIDTHS_KHZ;
 import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.CONNECTION_STATUS;
+import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.NON_TERRESTRIAL_NETWORK;
 import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.PLMN;
 import static com.craxiom.networksurvey.constants.csv.CellularCsvConstants.SLOT;
 import static com.craxiom.networksurvey.constants.csv.CsvConstants.DEVICE_SERIAL_NUMBER;
@@ -31,6 +32,8 @@ import static com.craxiom.networksurvey.constants.csv.NrCsvConstants.SS_SINR;
 import static com.craxiom.networksurvey.constants.csv.NrCsvConstants.TA;
 import static com.craxiom.networksurvey.constants.csv.NrCsvConstants.TAC;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.craxiom.messaging.NrRecord;
 import com.craxiom.messaging.NrRecordData;
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants;
@@ -58,13 +61,14 @@ public class NrCsvLogger extends CsvRecordLogger implements ICellularSurveyRecor
         return new String[]{DEVICE_TIME, LATITUDE, LONGITUDE, ALTITUDE, SPEED, ACCURACY,
                 MISSION_ID, RECORD_NUMBER, GROUP_NUMBER,
                 MCC, MNC, TAC, NCI, NARFCN, PCI, SS_RSRP, SS_RSRQ, SS_SINR, CSI_RSRP, CSI_RSRQ, CSI_SINR, TA, SERVING_CELL, PROVIDER, SLOT,
-                DEVICE_SERIAL_NUMBER, LOCATION_AGE, PLMN, CONNECTION_STATUS, CELL_BANDWIDTHS_KHZ};
+                DEVICE_SERIAL_NUMBER, LOCATION_AGE, PLMN, CONNECTION_STATUS, CELL_BANDWIDTHS_KHZ,
+                NON_TERRESTRIAL_NETWORK};
     }
 
     @Override
     String[] getHeaderComments()
     {
-        return new String[]{"CSV Version=0.5.0"};
+        return new String[]{"CSV Version=0.6.0"};
     }
 
     @Override
@@ -83,7 +87,8 @@ public class NrCsvLogger extends CsvRecordLogger implements ICellularSurveyRecor
      * @return A String array that contains the NR record values that can be written out as a CSV
      * row.
      */
-    private String[] convertToObjectArray(NrRecord record)
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    String[] convertToObjectArray(NrRecord record)
     {
         NrRecordData data = record.getData();
 
@@ -117,7 +122,8 @@ public class NrCsvLogger extends CsvRecordLogger implements ICellularSurveyRecor
                 data.getLocationAge() == 0 ? "" : String.valueOf(data.getLocationAge()),
                 data.hasPlmn() ? data.getPlmn().getValue() : "",
                 formatConnectionStatus(data.getConnectionStatus()),
-                formatCellBandwidths(data.getCellBandwidthsKhzList())
+                formatCellBandwidths(data.getCellBandwidthsKhzList()),
+                data.hasNonTerrestrialNetwork() ? String.valueOf(data.getNonTerrestrialNetwork().getValue()) : ""
         };
     }
 }

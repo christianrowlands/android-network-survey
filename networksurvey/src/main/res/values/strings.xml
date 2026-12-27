@@ -57,6 +57,8 @@
     <string name="voice_bearer_none">None</string>
     <string name="nr_mode_standalone">Standalone</string>
     <string name="hero_no_service">No service</string>
+    <!-- After the technology, such as "LTE · Satellite": the phone is connected to a satellite instead of a tower -->
+    <string name="hero_satellite">Satellite</string>
     <string name="pill_label_voice">Voice</string>
     <string name="pill_label_data">Data</string>
     <string name="pill_label_branding">Branding</string>
@@ -68,6 +70,9 @@
         <item quantity="other">Carrier aggregation · %1$d carriers · %2$s MHz</item>
     </plurals>
     <string name="network_technology_explanation">These fields describe the technologies your phone is using right now.\n\nThe large line is the network you are on: the radio access technology (RAT), plus whether 5G is Standalone (NR on its own) or Non-Standalone (NSA, NR added onto an LTE anchor).\n\nThe Voice pill is the technology carrying calls; Wi-Fi Calling is detected directly, while VoLTE and VoNR are inferred because Android does not expose them to apps.\n\nThe Data pill is the radio access technology (RAT) carrying data. It often matches the large line above.\n\nThe Branding pill is the label your carrier uses for the status-bar icon (for example showing 5G on a 4G network). It is marketing branding, not the actual RAT, and reads None when your carrier applies none.</string>
+
+    <!-- Added below network_technology_explanation, as its last paragraph -->
+    <string name="network_technology_satellite_explanation">Satellite appears when Android reports that this SIM is connected through a satellite instead of a cell tower. The satellite can use the same LTE as a tower, so LTE stays on the line. It needs Android 15 or later, and some phones and carriers do not report it.</string>
 
     <!-- GSM labels -->
 
@@ -562,6 +567,8 @@
     <string name="map_card_new">NEW</string>
     <string name="map_card_new_description">New tower</string>
     <string name="map_card_distance">%1$s away</string>
+    <!-- On the map's serving cell card, in place of the distance to the tower -->
+    <string name="map_card_satellite">Satellite cell</string>
     <string name="map_card_show_details">Show cell details</string>
     <string name="map_card_hide_details">Hide cell details</string>
     <string name="map_card_expanded">Expanded</string>

@@ -41,11 +41,12 @@ public final class TelephonyStateUtils
     /**
      * The technology inferred to be carrying voice calls. VoLTE / VoNR are best-effort inferences:
      * VoPS support ({@code getDataSpecificInfo}) and the IMS registration APIs are hidden from
-     * normal apps, so they cannot be confirmed.
+     * normal apps, so they cannot be confirmed. UNKNOWN is a satellite connection, where that
+     * inference does not hold: the service may carry only messages and data.
      */
     public enum VoiceBearer
     {
-        WIFI_CALLING, VOLTE, VONR, CIRCUIT_SWITCHED, NONE
+        WIFI_CALLING, VOLTE, VONR, CIRCUIT_SWITCHED, NONE, UNKNOWN
     }
 
     /**
@@ -77,9 +78,11 @@ public final class TelephonyStateUtils
     /**
      * A single network registration row, keyed by (domain, transport). Domain/transport/rat use the
      * Android integer constants (compile-time inlined, so this record is framework-object-free).
+     * {@code nonTerrestrial} is Android's satellite flag; false also when Android can't say (before
+     * Android 15). See {@link SatelliteNetworks} before using it.
      */
     public record RegistrationRow(int domain, int transportType, boolean registered,
-                                  int accessNetworkType, String registeredPlmn)
+                                  int accessNetworkType, String registeredPlmn, boolean nonTerrestrial)
     {
     }
 
@@ -119,7 +122,8 @@ public final class TelephonyStateUtils
         for (NetworkRegistrationInfo info : serviceState.getNetworkRegistrationInfoList())
         {
             rows.add(new RegistrationRow(info.getDomain(), info.getTransportType(),
-                    isRegistered(info), info.getAccessNetworkTechnology(), info.getRegisteredPlmn()));
+                    isRegistered(info), info.getAccessNetworkTechnology(), info.getRegisteredPlmn(),
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && info.isNonTerrestrialNetwork()));
         }
         return rows;
     }
@@ -150,6 +154,7 @@ public final class TelephonyStateUtils
      *     Note the WLAN row is not required to advertise {@code SERVICE_TYPE_VOICE}; real devices
      *     (including our captured T-Mobile Pixel) leave it advertising only DATA while Wi-Fi
      *     calling is plainly active.</li>
+     *     <li>Else, on a satellite, UNKNOWN: the RAT says nothing about calls there.</li>
      *     <li>Else classify the registered PS-domain WWAN row (falling back to a registered
      *     CS-domain WWAN row): NR is inferred as VoNR, LTE as VoLTE, and a 2G/3G RAT as circuit
      *     switched voice (a phone with a PS registration on UMTS still carries calls on the CS
@@ -184,6 +189,11 @@ public final class TelephonyStateUtils
             return new VoiceBearerResult(VoiceBearer.WIFI_CALLING, TelephonyManager.NETWORK_TYPE_UNKNOWN);
         }
 
+        if (SatelliteNetworks.isConnected(rows))
+        {
+            return new VoiceBearerResult(VoiceBearer.UNKNOWN, TelephonyManager.NETWORK_TYPE_UNKNOWN);
+        }
+
         VoiceBearerResult result = classifyPacketEraRow(
                 findRegistered(rows, NetworkRegistrationInfo.DOMAIN_PS, AccessNetworkConstants.TRANSPORT_TYPE_WWAN));
         if (result == null)
@@ -197,7 +207,7 @@ public final class TelephonyStateUtils
     }
 
     /**
-     * Classifies a registered WWAN row by its RAT for step 3 of {@link #deriveVoiceBearer}.
+     * Classifies a registered WWAN row by its RAT for step 4 of {@link #deriveVoiceBearer}.
      *
      * @return The bearer result, or null when the row is null or its RAT is unknown.
      */

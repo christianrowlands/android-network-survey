@@ -14,7 +14,7 @@ class CellularHeroMapperTest {
     private val none = "None"
 
     // NetworkRegistrationInfo.DOMAIN_PS and AccessNetworkConstants.TRANSPORT_TYPE_WWAN.
-    private val unregisteredRow = RegistrationRow(2, 1, false, TelephonyManager.NETWORK_TYPE_UNKNOWN, "")
+    private val unregisteredRow = RegistrationRow(2, 1, false, TelephonyManager.NETWORK_TYPE_UNKNOWN, "", false)
 
     @Test
     fun standalone() {
@@ -116,5 +116,25 @@ class CellularHeroMapperTest {
         val info = DetailsRecords.technology(nrMode = NrMode.NON_STANDALONE, baseDataRat = TelephonyStateUtils.NETWORK_TYPE_LTE_CA)
 
         assertEquals(HeroKind.NR_NON_STANDALONE, CellularHeroMapper.hero(info).kind)
+    }
+
+    private fun satelliteRow(registered: Boolean) =
+        RegistrationRow(2, 1, registered, TelephonyManager.NETWORK_TYPE_LTE, "310830", true)
+
+    @Test
+    fun connectedThroughASatellite_keepsTheTechnologyAndSaysSo() {
+        val hero = CellularHeroMapper.hero(DetailsRecords.technology(rows = listOf(satelliteRow(registered = true))))
+
+        assertEquals(CellularHero(HeroKind.DATA_RAT, "LTE", onSatellite = true), hero)
+        assertEquals(HeroTone.LIVE, hero.tone)
+    }
+
+    @Test
+    fun aSatelliteFlagWithoutService_isNotASatelliteConnection() {
+        val hero = CellularHeroMapper.hero(
+            DetailsRecords.technology(baseDataRat = TelephonyManager.NETWORK_TYPE_UNKNOWN, rows = listOf(satelliteRow(registered = false)))
+        )
+
+        assertEquals(CellularHero(HeroKind.NO_SERVICE), hero)
     }
 }

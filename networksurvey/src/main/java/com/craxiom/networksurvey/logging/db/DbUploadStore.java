@@ -104,7 +104,7 @@ public class DbUploadStore implements ICellularSurveyRecordListener, IWifiSurvey
             double batchLatitude = 0d;
             double batchLongitude = 0d;
 
-            for (CellularRecordWrapper cellularRecordWrapper : cellularGroup)
+            for (CellularRecordWrapper cellularRecordWrapper : withoutSatellites(cellularGroup))
             {
                 switch (cellularRecordWrapper.cellularProtocol)
                 {
@@ -270,6 +270,23 @@ public class DbUploadStore implements ICellularSurveyRecordListener, IWifiSurvey
         lastKnownCellularLocations.clear();
         lastWifiLatitude = Double.NaN;
         lastWifiLongitude = Double.NaN;
+    }
+
+    /**
+     * The community databases work out where a tower stands from where phones heard it. A satellite
+     * moves, so its cells would only add false towers. They are left out of these uploads alone; every
+     * other destination still gets them.
+     *
+     * @return The records that are not known to be satellite cells, in their order.
+     */
+    static List<CellularRecordWrapper> withoutSatellites(List<CellularRecordWrapper> records)
+    {
+        final List<CellularRecordWrapper> towers = new ArrayList<>(records.size());
+        for (CellularRecordWrapper wrapper : records)
+        {
+            if (!wrapper.isSatellite()) towers.add(wrapper);
+        }
+        return towers;
     }
 
     private boolean shouldWriteGsmRecord(GsmRecordData data)

@@ -4,6 +4,7 @@ import com.craxiom.networksurvey.constants.NetworkSurveyConstants
 import com.craxiom.networksurvey.model.NetworkTechnologyInfo
 import com.craxiom.networksurvey.util.CalculationUtils
 import com.craxiom.networksurvey.util.CellularBandwidthUtils
+import com.craxiom.networksurvey.util.SatelliteNetworks
 import com.craxiom.networksurvey.util.TelephonyStateUtils
 
 /**
@@ -16,10 +17,11 @@ object CellularHeroMapper {
     /** @return The hero line for [info]. */
     fun hero(info: NetworkTechnologyInfo): CellularHero {
         val hero = TelephonyStateUtils.deriveHero(info.nrMode(), info.baseDataRat(), info.registrationRows())
+        val onSatellite = SatelliteNetworks.isConnected(info.registrationRows())
         return when (hero.state()) {
-            TelephonyStateUtils.HeroState.NR_STANDALONE -> CellularHero(HeroKind.NR_STANDALONE)
-            TelephonyStateUtils.HeroState.NR_NON_STANDALONE -> CellularHero(HeroKind.NR_NON_STANDALONE)
-            TelephonyStateUtils.HeroState.DATA_RAT -> CellularHero(HeroKind.DATA_RAT, CalculationUtils.getNetworkType(hero.rat()))
+            TelephonyStateUtils.HeroState.NR_STANDALONE -> CellularHero(HeroKind.NR_STANDALONE, onSatellite = onSatellite)
+            TelephonyStateUtils.HeroState.NR_NON_STANDALONE -> CellularHero(HeroKind.NR_NON_STANDALONE, onSatellite = onSatellite)
+            TelephonyStateUtils.HeroState.DATA_RAT -> CellularHero(HeroKind.DATA_RAT, CalculationUtils.getNetworkType(hero.rat()), onSatellite)
             TelephonyStateUtils.HeroState.NO_SERVICE -> CellularHero(HeroKind.NO_SERVICE)
             TelephonyStateUtils.HeroState.UNKNOWN, null -> CellularHero(HeroKind.UNKNOWN)
         }

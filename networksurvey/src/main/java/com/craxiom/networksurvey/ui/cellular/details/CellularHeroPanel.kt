@@ -33,7 +33,7 @@ import com.craxiom.networksurvey.ui.common.NsPanel
 import com.craxiom.networksurvey.ui.common.copyOnLongPress
 import com.craxiom.networksurvey.ui.theme.NsTheme
 
-/** Joins a technology and its qualifier ("LTE + NR · NSA"). */
+/** Joins a technology and its qualifier ("LTE + NR · NSA", "LTE · Satellite"). */
 private const val QUALIFIER_SEPARATOR = " · "
 
 /**
@@ -81,7 +81,9 @@ fun CellularHeroPanel(
 
 @Composable
 private fun HeroLine(hero: CellularHero, onCopy: (String, String) -> Unit) {
-    val (technology, qualifier) = heroParts(hero)
+    val (technology, mode) = heroParts(hero)
+    // Where the cell is matters more than the 5G mode, and the line has room for one qualifier
+    val qualifier = if (hero.onSatellite) stringResource(R.string.hero_satellite) else mode
     val color = when (hero.tone) {
         HeroTone.LIVE -> MaterialTheme.colorScheme.onSurface
         HeroTone.WARNING -> NsTheme.colors.status.warningText

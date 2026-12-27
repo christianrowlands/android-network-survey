@@ -49,6 +49,16 @@ class MapTabChromeTest {
         return ServingCellCardState(ServingCellSummary.from(ServingCellInfo(record, 1), 410.0, newTowers)!!, sims)
     }
 
+    @Test
+    fun aSatelliteCell_isNamedInPlaceOfItsDistance() {
+        val record = CellRecords.lte(satellite = true)
+        val summary = ServingCellSummary.from(ServingCellInfo(record, 1), 410.0, emptySet())!!
+        show(MapChromeState(card = ServingCellCardState(summary, sims)))
+
+        compose.onNodeWithText("Satellite cell", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("away", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
     private fun show(state: MapChromeState, largeFont: Boolean = false) {
         compose.showPage(largeFont = largeFont) {
             MapTabChrome(state = state, actions = actions, surveyPoints = { Text(SURVEY_POINTS_SLOT) }) { padding ->

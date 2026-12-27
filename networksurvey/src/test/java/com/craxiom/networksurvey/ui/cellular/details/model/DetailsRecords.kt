@@ -112,5 +112,5 @@ object DetailsRecords {
         overrideNetworkType: Int = 0,
         bandwidthsKhz: IntArray? = null,
         rows: List<TelephonyStateUtils.RegistrationRow>? = null,
-    ) = NetworkTechnologyInfo(1, voice, data, overrideDisplay, overrideNetworkType, baseDataRat, nrMode, bandwidthsKhz, rows)
+    ) = NetworkTechnologyInfo(1, voice, data, overrideDisplay, overrideNetworkType, baseDataRat, nrMode, bandwidthsKhz, rows, emptySet())
 }

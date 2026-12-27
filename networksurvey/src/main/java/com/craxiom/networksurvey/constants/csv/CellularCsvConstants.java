@@ -15,4 +15,5 @@ public abstract class CellularCsvConstants extends SurveyCsvConstants
     public static final String SLOT = "slot";
     public static final String CONNECTION_STATUS = "connectionStatus";
     public static final String CELL_BANDWIDTHS_KHZ = "cellBandwidthsKhz";
+    public static final String NON_TERRESTRIAL_NETWORK = "nonTerrestrialNetwork";
 }

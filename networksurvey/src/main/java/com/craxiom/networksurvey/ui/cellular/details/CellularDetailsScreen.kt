@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -86,6 +87,9 @@ fun CellularDetailsScreen() {
     gnb?.let { GnbIdLengthFlow(it.plmn, onDismiss = { gnb = null }) }
 }
 
+/** Between two paragraphs of an explanation. */
+private const val PARAGRAPH_BREAK = "\n\n"
+
 /** The explanation behind an info button; the terms follow the serving cell's technology. */
 @Composable
 private fun CellularInfoDialog(info: CellularInfo, protocol: CellularProtocol?, onDismiss: () -> Unit) {
@@ -101,7 +105,12 @@ private fun CellularInfoDialog(info: CellularInfo, protocol: CellularProtocol?, 
     }
     NsMessageDialog(
         title = stringResource(title),
-        message = annotatedStringResource(message),
+        message = if (info == CellularInfo.TECHNOLOGY) {
+            annotatedStringResource(message) + AnnotatedString(PARAGRAPH_BREAK) +
+                    annotatedStringResource(R.string.network_technology_satellite_explanation)
+        } else {
+            annotatedStringResource(message)
+        },
         onDismiss = onDismiss,
         icon = Icons.Outlined.Info,
     )

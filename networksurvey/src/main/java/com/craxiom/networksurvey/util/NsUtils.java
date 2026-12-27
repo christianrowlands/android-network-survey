@@ -159,6 +159,10 @@ public class NsUtils
                 {
                     return true;
                 }
+                if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE))
+                {
+                    return true;
+                }
                 return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
             }
         }

@@ -3,6 +3,7 @@ package com.craxiom.networksurvey.model;
 import com.craxiom.networksurvey.util.TelephonyStateUtils;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Immutable snapshot of the cellular technology facts shown on the top card of the cellular details
@@ -25,6 +26,7 @@ import java.util.List;
  * @param nrMode              NR Standalone / Non-Standalone / none.
  * @param cellBandwidthsKhz   Per-carrier bandwidths in kHz for carrier aggregation; may be null.
  * @param registrationRows    Parsed registration table for the info dialog; may be null (pre-API-31).
+ * @param satelliteCodes      The networks known to be satellites for this SIM ("310830"), never null.
  */
 public record NetworkTechnologyInfo(
         int subscriptionId,
@@ -35,6 +37,7 @@ public record NetworkTechnologyInfo(
         int baseDataRat,
         TelephonyStateUtils.NrMode nrMode,
         int[] cellBandwidthsKhz,
-        List<TelephonyStateUtils.RegistrationRow> registrationRows)
+        List<TelephonyStateUtils.RegistrationRow> registrationRows,
+        Set<String> satelliteCodes)
 {
 }
