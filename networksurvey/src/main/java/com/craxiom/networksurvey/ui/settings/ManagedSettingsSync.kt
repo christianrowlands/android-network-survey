@@ -29,6 +29,7 @@ object ManagedSettingsSync {
     private val stringNumberKeys = ScanRate.entries.map { it.key } + listOf(
         NetworkSurveyConstants.PROPERTY_LOCATION_PROVIDER,
         NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT,
+        NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS,
     )
 
     private const val MISSING = -1

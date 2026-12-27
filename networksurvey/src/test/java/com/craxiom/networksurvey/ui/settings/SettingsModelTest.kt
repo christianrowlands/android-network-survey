@@ -67,6 +67,22 @@ class SettingsModelTest {
     }
 
     @Test
+    fun theOrganizationsMqttBatchInterval_isLocked_shownAsItApplies_andCopied() {
+        val key = NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS
+        preferences.edit { putString(key, "15") }
+        assertEquals(SettingValue(15), read(RestrictionsSnapshot(emptyMap())).mqttBatchInterval)
+
+        assertEquals(SettingValue(30, locked = true), read(RestrictionsSnapshot(mapOf(key to 30))).mqttBatchInterval)
+        assertEquals(
+            SettingValue(NetworkSurveyConstants.MAX_MQTT_BATCH_INTERVAL_SECONDS, locked = true),
+            read(RestrictionsSnapshot(mapOf(key to 10_000))).mqttBatchInterval,
+        )
+
+        ManagedSettingsSync.write(preferences, RestrictionsSnapshot(mapOf(key to 30)))
+        assertEquals("30", preferences.getString(key, null))
+    }
+
+    @Test
     fun theOverride_unlocksEverything_butNotTheUploadBlock() {
         preferences.edit {
             putBoolean(NetworkSurveyConstants.PROPERTY_MDM_OVERRIDE_KEY, true)

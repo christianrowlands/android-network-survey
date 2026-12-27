@@ -47,6 +47,7 @@ object MdmOverlapKeys {
         NetworkSurveyConstants.PROPERTY_ALLOW_INTENT_CONTROL,
         NetworkSurveyConstants.PROPERTY_BATTERY_THRESHOLD_PERCENT,
         NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT,
+        NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS,
         NetworkSurveyConstants.PROPERTY_AUTO_UPLOAD_ENABLED,
         NetworkSurveyConstants.PROPERTY_AUTO_UPLOAD_WIFI_ONLY,
         NetworkSurveyConstants.PROPERTY_OUI_LOOKUP_ENABLED,

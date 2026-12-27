@@ -94,6 +94,19 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun theMqttBatchInterval_isStoredWithinItsRange_andReadBack() {
+        val key = NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS
+        viewModel.setMqttBatchInterval(30)
+
+        assertEquals("30", preferences.getString(key, null))
+        settle()
+        assertEquals(30, viewModel.state.value.mqttBatchInterval.value)
+
+        viewModel.setMqttBatchInterval(1000)
+        assertEquals(NetworkSurveyConstants.MAX_MQTT_BATCH_INTERVAL_SECONDS.toString(), preferences.getString(key, null))
+    }
+
+    @Test
     fun noQueueLimit_asksFirst_andCancelPutsThePreviousLimitBack() {
         viewModel.setQueueLimit(5000)
         viewModel.setQueueLimit(0)

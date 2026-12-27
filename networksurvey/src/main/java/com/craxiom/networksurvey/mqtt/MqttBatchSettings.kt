@@ -11,8 +11,7 @@ import com.craxiom.networksurvey.survey.mdm.RestrictionsSnapshot
 /**
  * Reads the MQTT batch interval: how many seconds survey records are held before they are sent
  * together (see [MqttRecordBatcher]). The organization's value wins unless the MDM override is on;
- * otherwise a stored preference is used, which has no settings row yet but lets a test build set it.
- * 0, the default, sends each record as it is made.
+ * otherwise the value from Settings is used. 0, the default, sends each record as it is made.
  */
 object MqttBatchSettings {
 
@@ -33,8 +32,7 @@ object MqttBatchSettings {
     }
 
     /** A negative value turns batching off; a value past the maximum is capped to it. */
-    @VisibleForTesting
-    internal fun clamp(seconds: Int): Int = seconds.coerceIn(0, NetworkSurveyConstants.MAX_MQTT_BATCH_INTERVAL_SECONDS)
+    fun clamp(seconds: Int): Int = seconds.coerceIn(0, NetworkSurveyConstants.MAX_MQTT_BATCH_INTERVAL_SECONDS)
 
     /** The stored value, kept as an int or as a string as typed number preferences are. */
     private fun storedValue(preferences: SharedPreferences): Int? = when (val value = preferences.all[KEY]) {

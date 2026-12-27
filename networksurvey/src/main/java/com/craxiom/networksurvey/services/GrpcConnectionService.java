@@ -111,6 +111,7 @@ public class GrpcConnectionService extends Service implements IDeviceStatusListe
     private static final String DEVICE_NAME_PARAMETER = "com.craxiom.networksurvey.services.extra.devicename";
     private static final String RECORD_TYPES_PARAMETER = "com.craxiom.networksurvey.services.extra.record_types";
     private static final String ACTION_UPDATE_STREAM_TYPES = "com.craxiom.networksurvey.services.action.update_stream_types";
+    private static final String ACTION_REFRESH_QUEUE_LIMIT = "com.craxiom.networksurvey.services.action.refresh_queue_limit";
 
     private final Handler uiThreadHandler;
     private final SurveyServiceConnection surveyServiceConnection;
@@ -295,6 +296,22 @@ public class GrpcConnectionService extends Service implements IDeviceStatusListe
         context.startService(intent);
     }
 
+    /**
+     * Makes a running gRPC connection read the streaming queue limit again, after the user or the
+     * organization changed it. Does nothing without a connection, since connecting reads it.
+     *
+     * @param context The context to use to create the service intent.
+     */
+    public static void refreshStreamingQueueLimit(Context context)
+    {
+        // Sending the intent with nothing running would start an idle service.
+        if (connectionState.get() == ConnectionState.DISCONNECTED) return;
+
+        final Intent intent = new Intent(context, GrpcConnectionService.class);
+        intent.setAction(ACTION_REFRESH_QUEUE_LIMIT);
+        context.startService(intent);
+    }
+
     private static String[] toWireNames(Collection<RecordType> recordTypes)
     {
         return recordTypes.stream().map(RecordType::getWireName).toArray(String[]::new);
@@ -350,7 +367,7 @@ public class GrpcConnectionService extends Service implements IDeviceStatusListe
     @Override
     public int onStartCommand(Intent intent, int flags, int startId)
     {
-        // Load the streaming queue limit preference
+        // Every intent reads the streaming queue limit again, which is all ACTION_REFRESH_QUEUE_LIMIT needs
         streamingQueueLimit = PreferenceUtils.getStreamingQueueLimit(getApplicationContext());
         Timber.d("gRPC streaming queue limit set to %d", streamingQueueLimit);
 

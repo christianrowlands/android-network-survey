@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.preference.PreferenceManager
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants
+import com.craxiom.networksurvey.mqtt.MqttBatchSettings
 import com.craxiom.networksurvey.privacy.PrivacyZoneStore
 import com.craxiom.networksurvey.scout.ScoutManager
 import com.craxiom.networksurvey.survey.engine.SurveyTypeResolver
@@ -148,6 +149,11 @@ class SettingsViewModel internal constructor(
     /** Stores the threshold as an int, kept within 0 (never pause) to [BATTERY_THRESHOLD_MAX]. */
     fun setBatteryThreshold(percent: Int) = preferences.edit {
         putInt(NetworkSurveyConstants.PROPERTY_BATTERY_THRESHOLD_PERCENT, percent.coerceIn(0, BATTERY_THRESHOLD_MAX))
+    }
+
+    /** Stores the seconds between MQTT sends, kept within the allowed range; 0 turns batching off. */
+    fun setMqttBatchInterval(seconds: Int) = preferences.edit {
+        putString(NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS, MqttBatchSettings.clamp(seconds).toString())
     }
 
     /** Stores the limit; 0 (no limit) and very high limits ask first, as before. */

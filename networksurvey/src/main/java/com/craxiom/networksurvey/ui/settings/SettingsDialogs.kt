@@ -46,10 +46,20 @@ private const val BATTERY_THRESHOLD_STEP = 5
 private val SWATCH_SIZE = 24.dp
 private val SWATCH_BORDER = 1.dp
 
-/** A whole number typed on the number pad, with the setting's explanation above the field. */
+/**
+ * A whole number typed on the number pad, with the setting's explanation above the field. A number
+ * above [max] can't be confirmed, and the field says what the range is.
+ */
 @Composable
-fun SettingsNumberDialog(title: String, message: String?, initialValue: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
-    val invalid = stringResource(R.string.settings_whole_number)
+fun SettingsNumberDialog(
+    title: String,
+    message: String?,
+    initialValue: Int,
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    max: Int = Int.MAX_VALUE,
+) {
+    val invalid = if (max == Int.MAX_VALUE) stringResource(R.string.settings_whole_number) else stringResource(R.string.settings_whole_number_up_to, max)
     NsInputDialog(
         title = title,
         message = message,
@@ -57,7 +67,7 @@ fun SettingsNumberDialog(title: String, message: String?, initialValue: Int, onC
         keyboardType = KeyboardType.Number,
         onConfirm = { text -> text.trim().toIntOrNull()?.let(onConfirm) },
         onDismiss = onDismiss,
-        validate = { text -> if (text.isBlank() || text.trim().toIntOrNull()?.takeIf { it >= 0 } != null) null else invalid },
+        validate = { text -> if (text.isBlank() || text.trim().toIntOrNull()?.takeIf { it in 0..max } != null) null else invalid },
     )
 }
 

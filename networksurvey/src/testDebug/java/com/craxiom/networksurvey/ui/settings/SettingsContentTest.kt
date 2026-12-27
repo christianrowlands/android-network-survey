@@ -105,6 +105,25 @@ class SettingsContentTest {
     }
 
     @Test
+    fun theMqttBatchRow_saysWhetherItIsOn_andOpensItsPicker() {
+        show(SettingsUiState(mqttBatchInterval = SettingValue(30)))
+
+        compose.onNodeWithText("Sends every 30 s to save battery").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("MQTT batch interval").performClick()
+
+        assertEquals(listOf("open MQTT_BATCH"), calls)
+    }
+
+    @Test
+    fun theMqttBatchRow_isOffByDefault_andLocksWhenTheOrganizationSetsIt() {
+        show(SettingsUiState(managed = true, mqttBatchInterval = SettingValue(0, locked = true)))
+
+        compose.onNodeWithText("Off, each record is sent right away").performScrollTo().performClick()
+
+        assertEquals(listOf("locked"), calls)
+    }
+
+    @Test
     fun aBlockedDestination_saysSo_withoutOfferingTheOverride() {
         show(SettingsUiState(managed = true, uploadsBlocked = true))
 

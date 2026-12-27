@@ -41,6 +41,7 @@ object SettingsDefaults {
         NetworkSurveyConstants.PROPERTY_CAR_MAP_MODE to NetworkSurveyConstants.DEFAULT_CAR_MAP_MODE,
         NetworkSurveyConstants.PROPERTY_APP_ACCENT to NsAccent.DEFAULT.prefValue,
         NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT to NetworkSurveyConstants.DEFAULT_STREAMING_QUEUE_LIMIT.toString(),
+        NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS to NetworkSurveyConstants.DEFAULT_MQTT_BATCH_INTERVAL_SECONDS.toString(),
     )
 
     /** Writes the defaults on the first launch of an install; does nothing after that. */

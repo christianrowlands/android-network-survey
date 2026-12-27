@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import androidx.annotation.StringRes
 import com.craxiom.networksurvey.R
 import com.craxiom.networksurvey.constants.NetworkSurveyConstants
+import com.craxiom.networksurvey.mqtt.MqttBatchSettings
 import com.craxiom.networksurvey.privacy.PrivacyZonePolicy
 import com.craxiom.networksurvey.survey.mdm.ManagedState
 import com.craxiom.networksurvey.survey.mdm.MdmOverlapKeys
@@ -66,6 +67,8 @@ data class SettingsUiState(
     val watchlistEnabled: Boolean = NetworkSurveyConstants.DEFAULT_WATCHLIST_ENABLED,
     val watchlistStream: SettingValue<Boolean> = SettingValue(NetworkSurveyConstants.DEFAULT_MQTT_WATCHLIST_STREAM_SETTING),
     val queueLimit: SettingValue<Int> = SettingValue(NetworkSurveyConstants.DEFAULT_STREAMING_QUEUE_LIMIT),
+    /** Seconds between MQTT sends; 0 sends each record as it is made. */
+    val mqttBatchInterval: SettingValue<Int> = SettingValue(NetworkSurveyConstants.DEFAULT_MQTT_BATCH_INTERVAL_SECONDS),
     val intentControl: SettingValue<Boolean> = SettingValue(true),
     val ouiLookup: SettingValue<Boolean> = SettingValue(NetworkSurveyConstants.DEFAULT_OUI_LOOKUP_ENABLED),
     val uploadsBlocked: Boolean = false,
@@ -116,6 +119,7 @@ object SettingsReader {
         NetworkSurveyConstants.PROPERTY_WATCHLIST_ENABLED,
         NetworkSurveyConstants.PROPERTY_MQTT_WATCHLIST_STREAM_ENABLED,
         NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT,
+        NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS,
         NetworkSurveyConstants.PROPERTY_ALLOW_INTENT_CONTROL,
         NetworkSurveyConstants.PROPERTY_OUI_LOOKUP_ENABLED,
     ) + ScanRate.entries.map { it.key }
@@ -149,6 +153,9 @@ object SettingsReader {
             watchlistEnabled = preferences.getBoolean(NetworkSurveyConstants.PROPERTY_WATCHLIST_ENABLED, NetworkSurveyConstants.DEFAULT_WATCHLIST_ENABLED),
             watchlistStream = locks.boolean(preferences, NetworkSurveyConstants.PROPERTY_MQTT_WATCHLIST_STREAM_ENABLED, NetworkSurveyConstants.DEFAULT_MQTT_WATCHLIST_STREAM_SETTING),
             queueLimit = locks.int(preferences, NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT, NetworkSurveyConstants.DEFAULT_STREAMING_QUEUE_LIMIT),
+            // Shown as it applies: a value out of range is brought into it
+            mqttBatchInterval = locks.int(preferences, NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS, NetworkSurveyConstants.DEFAULT_MQTT_BATCH_INTERVAL_SECONDS)
+                .let { it.copy(value = MqttBatchSettings.clamp(it.value)) },
             intentControl = locks.boolean(preferences, NetworkSurveyConstants.PROPERTY_ALLOW_INTENT_CONTROL, true),
             ouiLookup = locks.boolean(preferences, NetworkSurveyConstants.PROPERTY_OUI_LOOKUP_ENABLED, NetworkSurveyConstants.DEFAULT_OUI_LOOKUP_ENABLED),
             uploadsBlocked = managed && !environment.uploadsAllowed,

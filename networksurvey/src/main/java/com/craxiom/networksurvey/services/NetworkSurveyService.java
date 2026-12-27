@@ -848,8 +848,9 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             case NetworkSurveyConstants.PROPERTY_MDM_OVERRIDE_KEY:
                 readMdmOverridePreference();
                 mdmOverrideController.onOverrideChanged(mdmOverride);
-                // The organization's batch interval stops or starts applying with the override
+                // The organization's batch interval and queue limit stop or start applying with the override
                 applyMqttBatchInterval();
+                applyStreamingQueueLimit();
                 // Turning the override on changes no running destination, so nothing else
                 // republishes the unlocked policy.
                 updateServiceNotification();
@@ -892,7 +893,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 break;
 
             case NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT:
-                handleStreamingQueueLimitChange();
+                applyStreamingQueueLimit();
                 break;
 
             case NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS:
@@ -4168,6 +4169,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 enforceScoutPolicy();
                 privacyZoneGate.refreshPolicy();
                 applyMqttBatchInterval();
+                applyStreamingQueueLimit();
                 // Applies a changed survey setup to the running survey and moves a running MQTT
                 // stream to a changed broker. A configuration push never starts an idle survey.
                 mdmOverrideController.onRestrictionsChanged();
@@ -4424,17 +4426,21 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     // ========================================
 
     /**
-     * Handles changes to the streaming queue limit preference.
+     * Applies the streaming queue limit (MDM, or the stored preference) to the running MQTT and gRPC
+     * streams. Called on every configuration push, so a limit that did not change does nothing: a
+     * pause that is still draining the queue must not end early.
      */
-    private void handleStreamingQueueLimitChange()
+    private void applyStreamingQueueLimit()
     {
-        final int queueLimit = PreferenceUtils.getStreamingQueueLimit(this);
-        Timber.d("Streaming queue limit changed to: %d", queueLimit);
+        GrpcConnectionService.refreshStreamingQueueLimit(getApplicationContext());
 
-        if (mqttConnection != null)
-        {
-            mqttConnection.setStreamingQueueLimit(queueLimit);
-        }
+        if (mqttConnection == null) return;
+
+        final int queueLimit = PreferenceUtils.getStreamingQueueLimit(this);
+        if (queueLimit == mqttConnection.getStreamingQueueLimit()) return;
+
+        Timber.d("Streaming queue limit changed to: %d", queueLimit);
+        mqttConnection.setStreamingQueueLimit(queueLimit);
 
         // Check if we should resume scanning due to the limit change
         if (isPausedDueToQueueBackpressure.get())
@@ -4446,7 +4452,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 // Limit was disabled (set to 0), so resume
                 Timber.i("Streaming queue limit disabled, resuming scanning");
                 shouldResume = true;
-            } else if (mqttConnection != null)
+            } else
             {
                 // Check if the new limit is greater than the current queue size
                 int currentQueueSize = mqttConnection.getPendingMessageCount();
@@ -4464,6 +4470,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
 
                 // Resumes only if the battery pause doesn't hold too
                 resumeScanningControllers();
+
+                updateServiceNotification();
             }
         }
     }

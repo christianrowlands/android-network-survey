@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.craxiom.networksurvey.AppPermissions
 import com.craxiom.networksurvey.R
+import com.craxiom.networksurvey.constants.NetworkSurveyConstants
 import com.craxiom.networksurvey.survey.mdm.SurveyMdmKeys
 import com.craxiom.networksurvey.survey.model.RecordType
 import com.craxiom.networksurvey.survey.setup.SurveySetupStore
@@ -188,6 +189,15 @@ private fun SettingsPickerHost(
 
         SettingsPicker.UNITS -> ValueChoiceDialog(
             R.string.measurement_units_title, R.array.measurement_unit_values, R.array.measurement_unit_entries, state.units, viewModel::setUnits, onClose,
+        )
+
+        SettingsPicker.MQTT_BATCH -> SettingsNumberDialog(
+            title = stringResource(R.string.mqtt_batch_interval_title),
+            message = stringResource(R.string.mqtt_batch_interval_description),
+            initialValue = state.mqttBatchInterval.value,
+            onConfirm = viewModel::setMqttBatchInterval,
+            onDismiss = onClose,
+            max = NetworkSurveyConstants.MAX_MQTT_BATCH_INTERVAL_SECONDS,
         )
 
         SettingsPicker.QUEUE_LIMIT -> SettingsNumberDialog(

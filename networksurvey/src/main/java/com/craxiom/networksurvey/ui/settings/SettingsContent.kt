@@ -40,7 +40,7 @@ interface SettingsActions {
 }
 
 /** The dialogs and sheets a row opens. */
-enum class SettingsPicker { SCAN_RATES, LOCATION_SOURCE, BATTERY_THRESHOLD, THEME, ACCENT, CAR_MAP, UNITS, QUEUE_LIMIT }
+enum class SettingsPicker { SCAN_RATES, LOCATION_SOURCE, BATTERY_THRESHOLD, THEME, ACCENT, CAR_MAP, UNITS, MQTT_BATCH, QUEUE_LIMIT }
 
 /**
  * The Settings page: grouped panels under small labels, as in the prototype (Survey, Phone,
@@ -171,6 +171,11 @@ private fun DestinationsGroup(state: SettingsUiState, actions: SettingsActions) 
             icon = R.drawable.ic_public,
             locked = state.uploadsBlocked,
             onClick = if (state.uploadsBlocked) actions::onBlocked else actions::onOpenUploads,
+        )
+        NsRowDivider()
+        PickerRow(
+            R.string.mqtt_batch_interval_row_title, R.drawable.ic_schedule, state.mqttBatchInterval.locked, actions, SettingsPicker.MQTT_BATCH,
+            subtitle = mqttBatchLabel(state.mqttBatchInterval.value),
         )
         NsRowDivider()
         PickerRow(
@@ -331,6 +336,11 @@ private fun scanRatesSummary(rates: Map<ScanRate, SettingValue<Int>>): String =
 @Composable
 fun batteryThresholdLabel(percent: Int): String =
     if (percent <= 0) stringResource(R.string.battery_management_disabled) else stringResource(R.string.battery_threshold_summary, percent)
+
+/** "Off, each record is sent right away" or "Sends every 30 s to save battery". */
+@Composable
+private fun mqttBatchLabel(seconds: Int): String =
+    if (seconds <= 0) stringResource(R.string.mqtt_batch_interval_off) else stringResource(R.string.mqtt_batch_interval_on, seconds)
 
 /** The label of [value] in a list preference's values and labels arrays. */
 @Composable
