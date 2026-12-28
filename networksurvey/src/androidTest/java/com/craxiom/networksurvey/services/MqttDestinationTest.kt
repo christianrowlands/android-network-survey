@@ -210,6 +210,21 @@ class MqttDestinationTest {
     }
 
     @Test
+    fun pushingARaisedQueueLimit_whilePausedForAFullQueue_resumesScanning() {
+        pauseForAFullQueue()
+
+        DestinationTestSupport.changePreferencesUnseen(service) {
+            it.putString(NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT, ROOMY_QUEUE_LIMIT.toString())
+        }
+        assertThat(service.isPausedForQueueBackpressure).isTrue()
+
+        DestinationTestSupport.pushManagedConfiguration(service)
+
+        assertThat(awaitCondition { !service.isPausedForQueueBackpressure }).isTrue()
+        assertThat(service.isMissionSessionActive).isTrue()
+    }
+
+    @Test
     fun turningOnTheBatchInterval_whileStreaming_holdsRecordsAndSendsThemTogether() {
         startBatchedSurvey(SHORT_BATCH_SECONDS)
         // Right after a batch goes out there is almost a whole interval until the next one.
@@ -244,7 +259,7 @@ class MqttDestinationTest {
 
     /** Starts an MQTT only survey, takes the broker away and fills the queue until scanning pauses. */
     private fun pauseForAFullQueue() {
-        DestinationTestSupport.start(service, setOf(RecordType.CELLULAR), setOf(Destination.MQTT))
+        DestinationTestSupport.startAsUser(service, setOf(RecordType.CELLULAR), setOf(Destination.MQTT))
         awaitConnected()
 
         broker.stop()

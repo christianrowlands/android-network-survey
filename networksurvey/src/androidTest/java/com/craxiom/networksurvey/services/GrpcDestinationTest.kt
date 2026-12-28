@@ -14,8 +14,6 @@ import com.craxiom.networksurvey.services.DestinationTestSupport.MARKER_SERIAL
 import com.craxiom.networksurvey.survey.engine.SurveyOrigin
 import com.craxiom.networksurvey.survey.model.Destination
 import com.craxiom.networksurvey.survey.model.RecordType
-import com.craxiom.networksurvey.survey.model.SurveySetup
-import com.craxiom.networksurvey.survey.setup.SurveySetupStore
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Before
@@ -233,12 +231,12 @@ class GrpcDestinationTest {
     }
 
     @Test
-    fun fixedServer_restartsGrpcForTheRunningSurvey() {
+    fun fixedServer_connectsGrpcForTheRunningSurvey() {
         saveServer(SECOND_PORT)
         startGrpcSurvey(setOf(Destination.LOG_FILES, Destination.GRPC))
-        // Nothing listens on the second port, so the first attempt fails and gRPC drops out.
+        // Nothing listens on the second port, so gRPC fails, but it keeps trying beside the log files.
         assertThat(awaitCondition { GrpcConnectionService.getLastFailure()?.port == SECOND_PORT }).isTrue()
-        assertThat(awaitCondition { GrpcConnectionService.getConnectedState() == ConnectionState.DISCONNECTED }).isTrue()
+        assertThat(GrpcConnectionService.getConnectedState()).isEqualTo(ConnectionState.CONNECTING)
         val missionId = service.rolledMissionId
 
         saveServer(server.port)
@@ -250,9 +248,7 @@ class GrpcDestinationTest {
 
     /** Starts a Cellular survey to [destinations], stored as the user's setup the way Start does. */
     private fun startGrpcSurvey(destinations: Set<Destination>) {
-        val types = setOf(RecordType.CELLULAR)
-        SurveySetupStore(DestinationTestSupport.context()).setCurrentSetup(SurveySetup.custom(types, destinations))
-        DestinationTestSupport.start(service, types, destinations)
+        DestinationTestSupport.startAsUser(service, setOf(RecordType.CELLULAR), destinations)
     }
 
     /** Saves the gRPC server on the loopback [port] the way the gRPC page does. */

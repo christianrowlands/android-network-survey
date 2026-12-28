@@ -32,6 +32,7 @@ import com.craxiom.networksurvey.survey.engine.SurveyStartResult
 import com.craxiom.networksurvey.survey.model.Destination
 import com.craxiom.networksurvey.survey.model.RecordType
 import com.craxiom.networksurvey.survey.model.SurveySetup
+import com.craxiom.networksurvey.survey.setup.SurveySetupStore
 import com.google.protobuf.BoolValue
 import com.google.protobuf.FloatValue
 import com.google.protobuf.Int32Value
@@ -95,6 +96,27 @@ object DestinationTestSupport {
     }
 
     /**
+     * Changes the default preferences without [service]'s preference listener seeing it. Only
+     * [pushManagedConfiguration] or a change of the override can then apply the value, as with one
+     * that only the organization's configuration holds. A phone without a device policy controller
+     * has no managed configuration to change.
+     */
+    fun changePreferencesUnseen(service: NetworkSurveyService, change: (android.content.SharedPreferences.Editor) -> Unit) {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(context())
+        // On the main thread the listeners are called before the edit returns, so the service's can
+        // be put back right after.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            preferences.unregisterOnSharedPreferenceChangeListener(service)
+            preferences.edit(commit = true) { change(this) }
+            preferences.registerOnSharedPreferenceChangeListener(service)
+        }
+    }
+
+    /** Does what the service does when Android says the managed configuration changed. */
+    fun pushManagedConfiguration(service: NetworkSurveyService) =
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { service.onManagedConfigurationChanged() }
+
+    /**
      * Saves a broker profile for the loopback broker on [port] (no TLS, no login) the way the
      * broker editor does, and selects it when [select] is true.
      */
@@ -119,6 +141,20 @@ object DestinationTestSupport {
         destinations: Set<Destination>,
     ): SurveyStartResult = service.startSurvey(SurveySetup.custom(types, destinations), SurveyOrigin.USER)
         .get(SURVEY_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+
+    /**
+     * Starts a survey after storing it as the user's setup, the way the Start button does. A pushed
+     * configuration or a fixed server applies the stored setup to the running survey, so one that
+     * was never stored would be replaced by the default setup.
+     */
+    fun startAsUser(
+        service: NetworkSurveyService,
+        types: Set<RecordType>,
+        destinations: Set<Destination>,
+    ): SurveyStartResult {
+        SurveySetupStore(context()).setCurrentSetup(SurveySetup.custom(types, destinations))
+        return start(service, types, destinations)
+    }
 
     fun apply(
         service: NetworkSurveyService,

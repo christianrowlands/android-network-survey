@@ -195,7 +195,8 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     public static final String ACTION_START_SURVEY = "com.craxiom.networksurvey.START_SURVEY";
     public static final String ACTION_STOP_SURVEY = "com.craxiom.networksurvey.STOP_SURVEY";
 
-    private static final String PROPERTY_BATTERY_PAUSE_STATE = "battery_pause_state";
+    @VisibleForTesting
+    static final String PROPERTY_BATTERY_PAUSE_STATE = "battery_pause_state";
     private static final long SURVEY_CONTROL_TIMEOUT_SECONDS = 10;
 
     private final AtomicBoolean deviceStatusActive = new AtomicBoolean(false);
@@ -848,9 +849,10 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             case NetworkSurveyConstants.PROPERTY_MDM_OVERRIDE_KEY:
                 readMdmOverridePreference();
                 mdmOverrideController.onOverrideChanged(mdmOverride);
-                // The organization's batch interval and queue limit stop or start applying with the override
+                // The organization's values stop or start applying with the override
                 applyMqttBatchInterval();
                 applyStreamingQueueLimit();
+                applyBatteryThreshold();
                 // Turning the override on changes no running destination, so nothing else
                 // republishes the unlocked policy.
                 updateServiceNotification();
@@ -889,7 +891,7 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
                 break;
 
             case NetworkSurveyConstants.PROPERTY_BATTERY_THRESHOLD_PERCENT:
-                handleBatteryPreferenceChange();
+                applyBatteryThreshold();
                 break;
 
             case NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT:
@@ -4165,30 +4167,42 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
             @Override
             public void onReceive(Context context, Intent intent)
             {
-                setScanRateValues();
-                enforceScoutPolicy();
-                privacyZoneGate.refreshPolicy();
-                applyMqttBatchInterval();
-                applyStreamingQueueLimit();
-                // Applies a changed survey setup to the running survey and moves a running MQTT
-                // stream to a changed broker. A configuration push never starts an idle survey.
-                mdmOverrideController.onRestrictionsChanged();
-                // A push while overridden only raises the Review flag, which nothing else republishes.
-                updateServiceNotification();
-
-                cellularController.onMdmPreferenceChanged();
-                wifiController.onMdmPreferenceChanged();
-                wifiClientsController.onMdmPreferenceChanged();
-                bluetoothController.onMdmPreferenceChanged();
-                gnssController.onMdmPreferenceChanged();
-                wifiRawController.onRolloverSizeChanged();
-
-                deviceStatusCsvLogger.onMdmPreferenceChanged();
+                onManagedConfigurationChanged();
             }
         };
 
         registerReceiver(managedConfigurationListener, restrictionsFilter);
         enforceScoutPolicy();
+    }
+
+    /**
+     * Applies the managed configuration in force now to the running service. Called each time the
+     * organization pushes one, also when nothing the app reads changed, so every step has to be safe
+     * to repeat. A test calls it directly, because only Android can send the broadcast.
+     */
+    @VisibleForTesting
+    void onManagedConfigurationChanged()
+    {
+        setScanRateValues();
+        enforceScoutPolicy();
+        privacyZoneGate.refreshPolicy();
+        applyMqttBatchInterval();
+        applyStreamingQueueLimit();
+        applyBatteryThreshold();
+        // Applies a changed survey setup to the running survey and moves a running MQTT
+        // stream to a changed broker. A configuration push never starts an idle survey.
+        mdmOverrideController.onRestrictionsChanged();
+        // A push while overridden only raises the Review flag, which nothing else republishes.
+        updateServiceNotification();
+
+        cellularController.onMdmPreferenceChanged();
+        wifiController.onMdmPreferenceChanged();
+        wifiClientsController.onMdmPreferenceChanged();
+        bluetoothController.onMdmPreferenceChanged();
+        gnssController.onMdmPreferenceChanged();
+        wifiRawController.onRolloverSizeChanged();
+
+        deviceStatusCsvLogger.onMdmPreferenceChanged();
     }
 
     /**
@@ -4481,9 +4495,11 @@ public class NetworkSurveyService extends Service implements IConnectionStateLis
     // ========================================
 
     /**
-     * Handles changes to battery management preferences.
+     * Applies the battery threshold (MDM, or the stored preference): turns the low battery pause on
+     * or off and checks the current battery level against it. Does nothing when the threshold did
+     * not change.
      */
-    private void handleBatteryPreferenceChange()
+    private void applyBatteryThreshold()
     {
         final boolean batteryManagementEnabled = PreferenceUtils.isBatteryManagementEnabled(this);
 

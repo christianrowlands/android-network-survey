@@ -81,7 +81,7 @@ class SignalsSmokeTest {
         launch()
         shell.tab("Signals").performClick()
         shell.tab("Bluetooth").performClick()
-        shell.waitFor("the Bluetooth list") { has(hasText("Live view")) }
+        shell.waitFor("the Bluetooth list") { has(stripSays("Live view")) }
 
         // The injected device has no signal, so it sorts last, and the list only composes the rows on
         // screen; filtering to its address first keeps real devices nearby from hiding it.
@@ -115,7 +115,7 @@ class SignalsSmokeTest {
         launch()
         shell.tab("Signals").performClick()
         shell.tab("Wi-Fi").performClick()
-        shell.waitFor("the Wi-Fi list") { has(hasText("Live view")) }
+        shell.waitFor("the Wi-Fi list") { has(stripSays("Live view")) }
 
         // Filter to the injected BSSID first, since the list only composes the rows on screen, and
         // show one row per BSSID.
@@ -133,7 +133,7 @@ class SignalsSmokeTest {
         compose.onNodeWithContentDescription("Pause updates").performClick()
         compose.onNodeWithText("ns-test-ssid", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("--", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Updates paused", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNode(stripSays("Updates paused"), useUnmergedTree = true).assertIsDisplayed()
 
         compose.onNodeWithContentDescription(INJECTED_BSSID, substring = true).performClick()
         shell.waitFor("the Wi-Fi details") { has(hasText(Application.get().getString(R.string.wifi_details_title))) }
@@ -230,6 +230,9 @@ class SignalsSmokeTest {
         Espresso.pressBack()
         shell.waitFor("the filter sheet to close") { !has(hasText(title)) }
     }
+
+    /** The strip at the top of a list says its state to TalkBack only, after the counts. */
+    private fun stripSays(state: String) = hasContentDescription(state, substring = true)
 
     private fun launch() {
         scenario = ActivityScenario.launch(activityIntent())
