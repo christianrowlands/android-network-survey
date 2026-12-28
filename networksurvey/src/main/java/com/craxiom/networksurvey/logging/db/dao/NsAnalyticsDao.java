@@ -3,10 +3,14 @@ package com.craxiom.networksurvey.logging.db.dao;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
+import androidx.room.Transaction;
 
+import com.craxiom.networksurvey.logging.db.SqlLimits;
 import com.craxiom.networksurvey.logging.db.model.NsAnalyticsQueueEntity;
 
 import java.util.List;
+
+import kotlin.collections.CollectionsKt;
 
 /**
  * Data Access Object for NS Analytics database operations.
@@ -34,11 +38,40 @@ public interface NsAnalyticsDao
     @Query("SELECT COUNT(*) FROM ns_analytics_queue WHERE uploaded = 0")
     int getPendingRecordCount();
 
-    @Query("UPDATE ns_analytics_queue SET uploaded = 1, lastUploadAttempt = :timestamp WHERE id IN (:ids)")
-    void markAsUploaded(List<Long> ids, long timestamp);
+    /**
+     * Marks the records as uploaded, all of them or none. Takes any number of IDs.
+     */
+    @Transaction
+    default void markAsUploaded(List<Long> ids, long timestamp)
+    {
+        CollectionsKt.chunked(ids, SqlLimits.MAX_IDS_PER_STATEMENT)
+                .forEach(chunk -> markChunkAsUploaded(chunk, timestamp));
+    }
 
+    /**
+     * Counts a rejected upload against the records' retry cap, all of them or none. Takes any
+     * number of IDs.
+     */
+    @Transaction
+    default void incrementRetryCount(List<Long> ids, long timestamp)
+    {
+        CollectionsKt.chunked(ids, SqlLimits.MAX_IDS_PER_STATEMENT)
+                .forEach(chunk -> incrementChunkRetryCount(chunk, timestamp));
+    }
+
+    /**
+     * One statement of {@link #markAsUploaded}, which is the one to call: this takes at most
+     * {@link SqlLimits#MAX_IDS_PER_STATEMENT} IDs.
+     */
+    @Query("UPDATE ns_analytics_queue SET uploaded = 1, lastUploadAttempt = :timestamp WHERE id IN (:ids)")
+    void markChunkAsUploaded(List<Long> ids, long timestamp);
+
+    /**
+     * One statement of {@link #incrementRetryCount}, which is the one to call: this takes at most
+     * {@link SqlLimits#MAX_IDS_PER_STATEMENT} IDs.
+     */
     @Query("UPDATE ns_analytics_queue SET retryCount = retryCount + 1, lastUploadAttempt = :timestamp WHERE id IN (:ids)")
-    void incrementRetryCount(List<Long> ids, long timestamp);
+    void incrementChunkRetryCount(List<Long> ids, long timestamp);
 
     @Query("DELETE FROM ns_analytics_queue WHERE uploaded = 1 AND timestamp < :before")
     void cleanupOldUploadedRecords(long before);

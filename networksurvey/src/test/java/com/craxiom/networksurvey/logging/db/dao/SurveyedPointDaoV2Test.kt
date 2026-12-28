@@ -2,6 +2,7 @@ package com.craxiom.networksurvey.logging.db.dao
 
 import android.content.Context
 import androidx.room.Room
+import com.craxiom.networksurvey.logging.db.SqlLimits
 import com.craxiom.networksurvey.logging.db.SurveyDatabase
 import com.craxiom.networksurvey.logging.db.model.SurveyedPointEntity
 import com.craxiom.networksurvey.ui.cellular.model.SurveyedPointUploadFilter
@@ -11,11 +12,13 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Tests the v2 queries on [SurveyedPointDao]: the descriptive columns, read filters, per-kind
@@ -28,6 +31,9 @@ class SurveyedPointDaoV2Test {
     private lateinit var database: SurveyDatabase
     private lateinit var dao: SurveyedPointDao
 
+    /** How many IDs each lookup by ID was given, in order. */
+    private val idVariableCounts = CopyOnWriteArrayList<Int>()
+
     private val all = SurveyedPointFilter()
     private val world = doubleArrayOf(-90.0, -180.0, 90.0, 180.0)
 
@@ -36,6 +42,9 @@ class SurveyedPointDaoV2Test {
         val context: Context = RuntimeEnvironment.getApplication()
         database = Room.inMemoryDatabaseBuilder(context, SurveyDatabase::class.java)
             .allowMainThreadQueries()
+            .setQueryCallback({ sql, args ->
+                if (sql.contains("WHERE id IN (")) idVariableCounts.add(args.size)
+            }, Runnable::run)
             .build()
         dao = database.surveyedPointDao()
     }
@@ -113,6 +122,16 @@ class SurveyedPointDaoV2Test {
         val c = dao.insert(point(time = 3))
 
         assertEquals(listOf(1L, 3L), dao.byIds(listOf(a, c)).map { it.time }.sorted())
+    }
+
+    @Test
+    fun byIdsLoadsMoreRowsThanOneStatementTakes_inIdOrder() {
+        val ids = (1..SqlLimits.MAX_IDS_PER_STATEMENT * 2 + 1).map { dao.insert(point(time = it.toLong())) }
+        idVariableCounts.clear()
+
+        assertEquals(ids, dao.byIds(ids.shuffled()).map { it.id })
+        assertEquals(ids.size, idVariableCounts.sum())
+        assertTrue(idVariableCounts.all { it <= SqlLimits.MAX_IDS_PER_STATEMENT })
     }
 
     @Test

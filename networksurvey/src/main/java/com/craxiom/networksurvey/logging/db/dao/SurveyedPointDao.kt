@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.craxiom.networksurvey.logging.db.SqlLimits
 import com.craxiom.networksurvey.logging.db.model.SurveyedPointCategoryCell
 import com.craxiom.networksurvey.logging.db.model.SurveyedPointCell
 import com.craxiom.networksurvey.logging.db.model.SurveyedPointEntity
@@ -59,8 +60,13 @@ interface SurveyedPointDao {
         kinds: Int, since: Long, missionId: String?, sources: Int, uploadState: Int, limit: Int,
     ): List<SurveyedPointEntity>
 
+    /** The points with these IDs, in ID order. Takes any number of IDs. */
+    fun byIds(ids: List<Long>): List<SurveyedPointEntity> =
+        ids.sorted().chunked(SqlLimits.MAX_IDS_PER_STATEMENT).flatMap(::chunkByIds)
+
+    /** One statement of [byIds], for at most [SqlLimits.MAX_IDS_PER_STATEMENT] IDs. */
     @Query("SELECT * FROM surveyed_point WHERE id IN (:ids)")
-    fun byIds(ids: List<Long>): List<SurveyedPointEntity>
+    fun chunkByIds(ids: List<Long>): List<SurveyedPointEntity>
 
     /**
      * Points inside the box grouped into a lattice of [step] degrees, for the zoomed-out view.

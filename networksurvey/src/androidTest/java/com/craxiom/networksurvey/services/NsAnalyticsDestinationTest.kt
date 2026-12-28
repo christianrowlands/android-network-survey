@@ -12,6 +12,7 @@ import com.craxiom.networksurvey.constants.NsAnalyticsConstants
 import com.craxiom.networksurvey.destinations.LOOPBACK_HOST
 import com.craxiom.networksurvey.destinations.awaitCondition
 import com.craxiom.networksurvey.logging.db.SurveyDatabase
+import com.craxiom.networksurvey.logging.db.model.NsAnalyticsQueueEntity
 import com.craxiom.networksurvey.logging.db.uploader.NsAnalyticsUploadWorker
 import com.craxiom.networksurvey.services.DestinationTestSupport.MARKER_SERIAL
 import com.craxiom.networksurvey.survey.model.Destination
@@ -60,6 +61,9 @@ class NsAnalyticsDestinationTest {
     private var answerWithQuotaExceeded = false
 
     @Volatile
+    private var rejectUploads = false
+
+    @Volatile
     private var registerResponse: MockResponse = MockResponse().setResponseCode(404)
 
     private lateinit var service: NetworkSurveyService
@@ -76,6 +80,7 @@ class NsAnalyticsDestinationTest {
                         .setHeader(RETRY_AFTER_HEADER, RETRY_AFTER_SECONDS)
                         .setBody(QUOTA_EXCEEDED_BODY)
                 }
+                if (rejectUploads) return MockResponse().setResponseCode(400).setBody(REJECTED_BODY)
                 uploadBodies.add(body)
                 val count = JsonParser.parseString(body).asJsonObject.getAsJsonArray("records")
                     .sumOf { it.asJsonObject.getAsJsonArray("messages").size() }
@@ -202,6 +207,59 @@ class NsAnalyticsDestinationTest {
         assertThat(uploadedMarkerTypes()).contains(NsAnalyticsConstants.RECORD_TYPE_LTE)
     }
 
+    /**
+     * SQLite on Android 11 and older allows 999 variables per statement. Marking a full batch as
+     * uploaded went over that, so the same records were sent again on every run. Only a device that
+     * old proves this one.
+     */
+    @Test
+    fun backlogLargerThanABatch_isSentOnceAndLeavesNothingPending() {
+        val backlog = FULL_BATCH + FULL_BATCH / 2
+        queueBacklog(backlog)
+
+        val result = runUploadWorker()
+
+        assertThat(uploadBodies.map { recordNumbers(it).size }).containsExactly(FULL_BATCH, FULL_BATCH / 2).inOrder()
+        assertThat(uploadBodies.flatMap(::recordNumbers)).containsExactlyElementsIn(0 until backlog)
+        assertThat(result).isInstanceOf(ListenableWorker.Result.Success::class.java)
+        assertThat(queueDao().pendingRecordCount).isEqualTo(0)
+    }
+
+    /** The same limit kept a rejected full batch from ever reaching the retry cap. */
+    @Test
+    fun rejectedFullBatch_countsTowardTheRetryCap() {
+        queueBacklog(FULL_BATCH)
+        rejectUploads = true
+
+        assertThat(runUploadWorker()).isInstanceOf(ListenableWorker.Result.Retry::class.java)
+
+        val retryCounts = queueDao().getUploadableRecords(FULL_BATCH, NsAnalyticsConstants.MAX_RETRY_COUNT)
+            .groupingBy { it.retryCount }.eachCount()
+        assertThat(retryCounts).containsExactly(1, FULL_BATCH)
+    }
+
+    private fun queueDao() = SurveyDatabase.getInstance(DestinationTestSupport.context()).nsAnalyticsDao()
+
+    /** Queues [count] small records, each numbered so a test can tell if one was sent twice. */
+    private fun queueBacklog(count: Int) {
+        val dao = queueDao()
+        SurveyDatabase.getInstance(DestinationTestSupport.context()).runInTransaction {
+            repeat(count) { number ->
+                dao.insertRecord(NsAnalyticsQueueEntity().apply {
+                    recordType = NsAnalyticsConstants.RECORD_TYPE_LTE
+                    protobufJson = """{"$RECORD_NUMBER_KEY":$number}"""
+                    timestamp = System.currentTimeMillis()
+                    payloadSize = protobufJson.length
+                })
+            }
+        }
+    }
+
+    private fun recordNumbers(uploadBody: String): List<Int> =
+        JsonParser.parseString(uploadBody).asJsonObject.getAsJsonArray("records")
+            .flatMap { it.asJsonObject.getAsJsonArray("messages") }
+            .map { it.asJsonObject.get(RECORD_NUMBER_KEY).asInt }
+
     private fun runUploadWorker(): ListenableWorker.Result = runBlocking {
         TestListenableWorkerBuilder<NsAnalyticsUploadWorker>(DestinationTestSupport.context()).build().doWork()
     }
@@ -246,6 +304,9 @@ class NsAnalyticsDestinationTest {
         const val RETRY_AFTER_SECONDS = "600"
         const val QUEUE_SCAN_LIMIT = 1_000
         const val QUIET_PERIOD_MS = 2_000L
+        const val FULL_BATCH = NsAnalyticsConstants.MAX_BATCH_SIZE
+        const val RECORD_NUMBER_KEY = "testRecordNumber"
+        const val REJECTED_BODY = """{"error":"Invalid batch"}"""
 
         const val QUOTA_EXCEEDED_BODY = """{"error":"quota_exceeded","error_code":"QUOTA_EXCEEDED",
             "message":"Monthly record limit reached","current_usage":1000,"max_records":1000,

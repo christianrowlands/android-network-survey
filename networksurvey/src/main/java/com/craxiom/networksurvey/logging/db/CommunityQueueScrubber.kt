@@ -58,7 +58,7 @@ class CommunityQueueScrubber(private val database: SurveyDatabase) {
                         .filter { inside(zone, it) }
                         .map { it.id }
                 }
-                ids.chunked(MAX_IDS_PER_DELETE).forEach { deleted += table.delete(it) }
+                ids.chunked(SqlLimits.MAX_IDS_PER_STATEMENT).forEach { deleted += table.delete(it) }
             }
             val pointIds = zones.flatMapTo(mutableSetOf()) { zone ->
                 val box = Box.around(zone, 0)
@@ -66,7 +66,7 @@ class CommunityQueueScrubber(private val database: SurveyDatabase) {
                     .filter { inside(zone, it) }
                     .map { it.id }
             }
-            pointIds.chunked(MAX_IDS_PER_DELETE).forEach { points += dao.deleteSurveyedPoints(it) }
+            pointIds.chunked(SqlLimits.MAX_IDS_PER_STATEMENT).forEach { points += dao.deleteSurveyedPoints(it) }
         }
         if (deleted > 0) Timber.i("Deleted %d queued community records inside a privacy zone", deleted)
         if (points > 0) Timber.i("Deleted %d unsent community survey points inside a privacy zone", points)
@@ -145,9 +145,6 @@ class CommunityQueueScrubber(private val database: SurveyDatabase) {
          * ([DbUploadStore.ACCURACY_THRESHOLD_METERS]); a coarser row is always checked exactly.
          */
         private const val SLACK_METERS = DbUploadStore.ACCURACY_THRESHOLD_METERS
-
-        /** Below SQLite's oldest limit of 999 bound parameters. */
-        private const val MAX_IDS_PER_DELETE = 500
 
         private val zoneWatchStarted = AtomicBoolean(false)
 
