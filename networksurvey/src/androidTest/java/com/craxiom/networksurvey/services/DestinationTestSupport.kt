@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.rule.ServiceTestRule
 import com.craxiom.messaging.BluetoothRecord
@@ -82,6 +83,15 @@ object DestinationTestSupport {
             clear()
             extra(this)
         }
+    }
+
+    /**
+     * Changes the default preferences while a survey runs, and returns once the service's
+     * preference listener, which runs on the main thread, has seen the change.
+     */
+    fun changePreferences(change: (android.content.SharedPreferences.Editor) -> Unit) {
+        PreferenceManager.getDefaultSharedPreferences(context()).edit(commit = true) { change(this) }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { }
     }
 
     /**

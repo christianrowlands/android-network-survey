@@ -173,13 +173,8 @@ class MqttDestinationTest {
 
     @Test
     fun fullQueue_withMqttAsTheOnlyOutput_pausesScanning() {
-        DestinationTestSupport.start(service, setOf(RecordType.CELLULAR), setOf(Destination.MQTT))
-        awaitConnected()
+        pauseForAFullQueue()
 
-        broker.stop()
-        repeat(QUEUE_OVERFLOW_RECORDS) { DestinationTestSupport.injectLte(service) }
-
-        assertThat(awaitCondition { service.isPausedForQueueBackpressure }).isTrue()
         assertThat(service.isMqttDroppingMessages).isFalse()
     }
 
@@ -196,6 +191,90 @@ class MqttDestinationTest {
         assertThat(awaitCondition { service.isMqttDroppingMessages }).isTrue()
         assertThat(service.isPausedForQueueBackpressure).isFalse()
         assertThat(service.surveyStateFlow.value.mqttDropping).isTrue()
+    }
+
+    @Test
+    fun raisingTheQueueLimit_whilePausedForAFullQueue_resumesScanning() {
+        pauseForAFullQueue()
+
+        // Any settings change that leaves the limit alone must not end the pause early.
+        DestinationTestSupport.changePreferences { it.putBoolean(NetworkSurveyConstants.PROPERTY_MDM_OVERRIDE_KEY, true) }
+        assertThat(service.isPausedForQueueBackpressure).isTrue()
+
+        DestinationTestSupport.changePreferences {
+            it.putString(NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT, ROOMY_QUEUE_LIMIT.toString())
+        }
+
+        assertThat(awaitCondition { !service.isPausedForQueueBackpressure }).isTrue()
+        assertThat(service.isMissionSessionActive).isTrue()
+    }
+
+    @Test
+    fun turningOnTheBatchInterval_whileStreaming_holdsRecordsAndSendsThemTogether() {
+        startBatchedSurvey(SHORT_BATCH_SECONDS)
+        // Right after a batch goes out there is almost a whole interval until the next one.
+        val beforeFirstBatch = markerCountOn(LTE_TOPIC)
+        DestinationTestSupport.injectLte(service)
+        assertThat(awaitCondition { markerCountOn(LTE_TOPIC) == beforeFirstBatch + 1 }).isTrue()
+
+        repeat(HELD_RECORDS) { DestinationTestSupport.injectLte(service) }
+        Thread.sleep(SETTLE_MS)
+        assertWithMessage("held for the next batch").that(markerCountOn(LTE_TOPIC)).isEqualTo(beforeFirstBatch + 1)
+
+        assertWithMessage("sent by the timer").that(awaitCondition {
+            markerCountOn(LTE_TOPIC) == beforeFirstBatch + 1 + HELD_RECORDS
+        }).isTrue()
+    }
+
+    @Test
+    fun turningOffTheBatchInterval_whileStreaming_sendsWhatWasHeldAtOnce() {
+        startBatchedSurvey(NetworkSurveyConstants.MAX_MQTT_BATCH_INTERVAL_SECONDS)
+        val before = markerCountOn(LTE_TOPIC)
+
+        repeat(HELD_RECORDS) { DestinationTestSupport.injectLte(service) }
+        Thread.sleep(SETTLE_MS)
+        assertThat(markerCountOn(LTE_TOPIC)).isEqualTo(before)
+
+        setBatchInterval(0)
+        assertThat(awaitCondition { markerCountOn(LTE_TOPIC) == before + HELD_RECORDS }).isTrue()
+
+        DestinationTestSupport.injectLte(service)
+        assertThat(awaitCondition { markerCountOn(LTE_TOPIC) == before + HELD_RECORDS + 1 }).isTrue()
+    }
+
+    /** Starts an MQTT only survey, takes the broker away and fills the queue until scanning pauses. */
+    private fun pauseForAFullQueue() {
+        DestinationTestSupport.start(service, setOf(RecordType.CELLULAR), setOf(Destination.MQTT))
+        awaitConnected()
+
+        broker.stop()
+        repeat(QUEUE_OVERFLOW_RECORDS) { DestinationTestSupport.injectLte(service) }
+
+        assertThat(awaitCondition { service.isPausedForQueueBackpressure }).isTrue()
+    }
+
+    /**
+     * Starts an MQTT only survey, waits until records arrive one by one, then turns on batching. The
+     * queue limit is raised first, because a batch is sent early once it holds that many records.
+     */
+    private fun startBatchedSurvey(seconds: Int) {
+        DestinationTestSupport.start(service, setOf(RecordType.CELLULAR), setOf(Destination.MQTT))
+        awaitConnected()
+        assertThat(awaitCondition {
+            DestinationTestSupport.injectLte(service)
+            markerCountOn(LTE_TOPIC) > 0
+        }).isTrue()
+        Thread.sleep(SETTLE_MS)
+
+        DestinationTestSupport.changePreferences {
+            it.putString(NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT, ROOMY_QUEUE_LIMIT.toString())
+        }
+        setBatchInterval(seconds)
+    }
+
+    /** Stores the batch interval the way the Settings row does. */
+    private fun setBatchInterval(seconds: Int) = DestinationTestSupport.changePreferences {
+        it.putString(NetworkSurveyConstants.PROPERTY_MQTT_BATCH_INTERVAL_SECONDS, seconds.toString())
     }
 
     private fun configureBroker() {
@@ -224,6 +303,10 @@ class MqttDestinationTest {
         const val SECOND_BROKER_PORT = 18832
         const val QUEUE_LIMIT = 5
         const val QUEUE_OVERFLOW_RECORDS = 50
+        const val ROOMY_QUEUE_LIMIT = 1_000
+        const val HELD_RECORDS = 3
+        const val SHORT_BATCH_SECONDS = 6
+        const val SETTLE_MS = 2_000L
         const val RECONNECT_TIMEOUT_MS = 60_000L
 
         const val LTE_TOPIC = "lte_message"

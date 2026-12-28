@@ -103,6 +103,30 @@ class GrpcDestinationTest {
     }
 
     @Test
+    fun loweringTheQueueLimit_whileStreaming_appliesToTheOpenQueues() {
+        DestinationTestSupport.start(service, setOf(RecordType.CELLULAR), setOf(Destination.GRPC))
+        awaitConnected()
+
+        // With the server gone, records wait in the queue, which has room under the default limit.
+        server.stop()
+        assertThat(awaitCondition(RECONNECT_TIMEOUT_MS) {
+            DestinationTestSupport.injectLte(service)
+            GrpcConnectionService.getConnectedState() != ConnectionState.CONNECTED
+        }).isTrue()
+        repeat(SMALL_QUEUE_LIMIT * 2) { DestinationTestSupport.injectLte(service) }
+        assertThat(GrpcConnectionService.getQueueHealth().isDropping()).isFalse()
+
+        DestinationTestSupport.changePreferences {
+            it.putString(NetworkSurveyConstants.PROPERTY_STREAMING_QUEUE_LIMIT, SMALL_QUEUE_LIMIT.toString())
+        }
+
+        assertThat(awaitCondition {
+            DestinationTestSupport.injectLte(service)
+            GrpcConnectionService.getQueueHealth().isDropping()
+        }).isTrue()
+    }
+
+    @Test
     fun deviceName_isSentOnRecords() {
         DestinationTestSupport.start(service, setOf(RecordType.CELLULAR), setOf(Destination.GRPC))
         awaitConnected()
@@ -264,6 +288,7 @@ class GrpcDestinationTest {
         const val DEVICE_NAME = "ns-grpc-test-device"
         const val QUIET_PERIOD_MS = 2_000L
         const val RECONNECT_TIMEOUT_MS = 60_000L
+        const val SMALL_QUEUE_LIMIT = 5
         const val SECOND_PORT = FakeGrpcSurveyServer.DEFAULT_PORT + 1
     }
 }
