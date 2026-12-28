@@ -29,6 +29,8 @@ import com.craxiom.networksurvey.util.NsAnalyticsUtils
 import com.craxiom.networksurvey.util.PreferenceUtils
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.UUID
@@ -42,7 +44,18 @@ class NsAnalyticsUploadWorker(context: Context, params: WorkerParameters) :
 
     private val database = SurveyDatabase.getInstance(context)
 
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+    /**
+     * Uploads one at a time. The periodic, immediate and quota re-check uploads have separate work
+     * names, so WorkManager can run them together, and each would send the same waiting records. An
+     * upload that had to wait sends only what the one before it left.
+     */
+    override suspend fun doWork(): Result {
+        // An interrupted upload keeps its old progress, which would make a waiting one look active
+        setProgressAsync(Data.EMPTY)
+        return uploadLock.withLock { uploadPendingRecords() }
+    }
+
+    private suspend fun uploadPendingRecords(): Result = withContext(Dispatchers.IO) {
         try {
             Timber.d("Starting NS Analytics upload")
 
@@ -613,6 +626,9 @@ class NsAnalyticsUploadWorker(context: Context, params: WorkerParameters) :
     }
 
     companion object {
+        /** Held by the upload that is running, whichever work name started it. */
+        private val uploadLock = Mutex()
+
         /** Unique work name for periodic uploads */
         private const val NS_ANALYTICS_UPLOAD_WORK_NAME = "ns_analytics_upload"
 

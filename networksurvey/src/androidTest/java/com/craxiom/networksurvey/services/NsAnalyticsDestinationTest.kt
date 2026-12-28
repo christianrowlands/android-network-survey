@@ -23,6 +23,7 @@ import com.craxiom.networksurvey.ui.nsanalytics.NsAnalyticsRegistration
 import com.craxiom.networksurvey.ui.nsanalytics.RegistrationError
 import com.craxiom.networksurvey.ui.nsanalytics.RegistrationResult
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.google.gson.JsonParser
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
@@ -36,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 
 /**
  * End to end tests of the NS Analytics destination: records captured by the real service, queued
@@ -63,6 +65,10 @@ class NsAnalyticsDestinationTest {
     @Volatile
     private var rejectUploads = false
 
+    /** How long the server takes to answer an upload. */
+    @Volatile
+    private var uploadDelayMs = 0L
+
     @Volatile
     private var registerResponse: MockResponse = MockResponse().setResponseCode(404)
 
@@ -85,6 +91,7 @@ class NsAnalyticsDestinationTest {
                 val count = JsonParser.parseString(body).asJsonObject.getAsJsonArray("records")
                     .sumOf { it.asJsonObject.getAsJsonArray("messages").size() }
                 return MockResponse().setResponseCode(200).setBody(successBody(count))
+                    .setHeadersDelay(uploadDelayMs, TimeUnit.MILLISECONDS)
             }
         }
         server.start(InetAddress.getByName(LOOPBACK_HOST), 0)
@@ -238,6 +245,34 @@ class NsAnalyticsDestinationTest {
         assertThat(retryCounts).containsExactly(1, FULL_BATCH)
     }
 
+    /**
+     * What stopping a survey and then opening the NS Analytics screen does: the stop uploads right
+     * away, and the screen schedules the periodic upload, whose first run starts at once too.
+     */
+    @Test
+    fun periodicUploadScheduledDuringAnImmediateOne_sendsNoRecordTwice() {
+        val context = DestinationTestSupport.context()
+        val backlog = FULL_BATCH * 4
+        queueBacklog(backlog)
+        uploadDelayMs = SLOW_UPLOAD_MS
+
+        try {
+            NsAnalyticsUploadWorker.triggerImmediateUpload(context, waitForNetwork = true)
+            assertThat(awaitCondition { uploadBodies.isNotEmpty() }).isTrue()
+            NsAnalyticsUploadWorker.schedulePeriodicUpload(context, NsAnalyticsConstants.UPLOAD_FREQUENCY_15_MIN)
+
+            assertThat(awaitCondition { queueDao().pendingRecordCount == 0 }).isTrue()
+            // Time for a second upload to send its last batch
+            Thread.sleep(QUIET_PERIOD_MS)
+        } finally {
+            NsAnalyticsUploadWorker.cancelPeriodicUpload(context)
+        }
+
+        val sent = uploadBodies.flatMap(::recordNumbers)
+        assertThat(sent.toSet()).hasSize(backlog)
+        assertWithMessage("records sent, for a backlog of $backlog").that(sent.size).isEqualTo(backlog)
+    }
+
     private fun queueDao() = SurveyDatabase.getInstance(DestinationTestSupport.context()).nsAnalyticsDao()
 
     /** Queues [count] small records, each numbered so a test can tell if one was sent twice. */
@@ -304,6 +339,7 @@ class NsAnalyticsDestinationTest {
         const val RETRY_AFTER_SECONDS = "600"
         const val QUEUE_SCAN_LIMIT = 1_000
         const val QUIET_PERIOD_MS = 2_000L
+        const val SLOW_UPLOAD_MS = 700L
         const val FULL_BATCH = NsAnalyticsConstants.MAX_BATCH_SIZE
         const val RECORD_NUMBER_KEY = "testRecordNumber"
         const val REJECTED_BODY = """{"error":"Invalid batch"}"""

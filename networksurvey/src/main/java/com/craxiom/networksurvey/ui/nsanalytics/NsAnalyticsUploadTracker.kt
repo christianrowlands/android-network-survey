@@ -94,12 +94,12 @@ internal class NsAnalyticsUploadTracker(
      * Updates UI for running uploads and handles completion, failure, and cancellation.
      */
     private fun handleUploadWorkChanges(workInfos: List<WorkInfo>) {
-        val runningWork = workInfos.firstOrNull { it.state == WorkInfo.State.RUNNING }
+        val runningWork = findRunningUpload(workInfos)
 
         when {
             runningWork != null -> {
-                // Capture the ID when we first see RUNNING state
-                if (trackedTagUploadWorkId == null) {
+                // Follow the upload that sends records, also when one that waits was seen first
+                if (trackedTagUploadWorkId == null || hasProgress(runningWork)) {
                     trackedTagUploadWorkId = runningWork.id
                 }
                 // Upload is running - update UI if not already showing upload state
@@ -231,7 +231,7 @@ internal class NsAnalyticsUploadTracker(
      * Updates the upload progress UI from WorkInfo progress data.
      */
     private fun updateUploadProgressFromWorkInfo(workInfo: WorkInfo) {
-        val workerProgress = workInfo.progress.getInt("progress", -1)
+        val workerProgress = workInfo.progress.getInt(PROGRESS_KEY, -1)
         val workerMax = workInfo.progress.getInt("progressMax", 100)
         val workerMessage = workInfo.progress.getString("progressMessage")
         val recordsUploaded = workInfo.progress.getInt("recordsUploaded", 0)
@@ -309,5 +309,21 @@ internal class NsAnalyticsUploadTracker(
                 }
             }
         }
+    }
+
+    companion object {
+        /** The key the upload worker reports how far it is under. */
+        private const val PROGRESS_KEY = "progress"
+
+        /**
+         * The running upload to show. Uploads take turns, and one that waits for its turn also
+         * counts as running, so the one that reports progress comes first.
+         */
+        internal fun findRunningUpload(workInfos: List<WorkInfo>): WorkInfo? {
+            val running = workInfos.filter { it.state == WorkInfo.State.RUNNING }
+            return running.firstOrNull(::hasProgress) ?: running.firstOrNull()
+        }
+
+        private fun hasProgress(work: WorkInfo): Boolean = work.progress.getInt(PROGRESS_KEY, -1) >= 0
     }
 }
