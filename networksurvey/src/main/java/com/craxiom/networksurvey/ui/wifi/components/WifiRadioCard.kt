@@ -223,7 +223,7 @@ internal fun RadioStatCell(
 private fun formatChannelParts(network: WifiNetwork): Pair<String, String?> {
     val channel = network.channel ?: return "" to null
     val center = if (network.frequency != null) {
-        WifiUtils.getCenterChannel(channel, network.bandwidth, network.frequency)
+        WifiUtils.getCenterChannel(channel, network.bandwidth, network.frequency, network.centerFrequency)
     } else {
         channel
     }

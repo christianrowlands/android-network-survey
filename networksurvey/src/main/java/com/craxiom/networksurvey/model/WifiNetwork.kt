@@ -21,6 +21,8 @@ data class WifiNetwork(
     val standard: Standard?,
     /** What an NS Scout heard about it, null for the phone's own scans. */
     val scout: WifiNetworkScout? = null,
+    /** The center frequency in MHz the phone reported, 0 when the channel settles it or it is not known. */
+    val centerFrequency: Int = 0,
 ) : Serializable, Parcelable {
     constructor(parcel: Parcel) : this(
         parcel.readString() ?: "",
@@ -34,6 +36,7 @@ data class WifiNetwork(
         parcel.readString() ?: "",
         Standard.forNumber(parcel.readInt()) ?: Standard.UNKNOWN,
         parcel.readValue(WifiNetworkScout::class.java.classLoader) as? WifiNetworkScout,
+        parcel.readInt(),
     )
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
@@ -50,6 +53,7 @@ data class WifiNetwork(
         parcel.writeString(capabilities)
         parcel.writeInt(standard?.takeIf { it != Standard.UNRECOGNIZED }?.number ?: Standard.UNKNOWN_VALUE)
         parcel.writeValue(scout)
+        parcel.writeInt(centerFrequency)
     }
 
     override fun describeContents(): Int {
@@ -87,6 +91,7 @@ data class WifiNetwork(
                 capabilities = wrapper.capabilitiesString ?: "",
                 standard = data.standard,
                 scout = WifiNetworkScout.from(data, wrapper.scoutDetails),
+                centerFrequency = wrapper.centerFrequencyMhz,
             )
         }
     }

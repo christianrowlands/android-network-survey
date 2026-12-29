@@ -147,8 +147,10 @@ public class WifiUtilsTest
     {
         assertEquals(1, WifiUtils.getCenterChannel(1, WifiBandwidth.MHZ_20, 2412));
         assertEquals(11, WifiUtils.getCenterChannel(11, WifiBandwidth.MHZ_20, 2412));
-        assertEquals(1, WifiUtils.getCenterChannel(1, WifiBandwidth.MHZ_40, 2462));
+        assertEquals(3, WifiUtils.getCenterChannel(1, WifiBandwidth.MHZ_40, 2412));
         assertEquals(7, WifiUtils.getCenterChannel(5, WifiBandwidth.MHZ_40, 2432));
+        assertEquals(9, WifiUtils.getCenterChannel(11, WifiBandwidth.MHZ_40, 2462));
+        assertEquals(11, WifiUtils.getCenterChannel(13, WifiBandwidth.MHZ_40, 2472));
 
         assertEquals(36, WifiUtils.getCenterChannel(36, WifiBandwidth.MHZ_20, 0));
         assertEquals(54, WifiUtils.getCenterChannel(52, WifiBandwidth.MHZ_40, 0));
@@ -164,5 +166,33 @@ public class WifiUtilsTest
         assertEquals(19, WifiUtils.getCenterChannel(19, WifiBandwidth.MHZ_40, 6045));
         assertEquals(207, WifiUtils.getCenterChannel(207, WifiBandwidth.MHZ_160, 6985));
         assertEquals(127, WifiUtils.getCenterChannel(127, WifiBandwidth.MHZ_320, 6585));
+    }
+
+    @Test
+    public void testGetCenterFrequency()
+    {
+        // 40 MHz on 2.4 GHz, with the second channel above and below
+        assertEquals(2447, WifiUtils.getCenterFrequency(2437, WifiBandwidth.MHZ_40, 2447, 0));
+        assertEquals(2427, WifiUtils.getCenterFrequency(2437, WifiBandwidth.MHZ_40, 2427, 0));
+        // The center of the second channel, as some phones report it
+        assertEquals(2422, WifiUtils.getCenterFrequency(2412, WifiBandwidth.MHZ_40, 2432, 0));
+        // 320 MHz, with the primary 160 MHz first and the whole block second
+        assertEquals(6265, WifiUtils.getCenterFrequency(6375, WifiBandwidth.MHZ_320, 6345, 6265));
+
+        // Not reported, or not needed
+        assertEquals(0, WifiUtils.getCenterFrequency(2437, WifiBandwidth.MHZ_40, 0, 0));
+        assertEquals(0, WifiUtils.getCenterFrequency(6375, WifiBandwidth.MHZ_320, 6345, 0));
+        assertEquals(0, WifiUtils.getCenterFrequency(2437, WifiBandwidth.MHZ_20, 2437, 0));
+        assertEquals(0, WifiUtils.getCenterFrequency(5180, WifiBandwidth.MHZ_80, 5210, 0));
+        assertEquals(0, WifiUtils.getCenterFrequency(5180, WifiBandwidth.MHZ_160, 5210, 5250));
+    }
+
+    @Test
+    public void testGetCenterChannelFromCenterFrequency()
+    {
+        assertEquals(8, WifiUtils.getCenterChannel(6, WifiBandwidth.MHZ_40, 2437, 2447));
+        assertEquals(4, WifiUtils.getCenterChannel(6, WifiBandwidth.MHZ_40, 2437, 2427));
+        assertEquals(63, WifiUtils.getCenterChannel(85, WifiBandwidth.MHZ_320, 6375, 6265));
+        assertEquals(42, WifiUtils.getCenterChannel(36, WifiBandwidth.MHZ_80, 5180, 0));
     }
 }

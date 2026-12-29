@@ -2319,7 +2319,10 @@ public class SurveyRecordProcessor
         // Check if this SSID is in the exclusion list
         final boolean isExcluded = ssidExclusionManager.isExcluded(ssid);
 
-        return new WifiRecordWrapper(recordBuilder.build(), apScanResult.capabilities, isExcluded);
+        final int centerFrequency = WifiUtils.getCenterFrequency(frequency, dataBuilder.getBandwidth(),
+                apScanResult.centerFreq0, apScanResult.centerFreq1);
+
+        return new WifiRecordWrapper(recordBuilder.build(), apScanResult.capabilities, isExcluded, centerFrequency);
     }
 
     /**

@@ -161,6 +161,21 @@ public class WifiUtils
      */
     public static int getCenterChannel(int channelNumber, WifiBandwidth bandwidth, int frequencyMhz)
     {
+        return getCenterChannel(channelNumber, bandwidth, frequencyMhz, 0);
+    }
+
+    /**
+     * Same as {@link #getCenterChannel(int, WifiBandwidth, int)}, but uses the center frequency the
+     * phone reported when there is one. The primary channel alone does not say where a 40 MHz
+     * network in the 2.4 GHz band or a 320 MHz network sits.
+     *
+     * @param centerFrequencyMhz The result of {@link #getCenterFrequency}, 0 if it is not known.
+     */
+    public static int getCenterChannel(int channelNumber, WifiBandwidth bandwidth, int frequencyMhz, int centerFrequencyMhz)
+    {
+        // Channel numbers are 5 MHz apart in every band
+        if (centerFrequencyMhz > 0) return channelNumber + (centerFrequencyMhz - frequencyMhz) / 5;
+
         if (bandwidth == null) return channelNumber;
 
         if (frequencyMhz >= START_OF_6_GHZ_RANGE)
@@ -189,11 +204,40 @@ public class WifiUtils
         };
     }
 
+    /**
+     * Gets the center frequency of a network whose position its primary channel does not settle: 40 MHz
+     * in the 2.4 GHz band, where the second channel can be above or below, and 320 MHz, where the
+     * blocks overlap. The other bandwidths have fixed blocks, see {@link #getCenterChannel(int, WifiBandwidth, int)}.
+     *
+     * @param frequencyMhz The primary channel's frequency, {@link android.net.wifi.ScanResult#frequency}.
+     * @param centerFreq0  {@link android.net.wifi.ScanResult#centerFreq0}
+     * @param centerFreq1  {@link android.net.wifi.ScanResult#centerFreq1}
+     * @return The center frequency in MHz, or 0 if it is not needed or the reported one does not fit.
+     */
+    public static int getCenterFrequency(int frequencyMhz, WifiBandwidth bandwidth, int centerFreq0, int centerFreq1)
+    {
+        if (bandwidth == WifiBandwidth.MHZ_40 && frequencyMhz < 2500)
+        {
+            final int offset = centerFreq0 - frequencyMhz;
+            if (Math.abs(offset) == 10) return centerFreq0;
+            // Some phones report the center of the second 20 MHz channel instead
+            if (Math.abs(offset) == 20) return frequencyMhz + offset / 2;
+        } else if (bandwidth == WifiBandwidth.MHZ_320 && Math.abs(centerFreq1 - frequencyMhz) <= 150)
+        {
+            // centerFreq0 is the center of the primary 160 MHz
+            return centerFreq1;
+        }
+
+        return 0;
+    }
+
     private static int getF0IndexFor40MHz(int channelNumber)
     {
         return switch (channelNumber)
         {
-            case 1 -> 1;
+            // In the 2.4 GHz band the second channel is above on channels 1 to 4 and below on 10 to 13.
+            // On 5 to 9 it can be either, so those are a guess.
+            case 1 -> 3;
             case 2 -> 4;
             case 3 -> 5;
             case 4 -> 6;
@@ -201,6 +245,11 @@ public class WifiUtils
             case 6 -> 8;
             case 7 -> 9;
             case 8 -> 10;
+            case 9 -> 7;
+            case 10 -> 8;
+            case 11 -> 9;
+            case 12 -> 10;
+            case 13 -> 11;
             case 36, 40 -> 38;
             case 44, 48 -> 46;
             case 52, 56 -> 54;
