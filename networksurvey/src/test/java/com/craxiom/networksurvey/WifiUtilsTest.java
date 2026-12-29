@@ -149,11 +149,17 @@ public class WifiUtilsTest
         assertEquals(11, WifiUtils.getCenterChannel(11, WifiBandwidth.MHZ_20, 2412));
         assertEquals(3, WifiUtils.getCenterChannel(1, WifiBandwidth.MHZ_40, 2412));
         assertEquals(7, WifiUtils.getCenterChannel(5, WifiBandwidth.MHZ_40, 2432));
+        assertEquals(9, WifiUtils.getCenterChannel(7, WifiBandwidth.MHZ_40, 2442));
+        assertEquals(6, WifiUtils.getCenterChannel(8, WifiBandwidth.MHZ_40, 2447));
         assertEquals(9, WifiUtils.getCenterChannel(11, WifiBandwidth.MHZ_40, 2462));
         assertEquals(11, WifiUtils.getCenterChannel(13, WifiBandwidth.MHZ_40, 2472));
 
         assertEquals(36, WifiUtils.getCenterChannel(36, WifiBandwidth.MHZ_20, 0));
         assertEquals(54, WifiUtils.getCenterChannel(52, WifiBandwidth.MHZ_40, 0));
+        assertEquals(134, WifiUtils.getCenterChannel(136, WifiBandwidth.MHZ_40, 5680));
+        assertEquals(142, WifiUtils.getCenterChannel(140, WifiBandwidth.MHZ_40, 5700));
+        assertEquals(142, WifiUtils.getCenterChannel(144, WifiBandwidth.MHZ_40, 5720));
+        assertEquals(138, WifiUtils.getCenterChannel(144, WifiBandwidth.MHZ_80, 5720));
         assertEquals(54, WifiUtils.getCenterChannel(56, WifiBandwidth.MHZ_40, 0));
         assertEquals(151, WifiUtils.getCenterChannel(149, WifiBandwidth.MHZ_40, 0));
         assertEquals(159, WifiUtils.getCenterChannel(161, WifiBandwidth.MHZ_40, 0));

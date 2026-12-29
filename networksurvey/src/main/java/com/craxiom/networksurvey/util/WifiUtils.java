@@ -153,11 +153,13 @@ public class WifiUtils
     }
 
     /**
-     * Gets the center channel frequency provided the channel number, bandwidth, and frequency.
+     * Gets the center channel number for the primary channel number, bandwidth, and frequency.
      * <p>
-     * This conversion is needed because Wi-Fi has some interesting channel usage as the bandwidth
-     * grows. It seems that Wi-Fi 6E and 7 has fixed this in the 6 GHz range by making the chanel
-     * and center channel equal to each other, but other channels need the conversion.
+     * An access point is known by its primary 20 MHz channel, but a wider network is centered on the
+     * whole block of channels it uses. The two are only equal at 20 MHz, in every band. In the 5 GHz
+     * and 6 GHz bands the blocks up to 160 MHz are fixed, so the primary channel settles the center.
+     * It does not for 40 MHz in the 2.4 GHz band, where this is a best guess, or for 320 MHz, where
+     * this returns the primary channel.
      */
     public static int getCenterChannel(int channelNumber, WifiBandwidth bandwidth, int frequencyMhz)
     {
@@ -186,7 +188,9 @@ public class WifiUtils
                 case MHZ_40 -> get6GhzCenterChannelFor40Mhz(channelNumber);
                 case MHZ_80, MHZ_80_PLUS -> get6GhzCenterChannelFor80Mhz(channelNumber);
                 case MHZ_160 -> get6GhzCenterChannelFor160Mhz(channelNumber);
-                case MHZ_320 -> channelNumber; // TODO It is unclear how to map the 320 MHz channels
+                // The 320 MHz blocks overlap (centers 31, 95, 159 and 63, 127, 191), so most primary
+                // channels are in two of them. Only the reported center frequency can tell which.
+                case MHZ_320 -> channelNumber;
                 default -> channelNumber;
             };
             // https://www.rfwireless-world.com/calculators/WiFi-7-channel-number-to-center-frequency-conversion.html
@@ -236,7 +240,8 @@ public class WifiUtils
         return switch (channelNumber)
         {
             // In the 2.4 GHz band the second channel is above on channels 1 to 4 and below on 10 to 13.
-            // On 5 to 9 it can be either, so those are a guess.
+            // On 5 to 9 it can be either, so those are a guess. In the US it is only above on 1 to 7
+            // and below on 5 to 11 (IEEE 802.11-2016 Table E-1, classes 32 and 33), so 8 goes below.
             case 1 -> 3;
             case 2 -> 4;
             case 3 -> 5;
@@ -244,7 +249,7 @@ public class WifiUtils
             case 5 -> 7;
             case 6 -> 8;
             case 7 -> 9;
-            case 8 -> 10;
+            case 8 -> 6;
             case 9 -> 7;
             case 10 -> 8;
             case 11 -> 9;
@@ -263,7 +268,7 @@ public class WifiUtils
             case 116, 120 -> 118;
             case 124, 128 -> 126;
             case 132, 136 -> 134;
-            case 140, 144 -> 138;
+            case 140, 144 -> 142;
             case 149, 153 -> 151;
             case 157, 161 -> 159;
             case 165, 169 -> 167;
