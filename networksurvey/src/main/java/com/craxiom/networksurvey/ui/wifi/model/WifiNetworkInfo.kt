@@ -18,9 +18,10 @@ data class WifiNetworkInfo(
             signalStrength: Int,
             channel: Int,
             bandwidth: WifiBandwidth,
-            frequency: Int
+            frequency: Int,
+            centerFrequency: Int
         ): WifiNetworkInfo {
-            val centerChannel = WifiUtils.getCenterChannel(channel, bandwidth, frequency)
+            val centerChannel = WifiUtils.getCenterChannel(channel, bandwidth, frequency, centerFrequency)
             return WifiNetworkInfo(ssid, signalStrength, channel, centerChannel, bandwidth, frequency)
         }
     }

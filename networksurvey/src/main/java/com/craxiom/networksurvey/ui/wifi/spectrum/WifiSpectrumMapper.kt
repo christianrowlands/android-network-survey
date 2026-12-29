@@ -10,7 +10,11 @@ object WifiSpectrumMapper {
      * for a hidden network), a channel and a frequency.
      */
     fun networks(records: List<WifiRecordWrapper>): List<WifiNetworkInfo> = records
-        .map { it.wifiBeaconRecord.data }
-        .filter { it.hasSignalStrength() && it.ssid != null && it.hasChannel() && it.hasFrequencyMhz() }
-        .map { WifiNetworkInfo.create(it.ssid, it.signalStrength.value.toInt(), it.channel.value, it.bandwidth, it.frequencyMhz.value) }
+        .map { it.wifiBeaconRecord.data to it.centerFrequencyMhz }
+        .filter { (data) -> data.hasSignalStrength() && data.ssid != null && data.hasChannel() && data.hasFrequencyMhz() }
+        .map { (data, centerFrequency) ->
+            WifiNetworkInfo.create(
+                data.ssid, data.signalStrength.value.toInt(), data.channel.value, data.bandwidth, data.frequencyMhz.value, centerFrequency
+            )
+        }
 }

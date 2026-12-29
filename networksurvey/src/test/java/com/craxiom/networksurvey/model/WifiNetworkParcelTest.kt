@@ -28,6 +28,7 @@ class WifiNetworkParcelTest {
             passpoint = true,
             capabilities = "[WPA2-PSK-CCMP][ESS]",
             standard = Standard.IEEE80211AX,
+            centerFrequency = 5210,
         )
 
         assertEquals(network, roundTrip(network))

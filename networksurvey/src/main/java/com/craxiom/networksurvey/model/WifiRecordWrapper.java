@@ -24,6 +24,7 @@ public class WifiRecordWrapper implements Serializable
     private final boolean isExcluded;
     private final ScoutWifiDetails scoutDetails;
     private final boolean late;
+    private final int centerFrequencyMhz;
 
     /**
      * @param wifiBeaconRecord   The protobuf defined Wi-Fi record object.
@@ -54,11 +55,29 @@ public class WifiRecordWrapper implements Serializable
     public WifiRecordWrapper(WifiBeaconRecord wifiBeaconRecord, String capabilitiesString, boolean isExcluded,
                              ScoutWifiDetails scoutDetails, boolean late)
     {
+        this(wifiBeaconRecord, capabilitiesString, isExcluded, scoutDetails, late, 0);
+    }
+
+    /**
+     * @param wifiBeaconRecord   The protobuf defined Wi-Fi record object.
+     * @param capabilitiesString The capabilities string from {@link android.net.wifi.ScanResult#capabilities}
+     * @param isExcluded         True if this SSID is in the exclusion list
+     * @param centerFrequencyMhz The center frequency from {@link com.craxiom.networksurvey.util.WifiUtils#getCenterFrequency}, 0 if not known.
+     */
+    public WifiRecordWrapper(WifiBeaconRecord wifiBeaconRecord, String capabilitiesString, boolean isExcluded, int centerFrequencyMhz)
+    {
+        this(wifiBeaconRecord, capabilitiesString, isExcluded, null, false, centerFrequencyMhz);
+    }
+
+    private WifiRecordWrapper(WifiBeaconRecord wifiBeaconRecord, String capabilitiesString, boolean isExcluded,
+                              ScoutWifiDetails scoutDetails, boolean late, int centerFrequencyMhz)
+    {
         this.wifiBeaconRecord = wifiBeaconRecord;
         this.capabilitiesString = capabilitiesString;
         this.isExcluded = isExcluded;
         this.scoutDetails = scoutDetails;
         this.late = late;
+        this.centerFrequencyMhz = centerFrequencyMhz;
     }
 
     public WifiBeaconRecord getWifiBeaconRecord()
@@ -90,6 +109,15 @@ public class WifiRecordWrapper implements Serializable
     public boolean isLate()
     {
         return late;
+    }
+
+    /**
+     * @return The center frequency in MHz the phone reported, or 0 when the primary channel settles
+     * it or it is not known.
+     */
+    public int getCenterFrequencyMhz()
+    {
+        return centerFrequencyMhz;
     }
 
     /**
