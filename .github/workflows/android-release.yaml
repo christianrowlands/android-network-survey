@@ -120,6 +120,8 @@ jobs:
           name: Network Survey Regular Release APK
           path: networksurvey/build/outputs/apk/regular/release/*.apk
 
+      # Google Play is the only place a car accepts the app from, so only the bundle gets Android Auto.
+      # Every upload with it goes through Google's car review.
       - name: Build Regular Release Bundle
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -134,6 +136,7 @@ jobs:
           -Pandroid.injected.signing.key.password=$KEY_PASSWORD
           -PnsApiKey=$NS_API_KEY
           -PocidApiKey=$OCID_API_KEY
+          -PandroidAuto=true
 
       - name: Upload Release Bundle
         uses: actions/upload-artifact@v6
