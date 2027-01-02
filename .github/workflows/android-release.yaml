@@ -201,7 +201,7 @@ jobs:
             | `x86` | 32-bit x86 | Older emulators |
             | `universal` | All | Works everywhere (larger file size) |
 
-            The **regular-release** APK is the same as what can be found on the Google Play Store which contains the tracking library Google Analytics. The **cdr-release** APK is the same as the regular-release APK, but with full CDR support (See README.md for more details) and it also does NOT contain ANY tracking libraries such as Google Analytics.
+            The **regular-release** APK is the same as what can be found on the Google Play Store, except that it does not have Android Auto (cars only accept apps installed from Google Play). It contains the tracking library Google Analytics. The **cdr-release** APK is the same as the regular-release APK, but with full CDR support (See README.md for more details) and it also does NOT contain ANY tracking libraries such as Google Analytics.
           generateReleaseNotes: true
           draft: false
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.3](https://github.com/christianrowlands/android-network-survey/releases/tag/v2.3) - 2027-01-02
+
+**WHAT'S NEW**
+* Android Auto (Google Play version only): see the cell towers around you, get directions to one, and start or stop your survey from the car's screen.
+* Satellite service: the Cellular screen says "LTE · Satellite" and the Map says "Satellite cell" when Android reports it (Android 15 and later).
+* LTE and 5G records mark satellite cells with the new field `nonTerrestrialNetwork`.
+* MQTT batch interval in Settings > Destinations: send records together to save battery. It is off by default.
+
+**CHANGES TO KNOW ABOUT**
+* The LTE and NR CSV files have a new last column, `nonTerrestrialNetwork`. Their CSV versions are now 0.7.0 and 0.6.0.
+* Satellite cells are left out of OpenCelliD and BeaconDB uploads and new tower alerts.
+* On managed phones, a pushed battery threshold or streaming queue limit applies to a running survey right away.
+
+**BUG FIXES**
+* NS Analytics uploads no longer get stuck on Android 11 and older when many records are waiting.
+* NS Analytics no longer sends the same records twice when two uploads overlap.
+* The Wi-Fi spectrum and network details show the real center of 40 MHz and 320 MHz networks. For NS Scout networks on 2.4 GHz this needs Scout firmware 0.3.0. ([#182](https://github.com/christianrowlands/android-network-survey/pull/182))
+* The survey notification no longer keeps saying Surveying after Stop.
+* The Map shows the right tower icons on MapTiler's dark map.
+* Faded text is easier to read, and TalkBack names what each Set up button is for. ([#180](https://github.com/christianrowlands/android-network-survey/issues/180))
+
 ## [2.2](https://github.com/christianrowlands/android-network-survey/releases/tag/v2.2) - 2026-12-22
 
 **WHAT'S NEW**

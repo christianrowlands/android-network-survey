@@ -1,0 +1,7 @@
+* Android Auto: see cell towers near you, get directions to one, and start or stop a survey from the car (Google Play version)
+* Satellite service is shown, and satellite cells are marked in LTE and 5G records
+* New setting: send MQTT records in batches to save battery
+* Fix NS Analytics uploads that got stuck on Android 11 and older
+* Fix where 40 and 320 MHz networks appear in the Wi-Fi spectrum
+* Fix the notification saying Surveying after Stop
+* More readable text and better TalkBack labels
