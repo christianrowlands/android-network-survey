@@ -51,6 +51,22 @@ public class WifiRecordWrapper implements Serializable
      * @param isExcluded         True if this SSID is in the exclusion list
      * @param scoutDetails       What the Scout heard beyond the record, null for the phone's own scans.
      * @param late               True for a record the Scout buffered while out of range.
+     * @param centerFrequencyMhz The center frequency in MHz, 0 if not known.
+     */
+    public WifiRecordWrapper(WifiBeaconRecord wifiBeaconRecord, String capabilitiesString, boolean isExcluded,
+                             ScoutWifiDetails scoutDetails, boolean late, int centerFrequencyMhz)
+    {
+        this.wifiBeaconRecord = wifiBeaconRecord;
+        this.capabilitiesString = capabilitiesString;
+        this.isExcluded = isExcluded;
+        this.scoutDetails = scoutDetails;
+        this.late = late;
+        this.centerFrequencyMhz = centerFrequencyMhz;
+    }
+
+    /**
+     * Same as {@link #WifiRecordWrapper(WifiBeaconRecord, String, boolean, ScoutWifiDetails, boolean, int)},
+     * without a known center frequency.
      */
     public WifiRecordWrapper(WifiBeaconRecord wifiBeaconRecord, String capabilitiesString, boolean isExcluded,
                              ScoutWifiDetails scoutDetails, boolean late)
@@ -67,17 +83,6 @@ public class WifiRecordWrapper implements Serializable
     public WifiRecordWrapper(WifiBeaconRecord wifiBeaconRecord, String capabilitiesString, boolean isExcluded, int centerFrequencyMhz)
     {
         this(wifiBeaconRecord, capabilitiesString, isExcluded, null, false, centerFrequencyMhz);
-    }
-
-    private WifiRecordWrapper(WifiBeaconRecord wifiBeaconRecord, String capabilitiesString, boolean isExcluded,
-                              ScoutWifiDetails scoutDetails, boolean late, int centerFrequencyMhz)
-    {
-        this.wifiBeaconRecord = wifiBeaconRecord;
-        this.capabilitiesString = capabilitiesString;
-        this.isExcluded = isExcluded;
-        this.scoutDetails = scoutDetails;
-        this.late = late;
-        this.centerFrequencyMhz = centerFrequencyMhz;
     }
 
     public WifiBeaconRecord getWifiBeaconRecord()
@@ -112,7 +117,7 @@ public class WifiRecordWrapper implements Serializable
     }
 
     /**
-     * @return The center frequency in MHz the phone reported, or 0 when the primary channel settles
+     * @return The center frequency in MHz the phone or the NS Scout reported, or 0 when the primary channel settles
      * it or it is not known.
      */
     public int getCenterFrequencyMhz()

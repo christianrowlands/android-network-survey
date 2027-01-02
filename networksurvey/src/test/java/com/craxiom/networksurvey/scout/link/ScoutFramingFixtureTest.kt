@@ -86,7 +86,7 @@ class ScoutFramingFixtureTest {
     @Test
     fun records_atMtu517_carryFiveRecordsWithATwoByteBatchLengthNotSynced() {
         val bytes = ScoutFixtureFiles.bytes("framing/records_mtu517_seq9.bin")
-        assertEquals(360, bytes.size)
+        assertEquals(363, bytes.size)
 
         val batch = decoder.decodeRecords(bytes, receivedAtMs = 0).single()
 

@@ -11,7 +11,9 @@ import com.craxiom.networksurvey.board.v1.ApObservation
 import com.craxiom.networksurvey.board.v1.Band
 import com.craxiom.networksurvey.board.v1.ChannelWidth
 import com.craxiom.networksurvey.board.v1.PhyFlag
+import com.craxiom.networksurvey.board.v1.SecondaryChannel
 import com.craxiom.networksurvey.board.v1.SecurityType
+import com.craxiom.networksurvey.ui.wifi.spectrum.WifiSpectrumMapper
 import com.google.protobuf.ByteString
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -106,6 +108,27 @@ class ScoutBeaconRecordsTest {
         assertEquals("NS-ABCD", record.scoutDetails.scoutName)
         assertTrue(record.isLate)
         assertEquals("", record.capabilitiesString)
+    }
+
+    @Test
+    fun `the reported secondary channel places a 40 MHz network on 2_4 GHz`() {
+        fun wide(channel: Int, secondary: SecondaryChannel) = ap.toBuilder().setChannel(channel).setFrequencyMhz(2407 + 5 * channel)
+            .setBand(Band.BAND_GHZ_2_4).setChannelWidth(ChannelWidth.CHANNEL_WIDTH_MHZ_40).setSecondaryChannel(secondary)
+        val above = SecondaryChannel.SECONDARY_CHANNEL_ABOVE
+        val below = SecondaryChannel.SECONDARY_CHANNEL_BELOW
+
+        assertEquals(2447, build(beacon(wide(6, above).build())).centerFrequencyMhz)
+        assertEquals(2427, build(beacon(wide(6, below).build())).centerFrequencyMhz)
+        // An older Scout does not say, and a side with no room for the channel is a bad report
+        assertEquals(0, build(beacon(wide(6, SecondaryChannel.SECONDARY_CHANNEL_UNKNOWN).build())).centerFrequencyMhz)
+        assertEquals(0, build(beacon(wide(1, below).build())).centerFrequencyMhz)
+        assertEquals(0, build(beacon(wide(11, above).build())).centerFrequencyMhz)
+        // Other widths and bands have fixed blocks
+        assertEquals(0, build(beacon(wide(6, below).setChannelWidth(ChannelWidth.CHANNEL_WIDTH_MHZ_20).build())).centerFrequencyMhz)
+        assertEquals(0, build(beacon(ap.toBuilder().setSecondaryChannel(above).build())).centerFrequencyMhz)
+
+        val records = listOf(below, SecondaryChannel.SECONDARY_CHANNEL_UNKNOWN).map { build(beacon(wide(6, it).build())) }
+        assertEquals(listOf(4, 8), WifiSpectrumMapper.networks(records).map { it.centerChannel })
     }
 
     @Test

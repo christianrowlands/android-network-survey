@@ -57,7 +57,7 @@ object ScoutBeaconRecords {
             .setVersion(BuildConfig.MESSAGING_API_VERSION)
             .setData(data)
             .build()
-        return WifiRecordWrapper(record, "", excluded(data.ssid), details(beacon), beacon.late)
+        return WifiRecordWrapper(record, "", excluded(data.ssid), details(beacon), beacon.late, ScoutWifiFields.centerFrequency(ap))
     }
 
     private fun applyLocation(data: WifiBeaconRecordData.Builder, location: ScoutRecordStamp.Location) {

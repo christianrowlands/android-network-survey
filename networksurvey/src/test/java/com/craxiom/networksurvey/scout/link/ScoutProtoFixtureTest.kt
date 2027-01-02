@@ -17,6 +17,7 @@ import com.craxiom.networksurvey.board.v1.Record
 import com.craxiom.networksurvey.board.v1.RecordBatch
 import com.craxiom.networksurvey.board.v1.ResultCode
 import com.craxiom.networksurvey.board.v1.Role
+import com.craxiom.networksurvey.board.v1.SecondaryChannel
 import com.craxiom.networksurvey.board.v1.SecurityType
 import com.craxiom.networksurvey.board.v1.StopReason
 import com.craxiom.networksurvey.scout.link.ScoutFixtureFiles.T0
@@ -45,7 +46,7 @@ class ScoutProtoFixtureTest {
     fun boardInfo() {
         val info = BoardInfo.parseFrom(bytes("board_info"))
         assertEquals(1, info.protocolMajor)
-        assertEquals(1, info.protocolMinor)
+        assertEquals(2, info.protocolMinor)
         assertEquals("0.1.0", info.firmwareVersion)
         assertEquals(BoardModel.BOARD_MODEL_ESP32_C5_DEVKITC_1, info.boardModel)
         assertEquals(Chip.CHIP_ESP32_C5, info.chip)
@@ -103,9 +104,9 @@ class ScoutProtoFixtureTest {
         assertEquals("1.0.0", request.hello.appVersion)
         assertEquals(0, request.hello.protocolMinor)
 
-        // The fixture is a 1.0 Hello; this app speaks 1.1, so only the minor differs
+        // The fixture is a 1.0 Hello; this app speaks 1.2, so only the minor differs
         val ours = ScoutProtocol.hello("1.0.0").setRequestId(1)
-        assertEquals(1, ours.hello.protocolMinor)
+        assertEquals(2, ours.hello.protocolMinor)
         ours.helloBuilder.protocolMinor = 0
         assertArrayEquals(bytes("control_request_hello"), ours.build().toByteArray())
     }
@@ -119,8 +120,10 @@ class ScoutProtoFixtureTest {
         assertEquals(7200, request.hello.locationWindowS)
 
         val resume = ScoutHelloResume(ScoutStreamPosition(0x5EED1234, through = 1000), locationWindowS = 7200)
-        val ours = ScoutProtocol.hello("1.1.0", resume).setRequestId(1).build()
-        assertArrayEquals(bytes("control_request_hello_acked"), ours.toByteArray())
+        // The fixture is a 1.1 Hello, so only the minor differs
+        val ours = ScoutProtocol.hello("1.1.0", resume).setRequestId(1)
+        ours.helloBuilder.protocolMinor = 1
+        assertArrayEquals(bytes("control_request_hello_acked"), ours.build().toByteArray())
     }
 
     @Test
@@ -242,6 +245,7 @@ class ScoutProtoFixtureTest {
         assertEquals(listOf(0x000FAC02, 0x000FAC08), ap.akmSuitesList)
         assertEquals(7, ap.phyFlags)
         assertEquals(ChannelWidth.CHANNEL_WIDTH_MHZ_40, ap.channelWidth)
+        assertEquals(SecondaryChannel.SECONDARY_CHANNEL_BELOW, ap.secondaryChannel)
         assertTrue(ap.wps)
         assertFalse(ap.passpoint)
         assertEquals(8, ap.supportedRates.size())

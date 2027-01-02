@@ -21,7 +21,7 @@ data class WifiNetwork(
     val standard: Standard?,
     /** What an NS Scout heard about it, null for the phone's own scans. */
     val scout: WifiNetworkScout? = null,
-    /** The center frequency in MHz the phone reported, 0 when the channel settles it or it is not known. */
+    /** The center frequency in MHz the phone or the NS Scout reported, 0 when the channel settles it or it is not known. */
     val centerFrequency: Int = 0,
 ) : Serializable, Parcelable {
     constructor(parcel: Parcel) : this(

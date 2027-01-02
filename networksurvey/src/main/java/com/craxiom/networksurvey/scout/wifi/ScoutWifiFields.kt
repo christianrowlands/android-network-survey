@@ -10,7 +10,9 @@ import com.craxiom.networksurvey.board.v1.ApObservation
 import com.craxiom.networksurvey.board.v1.Band
 import com.craxiom.networksurvey.board.v1.ChannelWidth
 import com.craxiom.networksurvey.board.v1.PhyFlag
+import com.craxiom.networksurvey.board.v1.SecondaryChannel
 import com.craxiom.networksurvey.board.v1.SecurityType
+import com.craxiom.networksurvey.util.WifiUtils
 import com.google.protobuf.ByteString
 import java.util.Locale
 
@@ -34,6 +36,12 @@ object ScoutWifiFields {
     private const val MAC_SEPARATOR = ":"
     private const val RATES_SEPARATOR = "; "
     private const val HALF_RATE_SUFFIX = ".5"
+
+    /** From the primary channel to the center of a 40 MHz network, in MHz. */
+    private const val CENTER_OFFSET_40_MHZ = 10
+
+    /** Centers of the 40 MHz channels in the 2.4 GHz band, channels 3 to 11, in MHz. */
+    private val CENTERS_40_MHZ = 2422..2462
 
     private val CCK_RATES = setOf(2, 4, 11, 22)
     private val OFDM_RATES = setOf(12, 18, 24, 36, 48, 72, 96, 108)
@@ -169,6 +177,22 @@ object ScoutWifiFields {
         ChannelWidth.CHANNEL_WIDTH_MHZ_80P80 -> WifiBandwidth.MHZ_80_PLUS
         ChannelWidth.CHANNEL_WIDTH_MHZ_320 -> WifiBandwidth.MHZ_320
         else -> if (phyFlags == 0) WifiBandwidth.MHZ_20 else WifiBandwidth.UNKNOWN
+    }
+
+    /**
+     * @return The center frequency in MHz of a 40 MHz network in the 2.4 GHz band, from the side its
+     * secondary channel is on. 0 for other networks, whose channel settles it, for a Scout older than
+     * protocol 1.2, which does not report the side, and for a side with no room for the channel.
+     */
+    @JvmStatic
+    fun centerFrequency(ap: ApObservation): Int {
+        val center = when (ap.secondaryChannel) {
+            SecondaryChannel.SECONDARY_CHANNEL_ABOVE -> ap.frequencyMhz + CENTER_OFFSET_40_MHZ
+            SecondaryChannel.SECONDARY_CHANNEL_BELOW -> ap.frequencyMhz - CENTER_OFFSET_40_MHZ
+            else -> return 0
+        }
+        if (center !in CENTERS_40_MHZ) return 0
+        return WifiUtils.getCenterFrequency(ap.frequencyMhz, bandwidth(ap.channelWidth, ap.phyFlags), center, 0)
     }
 
     /**
