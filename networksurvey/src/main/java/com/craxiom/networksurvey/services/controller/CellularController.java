@@ -773,8 +773,10 @@ public class CellularController extends AController
         List<TelephonyStateUtils.RegistrationRow> registrationRows = null;
 
         int dataNetworkTypeInt = TelephonyManager.NETWORK_TYPE_UNKNOWN;
-        boolean hasPhoneStatePermission = surveyService != null
-                && ActivityCompat.checkSelfPermission(surveyService, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+        // onDestroy clears the field from another thread, and a scan can still be running then
+        final NetworkSurveyService service = surveyService;
+        boolean hasPhoneStatePermission = service != null
+                && ActivityCompat.checkSelfPermission(service, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
         if (hasPhoneStatePermission)
         {
             synchronized (cellularLoggingEnabled)
@@ -809,7 +811,7 @@ public class CellularController extends AController
                 Timber.w(e, "Could not read the ServiceState for the cell bandwidths");
             }
 
-            carrierSatelliteCodes = this.carrierSatelliteCodes.get(surveyService, telephonyManager, subscriptionId);
+            carrierSatelliteCodes = this.carrierSatelliteCodes.get(service, telephonyManager, subscriptionId);
         }
 
         int rawOverride = -1;

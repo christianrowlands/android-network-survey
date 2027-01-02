@@ -33,6 +33,9 @@ class NsCarSession : Session(), DefaultLifecycleObserver {
         if (key == NetworkSurveyConstants.PROPERTY_CAR_MAP_MODE) model?.renderer?.onThemeChanged()
     }
 
+    /** Whether the app is on the car's screen now, and not behind another app. */
+    private val isShown get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
     init {
         lifecycle.addObserver(this)
     }
@@ -72,7 +75,7 @@ class NsCarSession : Session(), DefaultLifecycleObserver {
      * black for the rest of the drive.
      */
     private fun askAgainForSurface(shared: CarModel) {
-        if (shared.renderer.hasSurface || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        if (shared.renderer.hasSurface || !isShown) return
         CarLog.event("surface: none yet, asking again")
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(shared.renderer)
     }
@@ -118,9 +121,13 @@ class NsCarSession : Session(), DefaultLifecycleObserver {
         shared.survey.unbind()
     }
 
+    /**
+     * Keeps the towers up to date while the app is on the car's screen. The privacy policy promises
+     * that no request is made while another app, such as the driver's navigation, has the screen.
+     */
     private suspend fun watchTowers(shared: CarModel) {
         while (true) {
-            keepGoing("towers") {
+            if (isShown) keepGoing("towers") {
                 if (shared.refreshTowers()) refreshScreen()
                 if (shared.towers.resolveNames()) refreshScreen()
             }
